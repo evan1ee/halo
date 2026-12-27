@@ -11,6 +11,8 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         var requests: [RoomJoinRequest] = []
         var levels: [(user: UserID, level: Int64, old: Int64)] = []
         var writeError: HaloError?
+        var joinRule = RoomJoinRule.inviteOnly
+        var joinRules: [RoomJoinRule] = []
         var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
     }
     private let state: Mutex<State>
@@ -34,6 +36,24 @@ public final class FakeRoomAdminPort: RoomAdminPort {
     public func setPowerLevel(_ level: Int64, for user: UserID, replacing old: Int64, in room: RoomID) async throws(HaloError) {
         try checkWrite()
         state.withLock { $0.levels.append((user, level, old)) }
+    }
+
+    public var joinRuleChanges: [RoomJoinRule] { state.withLock { $0.joinRules } }
+    /// Somebody else's change.
+    public func setJoinRule(_ rule: RoomJoinRule) { state.withLock { $0.joinRule = rule } }
+
+    public func joinRule(of room: RoomID) async throws(HaloError) -> RoomJoinRule {
+        let (rule, error) = state.withLock { ($0.joinRule, $0.error) }
+        if let error { throw error }
+        return rule
+    }
+
+    public func setJoinRule(_ rule: RoomJoinRule, in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock {
+            $0.joinRule = rule
+            $0.joinRules.append(rule)
+        }
     }
 
     /// What sync reports from now on.

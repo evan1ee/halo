@@ -88,4 +88,31 @@ extension InteropTests {
         #expect(await port.state(of: room).canChangeRoles == false)
         await #expect(throws: HaloError.forbidden) { try await port.setPowerLevel(100, for: me, replacing: 50, in: room) }
     }
+
+    @Test("Who can join: each choice does what it says, and a rule for Spaces is read as such", .timeLimit(.minutes(3)))
+    func joinRules() async throws {
+        let stage = try await TestStage()
+        let (room, own, _, port) = try await ownRoom(stage) { try await $0.makeInviteOnlyRoom(name: "Rules") }
+        let state = await port.state(of: room)
+        #expect(state.canChangeJoinRule && state.supportsJoinRequests)
+        #expect(await port.state(of: stage.room).canChangeJoinRule == false)
+        #expect(try await port.joinRule(of: room) == .inviteOnly)
+        await #expect(throws: (any Error).self, "invite only") { try await stage.peer.join(room) }
+
+        try await port.setJoinRule(.askToJoin, in: room)
+        #expect(try await port.joinRule(of: room) == .askToJoin)
+        try await stage.peer.knock(room, reason: "May I?")
+        try await stage.peer.leave(room)
+
+        try await port.setJoinRule(.anyone, in: room)
+        #expect(try await port.joinRule(of: room) == .anyone)
+        try await stage.peer.join(room)
+
+        try await own.setState("m.room.join_rules", key: "", ["join_rule": "restricted", "allow": [["type": "m.room_membership", "room_id": stage.room.rawValue]]], in: room)
+        let restricted = try await port.joinRule(of: room)
+        #expect(restricted == .members(of: [stage.room.rawValue], canAsk: false))
+        await #expect(throws: HaloError.unsupported("JOIN_RULE")) { try await port.setJoinRule(restricted, in: room) }
+        #expect(try await own.state("m.room.join_rules", key: "", in: room)?["allow"] != nil)
+        await #expect(throws: HaloError.forbidden) { try await port.setJoinRule(.inviteOnly, in: stage.room) }
+    }
 }

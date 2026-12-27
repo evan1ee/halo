@@ -15,6 +15,8 @@ extension HaloErrorCopy {
         case (_, .invalidInput("CHANGED_MEANWHILE")): coreString("Someone else changed this meanwhile. Check it and try again.")
         case (.changeRole, .forbidden): coreString("You aren't allowed to change this person's role.")
         case (.changeRole, _): coreString("Couldn't change the role. Try again.")
+        case (.changeRoomAccess, .forbidden): coreString("You aren't allowed to change this setting.")
+        case (.changeRoomAccess, _): coreString("Couldn't change this setting. Try again.")
         default: didNotWork
         }
     }

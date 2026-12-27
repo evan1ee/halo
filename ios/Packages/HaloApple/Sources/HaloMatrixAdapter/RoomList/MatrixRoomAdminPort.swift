@@ -14,7 +14,10 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
               let levels = try? await room.getPowerLevels() else { return .none }  // best-effort: as above
         return RoomAdminState(
             ownPowerLevel: await MatrixRoomPort.ownPowerLevel(own, in: room, levels), canInvite: levels.canOwnUserInvite(), canRemove: levels.canOwnUserKick(),
-            canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels), usersDefault: levels.values().usersDefault)
+            canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels),
+            canChangeJoinRule: levels.canOwnUserSendState(stateEvent: .roomJoinRules),
+            supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: try? await room.roomInfo().roomVersion),  // best-effort: an unknown version offers no requests
+            usersDefault: levels.values().usersDefault)
     }
 
     public func joinRequests(in id: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {
@@ -44,6 +47,25 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
                (levels.userPowerLevels()[user.rawValue] ?? levels.values().usersDefault) == level { return }
             try? await Task.sleep(for: .milliseconds(250))
         }
+    }
+
+    // Settings are read from the server and not from the SDK's copy: the choice is made against what is shown, and the copy is
+    // behind until sync echoes the last change.
+
+    public func joinRule(of id: RoomID) async throws(HaloError) -> RoomJoinRule {
+        RoomJoinRule(content: try await serverState(of: id).content("m.room.join_rules"))
+    }
+
+    public func setJoinRule(_ rule: RoomJoinRule, in id: RoomID) async throws(HaloError) {
+        let new: JoinRule
+        switch rule {
+        case .inviteOnly: new = .invite
+        case .askToJoin: new = .knock
+        case .anyone: new = .public
+        case .members, .unknown: throw .unsupported("JOIN_RULE")
+        }
+        let room = try await session.room(id)
+        do { try await room.updateJoinRules(newRule: new) } catch { throw ErrorMapper.map(error) }
     }
 
     static func joinRequest(_ request: KnockRequest) -> RoomJoinRequest? {

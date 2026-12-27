@@ -13,4 +13,10 @@ public protocol RoomAdminPort: Sendable {
     /// Gives `user` the power level `level`; returns once the server has it. `old` is the level the choice was made against: when it is
     /// another one by now, nothing changes and this throws `.invalidInput("CHANGED_MEANWHILE")`. Throws `.forbidden` when the server refuses.
     func setPowerLevel(_ level: Int64, for user: UserID, replacing old: Int64, in room: RoomID) async throws(HaloError)
+
+    /// Who can join, as the server has it now.
+    func joinRule(of room: RoomID) async throws(HaloError) -> RoomJoinRule
+
+    /// Sets one of `RoomJoinRule.offered`; returns once the server has it. Any other rule throws `.unsupported("JOIN_RULE")`.
+    func setJoinRule(_ rule: RoomJoinRule, in room: RoomID) async throws(HaloError)
 }

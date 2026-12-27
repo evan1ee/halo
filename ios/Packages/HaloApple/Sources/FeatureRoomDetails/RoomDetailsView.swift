@@ -289,6 +289,8 @@ public struct RoomDetailsView: View {
                 }
             }
 
+            RoomManageSection(model: model)
+
             Section(String(localized: "Members", bundle: .module)) {
                 ForEach(members) { member in
                     memberRow(member)

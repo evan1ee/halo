@@ -60,7 +60,7 @@ public enum HaloErrorCopy {
         case .openRoomLink, .startLinkedChat: link(error, joining: activity == .openRoomLink)
         case .removeMember, .banMember, .unbanMember: moderation(error, activity)
         case .reportMessage, .reportRoom: report(error, activity)
-        case .approveJoinRequest, .declineJoinRequest, .changeRole: roomAdmin(error, activity)
+        case .approveJoinRequest, .declineJoinRequest, .changeRole, .changeRoomAccess: roomAdmin(error, activity)
         case .openTimeline, .loadEditHistory, .changeMessage, .deleteMessages, .openFile, .openVideo, .playAudio, .pinMessage, .unpinMessage:
             reading(error, activity)
         case .sendMessage, .scheduleMessage, .changeScheduledMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,
