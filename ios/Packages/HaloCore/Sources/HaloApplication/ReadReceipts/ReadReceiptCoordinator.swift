@@ -73,7 +73,8 @@ public actor ReadReceiptCoordinator {
         await load(from: store)
     }
 
-    /// Attaches the store once the account is known (the database is per account) and restores from it.
+    /// Attaches the store once the account is known (the database is per account) and restores from it. Positions reached
+    /// before that are stored too.
     public func restore(from store: any ReadIntentPort) async {
         self.store = store
         await load(from: store)
@@ -87,16 +88,28 @@ public actor ReadReceiptCoordinator {
             stored = try await store.all()
         } catch { if generation == started { storageFailed(error) }; return }
         guard generation == started else { return }
+        var early = Set(intents.keys)
         for intent in stored {
             if let current = intents[intent.room] {
                 if current.sequence > intent.sequence { continue }
                 if current.sequence == intent.sequence && current.timestamp >= intent.timestamp { continue }
+                if current.timestamp > intent.timestamp {
+                    // Reached before the store was read, so its order started over. It goes after the stored one, or the
+                    // store would refuse it.
+                    intents[intent.room]?.sequence = intent.sequence + 1
+                    continue
+                }
             }
+            early.remove(intent.room)
             intents[intent.room] = Intent(event: intent.event, timestamp: intent.timestamp, sent: intent.isSent, sequence: intent.sequence, isFromThisRun: false)
             created[intent.room] = intent.createdAt
             if !intent.isSent { schedule(intent.room, after: dueIn(intent.room)) }
         }
         publishPositions()
+        for room in early {
+            guard generation == started else { return }  // signed out meanwhile: nothing goes to the next account's store
+            await persist(room)
+        }
     }
 
     /// Forgets the signed-out account: its intents, timers and store. Nothing of it is sent with the next account's
