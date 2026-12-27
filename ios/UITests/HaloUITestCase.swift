@@ -226,6 +226,16 @@ class HaloUITestCase: XCTestCase {
         }
     }
 
+    /// Closes "What's New" when it is over the chats now. The app decides on it after the chats are drawn, so on a busy Mac it can
+    /// come up when `dismissFirstRunSheets` has already looked. Returns whether it was there.
+    @MainActor @discardableResult
+    func closeLateWhatsNew(_ app: XCUIApplication) -> Bool {
+        let title = app.staticTexts["What's New in Halo"], done = app.buttons["Continue"]
+        guard title.exists, done.exists else { return false }
+        done.tap()
+        return title.waitForNonExistence(timeout: 5)
+    }
+
     @MainActor
     func openFirstChat(_ app: XCUIApplication) throws {
         if !chatsRoot(app).waitForExistence(timeout: 3) {
@@ -364,11 +374,16 @@ class HaloUITestCase: XCTestCase {
             for _ in 0..<15 where !row.exists { app.collectionViews.firstMatch.swipeUp() }
         }
         guard row.waitForExistence(timeout: 30) else { throw XCTSkip("The signed-in account doesn't have the room \(name).") }
+        closeLateWhatsNew(app)
         // A row behind the search field at the bottom still counts as hittable, and a tap there lands in the field.
         for _ in 0..<4 where !row.isHittable || row.frame.maxY > app.frame.height * 0.85 { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         row.tap()
-        XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 8), "\(name): the room opens with its composer")
+        let composer = app.buttons["sticker-button"]
+        // The sheet can also come up between the look above and the tap, which it then takes. Only then is the tap repeated.
+        if !composer.waitForExistence(timeout: 8), closeLateWhatsNew(app) { row.tap() }
+        XCTAssertTrue(composer.waitForExistence(timeout: 8), "\(name): the room opens with its composer")
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        closeLateWhatsNew(app)
     }
 
     /// The drawn message whose text contains `text`.
