@@ -601,6 +601,28 @@
         }
       }
     },
+    "%lld replies" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reply"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld replies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld scheduled messages" : {
       "localizations" : {
         "en" : {
@@ -2827,16 +2849,6 @@
         }
       }
     },
-    "Getting the language…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Getting the language…"
-          }
-        }
-      }
-    },
     "GIF didn't load. Tap to retry" : {
       "localizations" : {
         "en" : {
@@ -2873,6 +2885,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gallery"
+          }
+        }
+      }
+    },
+    "Getting the language…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting the language…"
           }
         }
       }
@@ -3033,6 +3055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In a week"
+          }
+        }
+      }
+    },
+    "In thread" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In thread"
           }
         }
       }
@@ -4405,6 +4437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the link"
+          }
+        }
+      }
+    },
+    "Opens the thread" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the thread"
           }
         }
       }

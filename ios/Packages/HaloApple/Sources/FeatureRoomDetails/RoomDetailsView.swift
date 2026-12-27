@@ -31,6 +31,7 @@ public struct RoomDetailsView: View {
     private let onOpenSuccessor: (@MainActor (RoomID) -> Void)?
     private let onSearchInRoom: (@MainActor () -> Void)?
     private let onOpenBadges: (@MainActor () -> Void)?
+    private let onOpenThreads: (@MainActor () -> Void)?
     private let onRenamed: @MainActor (String) -> Void
     private let profileSheet: (@MainActor (RoomMemberInfo, @escaping @MainActor () -> Void) -> AnyView?)?
     @State private var shownMember: RoomMemberInfo?
@@ -39,7 +40,7 @@ public struct RoomDetailsView: View {
     /// `onLeft` runs after the user left the room (the caller pops the room and info pages from the stack).
     /// `onOpenSuccessor` opens or previews the replacement room when this room was upgraded.
     /// `onSearchInRoom` opens in-room message search for this room.
-    /// `onOpenBadges` opens the room's Badges page; nil hides the row.
+    /// `onOpenBadges` opens the room's Badges page, `onOpenThreads` its list of threads; nil hides the row.
     /// `dashboard` is what is still open in the chat; nil leaves the Dashboard tab out. `onShowInChat` goes to one of its messages.
     /// `onRenamed` runs when the user saves a new room name so the caller can update its navigation title at once.
     /// `profileSheet` builds the profile view for a tapped member (wired by the composition root so features don't import each other).
@@ -52,6 +53,7 @@ public struct RoomDetailsView: View {
         onOpenSuccessor: (@MainActor (RoomID) -> Void)? = nil,
         onSearchInRoom: (@MainActor () -> Void)? = nil,
         onOpenBadges: (@MainActor () -> Void)? = nil,
+        onOpenThreads: (@MainActor () -> Void)? = nil,
         onShowInChat: (@MainActor (EventID) -> Void)? = nil,
         onLeft: (@MainActor () -> Void)? = nil
     ) {
@@ -64,6 +66,7 @@ public struct RoomDetailsView: View {
         self.onOpenSuccessor = onOpenSuccessor
         self.onSearchInRoom = onSearchInRoom
         self.onOpenBadges = onOpenBadges
+        self.onOpenThreads = onOpenThreads
         self.onLeft = onLeft
     }
 
@@ -222,6 +225,17 @@ public struct RoomDetailsView: View {
                         )
                     }
                     .accessibilityIdentifier("roomBackground")
+                }
+
+                if let onOpenThreads {
+                    Button { onOpenThreads() } label: {
+                        HStack {
+                            RoomDetailsRow(systemImage: "bubble.left.and.text.bubble.right.fill", tone: .blue, title: String(localized: "Threads", bundle: .module))
+                            Image(systemName: "chevron.forward").font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
+                        }
+                    }
+                    .buttonStyle(.haloPressRow)
+                    .accessibilityIdentifier("roomThreads")
                 }
 
                 if let onOpenBadges {
@@ -667,7 +681,7 @@ private struct BannedMemberRow: View {
     }
 }
 
-private struct AvatarLoader: View {
+struct AvatarLoader: View {
     let name: String
     let ref: MediaRef?
     let size: CGFloat

@@ -600,6 +600,57 @@ final class RoomUITests: HaloUITestCase {
     }
 
     /// "Remind me" in a message's action sheet sets a reminder and says when it is; the same message then shows it and can remove it.
+    /// Threads: the chat marks the replies and counts them under the message that started them; the thread list opens the thread.
+    @MainActor
+    func testThreadMarkersAndThreadList() async throws {
+        let name = "Thread fixture chat"
+        try await Self.fixtureRoom(named: name, messages: 2, threadReplies: 2)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+
+        let replies = app.buttons["thread-replies"].firstMatch
+        XCTAssertTrue(replies.waitForExistence(timeout: 10), "The message that started the thread says so")
+        XCTAssertEqual(replies.label, "2 replies")
+        XCTAssertEqual(app.buttons.matching(identifier: "in-thread").count, 1, "Neighbouring replies are marked once")
+        keepScreenshot(app, "threads-chat")
+        try audit(app, screen: "chat with a thread")
+
+        app.buttons["in-thread"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Thread"].waitForExistence(timeout: 10))
+        XCTAssertTrue(message(app, "\(name) reply 2").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["in-thread"].exists || app.buttons["thread-replies"].exists, "Nothing is marked inside the thread")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.buttons["roomInfo"].waitForExistence(timeout: 10))
+        app.buttons["roomInfo"].tap()
+        let row = app.buttons["roomThreads"]
+        XCTAssertTrue(app.buttons["roomQuickMute"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+        row.tap()
+        let thread = app.buttons["room-thread"].firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 15), "The list shows the thread")
+        XCTAssertTrue(thread.label.contains("\(name) 1") && thread.label.contains("2 replies") && thread.label.contains("\(name) reply 2"), thread.label)
+        keepScreenshot(app, "threads-list")
+        try audit(app, screen: "thread list")
+
+        thread.tap()
+        XCTAssertTrue(app.navigationBars["Thread"].waitForExistence(timeout: 10), "The list opens the thread")
+        XCTAssertTrue(message(app, "\(name) reply 1").waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(thread.waitForExistence(timeout: 10), "Back is the list")
+        returnToChatList(app)
+    }
+
+    @MainActor
+    private func keepScreenshot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     @MainActor
     func testRemindMeAboutAMessageAndRemoveIt() async throws {
         let name = "Reminder fixture chat"

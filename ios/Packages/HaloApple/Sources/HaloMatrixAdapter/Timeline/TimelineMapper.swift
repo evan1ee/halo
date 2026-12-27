@@ -61,7 +61,18 @@ enum TimelineMapper {
             sendFailure: failure(of: event, localID: localID, handles: handles),
             interactive: interactive, life: life, badgeNotice: HaloBadgeNoticeExtractor.notice(of: event),
             // Never cached: a device can be signed after it sent, and the SDK then maps the item again.
-            origin: interactive == nil && life == nil ? .proven : EventOrigin(of: event))
+            origin: interactive == nil && life == nil ? .proven : EventOrigin(of: event),
+            threadRoot: threadRoot(of: event.content), threadReplies: threadReplies(of: event.content))
+    }
+
+    static func threadRoot(of content: TimelineItemContent) -> EventID? {
+        guard case .msgLike(let msgLike) = content else { return nil }
+        return msgLike.threadRoot.flatMap { try? EventID($0) }
+    }
+
+    private static func threadReplies(of content: TimelineItemContent) -> Int {
+        guard case .msgLike(let msgLike) = content, let summary = msgLike.threadSummary else { return 0 }
+        return Int(clamping: summary.numReplies())
     }
 
     /// The HTML body of a text, notice or emote message, if the sender gave one in the standard format.

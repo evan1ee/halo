@@ -330,6 +330,7 @@ struct RootView: View {
                 onOpenSuccessor: { openOrPreviewRoom($0) },
                 onSearchInRoom: { pendingRoomSearch = room },
                 onOpenBadges: { router.push(.roomBadges(room)) },
+                onOpenThreads: { router.push(.roomThreads(room)) },
                 onShowInChat: { showInChat(room, $0) },
                 onLeft: { inspector = nil; router.removeRoom(room) }
             )
@@ -745,11 +746,14 @@ struct RootView: View {
                     pendingRoomSearch = room
                 },
                 onOpenBadges: { router.push(.roomBadges(room)) },
+                onOpenThreads: { router.push(.roomThreads(room)) },
                 onShowInChat: { showInChat(room, $0) },
                 onLeft: { router.removeRoom(room) }
             )
         case .roomBadges(let room):
             HaloBadgeScreen(root: root, room: room)
+        case .roomThreads(let room):
+            RoomThreadsView(model: root.makeRoomThreads(room: room)) { router.openThread(room: room, rootEvent: $0) }
         case .thread(let room, let rootEvent, let focus):
             ThreadScreen(root: root, room: room, rootEvent: rootEvent, jumpTo: focus)
                 .id(route)

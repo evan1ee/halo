@@ -151,6 +151,7 @@ struct RowView: View {
                     .accessibilityAddTraits(.isHeader)
             }
         }
+        .modifier(ThreadLinks(row: shown, onOpenThread: onOpenThread))
         .sheet(isPresented: isPresented(.actions)) {
             MessageActionsSheet(
                 row: row,
@@ -205,6 +206,46 @@ struct RowView: View {
 
 // MARK: - Shallow Row Subviews
 // Kept as standalone `View` structs so SwiftUI type metadata stays shallow on iOS's 1 MB main-thread stack.
+
+/// The ways into a thread from the chat: above a stretch of replies in one, and under the message that started one.
+private struct ThreadLinks: ViewModifier {
+    let row: TimelineRow
+    let onOpenThread: ((EventID) -> Void)?
+
+    func body(content: Content) -> some View {
+        VStack(alignment: row.isOwn ? .trailing : .leading, spacing: HaloSpacing.xs) {
+            if let onOpenThread, let root = row.threadRoot, row.startsThreadStretch {
+                link(String(localized: "In thread", bundle: .module)) { onOpenThread(root) }
+                    .accessibilityIdentifier("in-thread")
+            }
+            content
+            if let onOpenThread, let eventID = row.eventID, row.threadReplies > 0 {
+                link(String(localized: "\(row.threadReplies) replies", bundle: .module)) { onOpenThread(eventID) }
+                    .accessibilityIdentifier("thread-replies")
+            }
+        }
+    }
+
+    private func link(_ title: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            // Not a `Label`: in a list its icon takes a whole column.
+            HStack(spacing: HaloSpacing.xs) {
+                Image(systemName: "bubble.left.and.text.bubble.right").accessibilityHidden(true)
+                Text(title)
+            }
+            .font(HaloTypography.captionEmphasis)
+            .foregroundStyle(HaloColor.accent)
+            .padding(.horizontal, HaloSpacing.s)
+            .frame(minHeight: 30)
+            .background(HaloColor.accent.opacity(0.12), in: .capsule)
+            .haloBackdropChip(cornerRadius: HaloRadius.bubble)
+        }
+        .buttonStyle(.haloPress)
+        // Someone else's bubble starts after the picture's column.
+        .padding(.leading, !row.isOwn && (row.style == .message || row.style == .placeholder) ? 34 : 0)
+        .accessibilityHint(String(localized: "Opens the thread", bundle: .module))
+    }
+}
 
 private struct ReceiptButtonView: View {
     let row: TimelineRow
@@ -1316,7 +1357,7 @@ private struct MessageActionsSheet: View {
                 rowDivider
                 actionRow(String(localized: "Reply in thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right") {
                     dismiss()
-                    onOpenThread(eventID)
+                    onOpenThread(row.threadRoot ?? eventID)
                 }
             }
             if row.canForward, model.canForward {
