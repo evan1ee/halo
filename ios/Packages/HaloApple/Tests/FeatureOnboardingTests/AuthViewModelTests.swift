@@ -245,7 +245,8 @@ struct RecoveryViewModelTests {
         #expect(model.verificationPhase == .waitingForPartnerConfirmation)
 
         port.simulateVerificationPhase(.verified)
-        for _ in 0..<500_000 where !model.isVerified { await Task.yield() }
+        // The device's status and the verification's phase arrive on separate streams, in either order.
+        for _ in 0..<500_000 where !(model.isVerified && model.verificationPhase == .verified) { await Task.yield() }
         #expect(model.isVerified && !model.needsRecovery && model.verificationPhase == .verified)
     }
 
