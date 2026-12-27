@@ -52,6 +52,25 @@ public protocol RoomAdminPort: Sendable {
 
     /// Publishes or removes the room from the user's homeserver public room directory.
     func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in room: RoomID) async throws(HaloError)
+
+    /// Room versions supported by the user's homeserver, or `nil` when not advertised.
+    func roomVersionCapabilities() async throws(HaloError) -> RoomVersionCapabilities?
+
+    /// Upgrades `room` to `newVersion` via `POST /rooms/{roomId}/upgrade` and returns the replacement room ID.
+    func upgradeRoom(_ room: RoomID, to newVersion: String) async throws(HaloError) -> RoomID
+
+    /// Reads the room's editable `m.room.power_levels` thresholds from the server.
+    func powerLevelThresholds(in room: RoomID) async throws(HaloError) -> RoomPowerLevelThresholds
+
+    /// Updates `m.room.power_levels` thresholds using compare-and-swap against `old`.
+    /// Throws `.invalidInput("CHANGED_MEANWHILE")` when live values differ from `old`, or `.forbidden` when unauthorized.
+    func setPowerLevelThresholds(_ thresholds: RoomPowerLevelThresholds, replacing old: RoomPowerLevelThresholds, in room: RoomID) async throws(HaloError)
+
+    /// Reads the room's `m.room.server_acl` state event (returns `.defaultUnconfigured` when absent).
+    func serverACL(in room: RoomID) async throws(HaloError) -> RoomServerACL
+
+    /// Writes `m.room.server_acl` after verifying the user's own server is not locked out.
+    func setServerACL(_ acl: RoomServerACL, in room: RoomID) async throws(HaloError)
 }
 
 extension RoomAdminPort {
@@ -61,5 +80,21 @@ extension RoomAdminPort {
     }
     public func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in room: RoomID) async throws(HaloError) {
         throw .unsupported("ROOM_DIRECTORY_LISTING")
+    }
+    public func roomVersionCapabilities() async throws(HaloError) -> RoomVersionCapabilities? { nil }
+    public func upgradeRoom(_ room: RoomID, to newVersion: String) async throws(HaloError) -> RoomID {
+        throw .unsupported("ROOM_UPGRADE")
+    }
+    public func powerLevelThresholds(in room: RoomID) async throws(HaloError) -> RoomPowerLevelThresholds {
+        throw .unsupported("POWER_LEVELS")
+    }
+    public func setPowerLevelThresholds(_ thresholds: RoomPowerLevelThresholds, replacing old: RoomPowerLevelThresholds, in room: RoomID) async throws(HaloError) {
+        throw .unsupported("POWER_LEVELS")
+    }
+    public func serverACL(in room: RoomID) async throws(HaloError) -> RoomServerACL {
+        throw .unsupported("SERVER_ACL")
+    }
+    public func setServerACL(_ acl: RoomServerACL, in room: RoomID) async throws(HaloError) {
+        throw .unsupported("SERVER_ACL")
     }
 }

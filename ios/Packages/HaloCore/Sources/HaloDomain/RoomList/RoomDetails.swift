@@ -20,14 +20,17 @@ public struct RoomDetails: Sendable, Equatable {
     /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded.
     public let successor: RoomSuccessor?
     public let membership: Membership
+    /// Matrix room version (e.g. `"10"`, `"11"`, `"12"`), if reported by the SDK.
+    public let roomVersion: String?
 
     public init(
         id: RoomID, name: String?, topic: String?, isDirect: Bool, isEncrypted: Bool, joinedMemberCount: Int, notificationMode: RoomNotificationChoice,
         canEditDetails: Bool = false, canInvite: Bool = false, moderation: RoomModerationPermissions = .none, avatar: MediaRef? = nil,
-        successor: RoomSuccessor? = nil, membership: Membership = .joined
+        successor: RoomSuccessor? = nil, membership: Membership = .joined, roomVersion: String? = nil
     ) {
         self.successor = successor
         self.membership = membership
+        self.roomVersion = roomVersion
         self.avatar = avatar
         self.canEditDetails = canEditDetails
         self.canInvite = canInvite
@@ -44,15 +47,15 @@ public struct RoomDetails: Sendable, Equatable {
 
 extension RoomDetails {
     public func with(notificationMode: RoomNotificationChoice) -> RoomDetails {
-        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership)
+        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion)
     }
 
     public func with(name: String?, topic: String?) -> RoomDetails {
-        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership)
+        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion)
     }
 
     public func with(avatar: MediaRef?) -> RoomDetails {
-        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership)
+        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion)
     }
 }
 

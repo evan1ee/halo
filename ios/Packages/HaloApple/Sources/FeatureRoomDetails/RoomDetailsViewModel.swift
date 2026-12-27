@@ -312,6 +312,12 @@ public final class RoomDetailsViewModel: Identifiable {
         return RoomMemberRoleModel(member: member, choices: choices, port: admin, room: room) { [weak self] in await self?.refreshModerationState() }
     }
 
+    public func makeOwnProfileModel() -> RoomOwnProfileModel {
+        RoomOwnProfileModel(port: port, room: room, images: images, media: media) { [weak self] in
+            await self?.refreshModerationState()
+        }
+    }
+
     /// Reads the details and members again without the loading screen (pull to refresh), so permissions that reached the SDK
     /// after the sheet opened show up (a just-created room). A failure keeps what is shown and reports it.
     public func refresh() async {

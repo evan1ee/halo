@@ -34,13 +34,15 @@ public final class MatrixRoomPort: RoomPort {
             (try? RoomID(s.roomId)).map { RoomSuccessor(roomID: $0, reason: s.reason) }
         }
         let resolvedMembership = await Self.resolvedMembership(of: room)
+        let roomVersion = try? await room.roomInfo().roomVersion  // best-effort: room version is optional metadata
         return RoomDetails(
             id: id, name: room.displayName(), topic: room.topic(), isDirect: direct, isEncrypted: encrypted,
             joinedMemberCount: Int(room.joinedMembersCount()), notificationMode: Self.choice(mode), canEditDetails: canEdit, canInvite: canInvite,
             moderation: moderation,
             avatar: MatrixRoomListPort.avatar(room.avatarUrl()),
             successor: successor,
-            membership: resolvedMembership)
+            membership: resolvedMembership,
+            roomVersion: roomVersion)
     }
 
     /// Upper bound on total members read across chunks in `members(_:limit:)` so huge public rooms don't block the UI thread
@@ -361,6 +363,57 @@ public final class MatrixRoomPort: RoomPort {
 
     public func openThreads(in id: RoomID) async throws(HaloError) -> any RoomThreadSession {
         MatrixRoomThreadSession(service: try await session.room(id).threadListService())
+    }
+
+    // MARK: Per-room own profile
+
+    private func serverState(of room: RoomID) async throws(HaloError) -> ServerRoomState {
+        ServerRoomState(api: ClientServerAPI(), access: .init(try await session.signedInClient()), room: room)
+    }
+
+    public func ownRoomProfile(in id: RoomID) async throws(HaloError) -> RoomOwnProfile {
+        let own = try UserID(try await session.ownUserID())
+        return try await serverState(of: id).ownMemberProfile(userID: own)
+    }
+
+    public func setOwnRoomDisplayName(_ displayName: String?, in id: RoomID) async throws(HaloError) {
+        let own = try UserID(try await session.ownUserID())
+        let trimmed = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = (trimmed?.isEmpty == false) ? trimmed : nil
+        try await serverState(of: id).updateOwnMemberProfile(userID: own, displayName: .set(normalized), avatarURL: .unchanged)
+    }
+
+    public func setOwnRoomAvatar(mimeType: String, data: Data, in id: RoomID) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        let own = try UserID(try await session.ownUserID())
+        let mxc: String
+        do {
+            mxc = try await client.uploadMedia(mimeType: mimeType, data: data, progressWatcher: nil)
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+        try await serverState(of: id).updateOwnMemberProfile(userID: own, displayName: .unchanged, avatarURL: .set(mxc))
+    }
+
+    public func removeOwnRoomAvatar(in id: RoomID) async throws(HaloError) {
+        let own = try UserID(try await session.ownUserID())
+        try await serverState(of: id).updateOwnMemberProfile(userID: own, displayName: .unchanged, avatarURL: .set(nil))
+    }
+
+    public func resetOwnRoomProfile(in id: RoomID) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        let own = try UserID(try await session.ownUserID())
+        let profile: MatrixRustSDK.UserProfile
+        do {
+            profile = try await client.getProfile(userId: own.rawValue)
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+        try await serverState(of: id).updateOwnMemberProfile(
+            userID: own,
+            displayName: .set(profile.displayName),
+            avatarURL: .set(profile.avatarUrl)
+        )
     }
 
     public func exportMessages(in id: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] {

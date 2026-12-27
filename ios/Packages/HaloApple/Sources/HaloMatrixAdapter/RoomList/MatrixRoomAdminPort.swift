@@ -15,6 +15,7 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
         let encrypted = room.countsAsEncrypted
         let canChangeAddresses = levels.canOwnUserSendState(stateEvent: .roomCanonicalAlias)
         let ownServer = try? UserID(own).serverName
+        let roomVersion = try? await room.roomInfo().roomVersion  // best-effort: an unknown version offers no requests and hides the label
         return RoomAdminState(
             ownPowerLevel: await MatrixRoomPort.ownPowerLevel(own, in: room, levels), canInvite: levels.canOwnUserInvite(), canRemove: levels.canOwnUserKick(),
             canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels),
@@ -23,8 +24,11 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
             canChangeAddresses: canChangeAddresses,
             canEnableEncryption: !encrypted && levels.canOwnUserSendState(stateEvent: .roomEncryption),
             canChangeDirectoryListing: ownServer != nil && canChangeAddresses,
-            supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: try? await room.roomInfo().roomVersion),  // best-effort: an unknown version offers no requests
-            isEncrypted: encrypted, ownServer: ownServer, usersDefault: levels.values().usersDefault)
+            supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: roomVersion),
+            isEncrypted: encrypted, ownServer: ownServer, usersDefault: levels.values().usersDefault,
+            roomVersion: roomVersion,
+            canUpgradeRoom: levels.canOwnUserSendState(stateEvent: .roomTombstone) && room.successorRoom() == nil,
+            canChangeServerACL: levels.canOwnUserSendState(stateEvent: .roomServerAcl))
     }
 
     public func joinRequests(in id: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {
@@ -111,6 +115,40 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
 
     public func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in id: RoomID) async throws(HaloError) {
         try await serverState(of: id).setDirectoryVisibility(visibility)
+    }
+
+    public func roomVersionCapabilities() async throws(HaloError) -> RoomVersionCapabilities? {
+        let client = try await session.signedInClient()
+        let placeholder = try RoomID("!capabilities:invalid")
+        return try await ServerRoomState(api: ClientServerAPI(), access: .init(client), room: placeholder).roomVersionCapabilities()
+    }
+
+    public func upgradeRoom(_ id: RoomID, to newVersion: String) async throws(HaloError) -> RoomID {
+        try await serverState(of: id).upgradeRoom(to: newVersion)
+    }
+
+    public func powerLevelThresholds(in id: RoomID) async throws(HaloError) -> RoomPowerLevelThresholds {
+        try await serverState(of: id).powerLevelThresholds()
+    }
+
+    public func setPowerLevelThresholds(_ thresholds: RoomPowerLevelThresholds, replacing old: RoomPowerLevelThresholds, in id: RoomID) async throws(HaloError) {
+        let room = try await session.room(id)
+        let own = try await session.ownUserID()
+        let levels: RoomPowerLevels
+        do { levels = try await room.getPowerLevels() } catch { throw ErrorMapper.map(error) }
+        let ownLevel = await MatrixRoomPort.ownPowerLevel(own, in: room, levels)
+        try RoomPowerLevelsPolicy.validate(updating: thresholds, from: old, ownPowerLevel: ownLevel)
+        try await serverState(of: id).setPowerLevelThresholds(thresholds, replacing: old)
+    }
+
+    public func serverACL(in id: RoomID) async throws(HaloError) -> RoomServerACL {
+        try await serverState(of: id).serverACL()
+    }
+
+    public func setServerACL(_ acl: RoomServerACL, in id: RoomID) async throws(HaloError) {
+        let own = try await session.ownUserID()
+        let ownServer = try? UserID(own).serverName
+        try await serverState(of: id).setServerACL(acl, ownServer: ownServer)
     }
 
     static func joinRequest(_ request: KnockRequest) -> RoomJoinRequest? {

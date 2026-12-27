@@ -417,6 +417,16 @@
         }
       }
     },
+    "At least one allowed server rule is required, or nobody can use this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least one allowed server rule is required, or nobody can use this chat."
+          }
+        }
+      }
+    },
     "Audio" : {
       "localizations" : {
         "en" : {
@@ -937,6 +947,26 @@
         }
       }
     },
+    "Couldn't load or save permissions. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load or save permissions. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't load or save server access rules. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load or save server access rules. Try again."
+          }
+        }
+      }
+    },
     "Couldn't load public rooms. Try again." : {
       "localizations" : {
         "en" : {
@@ -1093,6 +1123,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't update the directory listing. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't update your profile in this chat. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update your profile in this chat. Try again."
+          }
+        }
+      }
+    },
+    "Couldn't upgrade this chat. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't upgrade this chat. Try again."
           }
         }
       }
@@ -1733,6 +1783,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Secure storage isn't available yet. Unlock the device and try again."
+          }
+        }
+      }
+    },
+    "Server rules can't be empty or contain spaces." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server rules can't be empty or contain spaces."
           }
         }
       }
@@ -2437,6 +2497,16 @@
         }
       }
     },
+    "These rules would block your own server from this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These rules would block your own server from this chat."
+          }
+        }
+      }
+    },
     "This account is already on this device. Choose it in the account list." : {
       "localizations" : {
         "en" : {
@@ -2727,6 +2797,16 @@
         }
       }
     },
+    "You aren't allowed to change server access rules." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You aren't allowed to change server access rules."
+          }
+        }
+      }
+    },
     "You aren't allowed to change this person's role." : {
       "localizations" : {
         "en" : {
@@ -2747,12 +2827,42 @@
         }
       }
     },
+    "You aren't allowed to change those permissions." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You aren't allowed to change those permissions."
+          }
+        }
+      }
+    },
+    "You aren't allowed to change your profile in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You aren't allowed to change your profile in this chat."
+          }
+        }
+      }
+    },
     "You aren't allowed to turn on encryption in this chat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You aren't allowed to turn on encryption in this chat."
+          }
+        }
+      }
+    },
+    "You aren't allowed to upgrade this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You aren't allowed to upgrade this chat."
           }
         }
       }
@@ -3063,6 +3173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your server didn't allow this change to the addresses."
+          }
+        }
+      }
+    },
+    "Your server doesn't support that room version." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server doesn't support that room version."
           }
         }
       }

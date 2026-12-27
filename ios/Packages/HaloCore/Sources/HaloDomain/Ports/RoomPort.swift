@@ -86,6 +86,21 @@ public protocol RoomPort: Sendable {
 
     /// Recent messages in `room` in chronological order (oldest first) for on-demand encrypted export.
     func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage]
+
+    /// Reads the signed-in user's own `m.room.member` display name and avatar in `room`.
+    func ownRoomProfile(in room: RoomID) async throws(HaloError) -> RoomOwnProfile
+
+    /// Sets or clears (`nil`) the signed-in user's per-room display name, preserving `membership: "join"`.
+    func setOwnRoomDisplayName(_ displayName: String?, in room: RoomID) async throws(HaloError)
+
+    /// Uploads `data` and sets it as the signed-in user's per-room avatar, preserving `membership: "join"`.
+    func setOwnRoomAvatar(mimeType: String, data: Data, in room: RoomID) async throws(HaloError)
+
+    /// Removes the signed-in user's per-room avatar, preserving `membership: "join"`.
+    func removeOwnRoomAvatar(in room: RoomID) async throws(HaloError)
+
+    /// Resets the signed-in user's per-room display name and avatar back to their global account profile.
+    func resetOwnRoomProfile(in room: RoomID) async throws(HaloError)
 }
 
 /// A live, paged reader for one room's media gallery.
@@ -148,4 +163,19 @@ extension RoomPort {
     public func openPolls(in room: RoomID) async throws(HaloError) -> any RoomPollSession { throw .unsupported("POLLS") }
     public func openThreads(in room: RoomID) async throws(HaloError) -> any RoomThreadSession { throw .unsupported("THREADS") }
     public func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] { [] }
+    public func ownRoomProfile(in room: RoomID) async throws(HaloError) -> RoomOwnProfile {
+        throw .unsupported("ROOM_PROFILE")
+    }
+    public func setOwnRoomDisplayName(_ displayName: String?, in room: RoomID) async throws(HaloError) {
+        throw .unsupported("ROOM_PROFILE")
+    }
+    public func setOwnRoomAvatar(mimeType: String, data: Data, in room: RoomID) async throws(HaloError) {
+        throw .unsupported("ROOM_PROFILE")
+    }
+    public func removeOwnRoomAvatar(in room: RoomID) async throws(HaloError) {
+        throw .unsupported("ROOM_PROFILE")
+    }
+    public func resetOwnRoomProfile(in room: RoomID) async throws(HaloError) {
+        throw .unsupported("ROOM_PROFILE")
+    }
 }

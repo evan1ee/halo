@@ -287,9 +287,23 @@ public struct RoomDetailsView: View {
                     }
                     .accessibilityIdentifier("roomEncryptedExport")
                 }
+
+                if details.membership == .joined {
+                    NavigationLink {
+                        RoomOwnProfileView(model: model.makeOwnProfileModel())
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "person.crop.circle",
+                            tone: .teal,
+                            title: String(localized: "My profile in this chat", bundle: .module),
+                            value: members.first(where: \.isMe)?.displayName
+                        )
+                    }
+                    .accessibilityIdentifier("roomOwnProfile")
+                }
             }
 
-            RoomManageSection(model: model)
+            RoomManageSection(model: model, onOpenSuccessor: onOpenSuccessor)
 
             Section(String(localized: "Members", bundle: .module)) {
                 ForEach(members) { member in
@@ -365,6 +379,11 @@ public struct RoomDetailsView: View {
                 }
                 .disabled(model.isLeaving)
                 .accessibilityIdentifier("leaveRoom")
+            } footer: {
+                if let version = details.roomVersion {
+                    Text("Room version \(version)", bundle: .module)
+                        .accessibilityIdentifier("roomVersionFooter")
+                }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
