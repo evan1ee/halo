@@ -250,4 +250,50 @@ struct ReadReceiptCoordinatorTests {
         #expect(await eventually { port2.receipts.map(\.event) == [event(9)] })
         #expect(await eventually { store.intents.first?.isSent == true })
     }
+
+    @Test("what was read before the database was there is stored once it is: a kill right after still sends it on relaunch")
+    func readBeforeTheStoreIsAttached() async throws {
+        let sentRoom = try RoomID("!sent:halo.localhost")
+        let (first, port, _) = make()
+        port.setLatestEvent(event(3), in: sentRoom)
+        try await first.markRoomRead(sentRoom, latestEventTime: at(30))
+        port.failNextReceipts(with: [.forbidden])  // stays unsent, with no retry that would store it
+        await first.reportSeen(room: room, event: event(9), timestamp: at(90))
+        let store = FakeReadIntents()
+        await first.restore(from: store)
+        let stored = Dictionary(uniqueKeysWithValues: store.intents.map { ($0.room, $0) })
+        #expect(stored[room]?.event == event(9) && stored[room]?.timestamp == at(90))
+        #expect(stored[sentRoom]?.event == event(3) && stored[sentRoom]?.isSent == true)
+
+        let pending = FakeReadIntents(store.intents.filter { $0.room == room && !$0.isSent })
+        let (relaunched, port2, _) = make(store: pending)
+        await relaunched.restore()
+        #expect(await eventually { port2.receipts.map(\.event) == [event(9)] })
+    }
+
+    @Test("a position reached before the store is attached beats an older stored one, whatever order number an earlier run gave it")
+    func earlyPositionBeatsOlderStoredOne() async {
+        let store = FakeReadIntents([ReadIntent(room: room, event: event(5), timestamp: at(50), isSent: true, createdAt: Date(timeIntervalSince1970: 999_000), sequence: 5)])
+        let (c, port, _) = make()
+        await c.reportSeen(room: room, event: event(9), timestamp: at(90))
+        await c.restore(from: store)
+        #expect(await c.localReadPosition(of: room)?.eventID == event(9))
+        #expect(await c.localReadPosition(of: room)?.isFromThisRun == true)
+        #expect(store.intents.map(\.event) == [event(9)])
+        #expect(await eventually { port.receipts.map(\.event) == [event(9)] && store.intents.first?.isSent == true })
+        // Later positions still move it forward in the store.
+        await c.reportSeen(room: room, event: event(10), timestamp: at(100))
+        #expect(store.intents.map(\.event) == [event(10)])
+    }
+
+    @Test("a newer stored position is never moved back by an older one reached before the store is attached")
+    func earlyPositionNeverMovesTheStoredOneBack() async {
+        let stored = ReadIntent(room: room, event: event(9), timestamp: at(90), isSent: true, createdAt: Date(timeIntervalSince1970: 999_000), sequence: 5)
+        let store = FakeReadIntents([stored])
+        let (c, _, _) = make()
+        await c.reportSeen(room: room, event: event(5), timestamp: at(50))
+        await c.restore(from: store)
+        #expect(await c.readPosition(of: room) == at(90))
+        #expect(store.intents == [stored])
+    }
 }

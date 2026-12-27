@@ -202,6 +202,7 @@ In `halo.sqlite` (schema and multi-process rules in `HaloPersistence/HaloDatabas
 | App and NSE write simultaneously | GRDB `notification_record` atomic `INSERT OR IGNORE` / `DELETE` + `busyMode = .timeout(5)` + Darwin notify `one.mbm.halo.db.changed` (R-13) |
 | Receipt for an event in the gap | Doesn't matter for E2 (server counts already reflect it) |
 | Equal timestamps & clock skew across federated servers | `TimelineReadTracker` selects receipt candidates by timeline index (not `origin_server_ts`), `read_intent.timeline_order` keeps outbox monotonic under skew, and E1 uses event identity + `INTENT_STALE` (D80, ADR-0020; S18 inverted, S29) |
+| Room read before the account's database is open | The intent is kept in memory and sent as usual, and stored when the database attaches. Its order is unknown against a stored one from an earlier run, so the later timestamp wins and is ordered after it |
 | Redaction of the only unread event | SDK/server counts drop → E2/E3 rules |
 | Push rules change on another device | Account data → snapshot → re-evaluate |
 | Room left / hidden / ignored / sign-out | Removed from states; its notification records are pruned and carried attention dropped on first sync (R-03, R-04; S26, S27, S28) |
