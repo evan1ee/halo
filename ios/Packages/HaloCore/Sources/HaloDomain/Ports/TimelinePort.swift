@@ -25,6 +25,9 @@ extension TimelineSession {
     public func editHistory(of event: EventID) async throws(HaloError) -> [EditRevision] { throw .unsupported("EDIT_HISTORY") }
     public func latestEventID() async -> EventID? { nil }
     public func paginateForwards(count: UInt16) async throws(HaloError) -> Bool { true }
+    public func startLiveLocation(duration: LiveLocationDuration) async throws(HaloError) -> EventID { throw .unsupported("LIVE_LOCATION") }
+    public func sendLiveLocation(_ location: OutgoingLocation) async throws(HaloError) { throw .unsupported("LIVE_LOCATION") }
+    public func stopLiveLocation() async throws(HaloError) { throw .unsupported("LIVE_LOCATION") }
 }
 
 extension TimelinePort {
@@ -113,6 +116,12 @@ public protocol TimelineSession: Sendable {
     func sendFile(_ file: OutgoingFile) async throws(HaloError)
     /// Sends a static location as `m.location`. `.invalidInput` for coordinates out of range.
     func sendLocation(_ location: OutgoingLocation) async throws(HaloError)
+    /// Starts sharing the signed-in user's live location (`beacon_info` with `live: true`).
+    func startLiveLocation(duration: LiveLocationDuration) async throws(HaloError) -> EventID
+    /// Publishes one live location update (`beacon` referencing the active `beacon_info`).
+    func sendLiveLocation(_ location: OutgoingLocation) async throws(HaloError)
+    /// Ends the signed-in user's active live location share (`beacon_info` with `live: false`).
+    func stopLiveLocation() async throws(HaloError)
     /// Starts a poll (`m.poll.start`). `.invalidInput` for an invalid poll (see `OutgoingPoll.validate`).
     func createPoll(_ poll: OutgoingPoll) async throws(HaloError)
     /// Casts or changes the signed-in user's vote on a confirmed poll (`m.poll.response`).

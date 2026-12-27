@@ -30,6 +30,12 @@ public final class FakeTimelinePort: TimelinePort {
         var images: [OutgoingImage] = []
         var files: [OutgoingFile] = []
         var locations: [OutgoingLocation] = []
+        var startedLiveLocations: [LiveLocationDuration] = []
+        var sentLiveLocations: [OutgoingLocation] = []
+        var stoppedLiveLocations = 0
+        var liveLocationFailure: HaloError?
+        var liveLocationUpdateFailure: HaloError?
+        var liveLocationStopFailure: HaloError?
         var polls: [OutgoingPoll] = []
         var pollVotes: [(eventID: EventID, answers: [String])] = []
         var interactive: [OutgoingInteractive] = []
@@ -119,6 +125,12 @@ public final class FakeTimelinePort: TimelinePort {
     public func retried(in id: RoomID) -> [String] { rooms.withLock { $0[id]?.retried ?? [] } }
     /// The images sent, in order.
     public func sentImages(in id: RoomID) -> [OutgoingImage] { rooms.withLock { $0[id]?.images ?? [] } }
+    public func startedLiveLocations(in id: RoomID) -> [LiveLocationDuration] { rooms.withLock { $0[id]?.startedLiveLocations ?? [] } }
+    public func sentLiveLocations(in id: RoomID) -> [OutgoingLocation] { rooms.withLock { $0[id]?.sentLiveLocations ?? [] } }
+    public func stoppedLiveLocations(in id: RoomID) -> Int { rooms.withLock { $0[id]?.stoppedLiveLocations ?? 0 } }
+    public func failLiveLocation(with error: HaloError?, in id: RoomID) { rooms.withLock { $0[id]?.liveLocationFailure = error } }
+    public func failLiveLocationUpdate(with error: HaloError?, in id: RoomID) { rooms.withLock { $0[id]?.liveLocationUpdateFailure = error } }
+    public func failLiveLocationStop(with error: HaloError?, in id: RoomID) { rooms.withLock { $0[id]?.liveLocationStopFailure = error } }
     public func sentFiles(in id: RoomID) -> [OutgoingFile] { rooms.withLock { $0[id]?.files ?? [] } }
     /// The locations sent, in order.
     public func sentLocations(in id: RoomID) -> [OutgoingLocation] { rooms.withLock { $0[id]?.locations ?? [] } }
@@ -423,6 +435,34 @@ public final class FakeTimelinePort: TimelinePort {
                 return f
             }) { throw failure }
             port.rooms.withLock { $0[room]?.endedPolls.append((pollEventID, fallbackText)) }
+        }
+
+        func startLiveLocation(duration: LiveLocationDuration) async throws(HaloError) -> EventID {
+            if let failure = port.rooms.withLock({ $0[room]?.liveLocationFailure }) { throw failure }
+            let count = port.rooms.withLock { rooms -> Int in
+                rooms[room]?.startedLiveLocations.append(duration)
+                return rooms[room]?.startedLiveLocations.count ?? 1
+            }
+            return try EventID("$beacon-\(count)")
+        }
+
+        func sendLiveLocation(_ location: OutgoingLocation) async throws(HaloError) {
+            try location.validate()
+            if let failure = port.rooms.withLock({ rooms -> HaloError? in
+                guard let f = rooms[room]?.liveLocationUpdateFailure else { return nil }
+                rooms[room]?.liveLocationUpdateFailure = nil
+                return f
+            }) { throw failure }
+            port.rooms.withLock { $0[room]?.sentLiveLocations.append(location) }
+        }
+
+        func stopLiveLocation() async throws(HaloError) {
+            if let failure = port.rooms.withLock({ rooms -> HaloError? in
+                guard let f = rooms[room]?.liveLocationStopFailure else { return nil }
+                rooms[room]?.liveLocationStopFailure = nil
+                return f
+            }) { throw failure }
+            port.rooms.withLock { $0[room]?.stoppedLiveLocations += 1 }
         }
 
         func pinnedEventIDs() async -> [EventID] {

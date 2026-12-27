@@ -42,6 +42,15 @@ public final class TimelineViewModel {
     public let scheduling: TimelineScheduleModel
     public let transcripts: TimelineTranscriptModel
     public let translations: TimelineTranslationModel
+    let liveLocationCoordinator: LiveLocationCoordinator
+    public internal(set) var liveLocationState: LiveLocationCoordinator.State = .idle
+
+    public var isSharingLiveLocation: Bool {
+        switch liveLocationState {
+        case .active, .stopping: true
+        case .idle, .starting: false
+        }
+    }
 
     /// Whether typing notices are sent while the user composes (Settings → Privacy → Typing notices).
     public internal(set) var sendsTypingNotices: @MainActor () -> Bool = { true }
@@ -211,6 +220,7 @@ public final class TimelineViewModel {
         let transcripts = TimelineTranscriptModel(room: room, media: mediaState)
         self.transcripts = transcripts
         translations = TimelineTranslationModel(transcripts: transcripts)
+        liveLocationCoordinator = LiveLocationCoordinator(now: now)
         self.media = media
         self.previewsAllowed = previewsAllowed
         self.receipts = receipts

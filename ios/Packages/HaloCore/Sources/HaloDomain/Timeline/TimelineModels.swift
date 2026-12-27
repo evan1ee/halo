@@ -206,6 +206,8 @@ public enum TimelineEventKind: Sendable, Equatable {
     case membership(user: UserID?, displayName: String?, change: MembershipChange)
     /// A shared place (`m.location`): the sender's description and the raw `geo:` URI (static, no map).
     case location(body: String, geoURI: String)
+    /// A live location sharing beacon (`org.matrix.msc3672.beacon_info` + aggregated `beacon` updates).
+    case liveLocation(LiveLocationDetails)
     /// A poll: question, options with counts and own selection, visibility, and ended state.
     case poll(PollDetails)
     /// A call started or rang in the room; display only, Halo has no calling.

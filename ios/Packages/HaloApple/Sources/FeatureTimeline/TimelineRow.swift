@@ -67,6 +67,8 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public let video: Video?
     /// A shared location (`m.location`), shown as a static map snapshot card that opens in Apple Maps.
     public let location: Location?
+    /// A live location beacon (`org.matrix.msc3672.beacon_info` + latest `beacon`).
+    public let liveLocation: LiveLocation?
     /// An interactive poll (`m.poll.start`).
     public let poll: PollDetails?
     /// Forwardable content for this message (`nil` for polls, redacted, UTD, state, or unconfirmed items).
@@ -258,6 +260,46 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         }
     }
 
+    public struct LiveLocation: Equatable, Sendable {
+        public let isActive: Bool
+        public let startedAt: Date
+        public let expiresAt: Date
+        public let lastUpdatedAt: Date?
+        public let updateCount: Int
+        public let title: String
+        public let subtitle: String?
+        public let latitude: Double?
+        public let longitude: Double?
+        public let mapsURL: URL?
+        public let isOwn: Bool
+
+        public init(
+            isActive: Bool,
+            startedAt: Date,
+            expiresAt: Date,
+            lastUpdatedAt: Date?,
+            updateCount: Int,
+            title: String,
+            subtitle: String?,
+            latitude: Double?,
+            longitude: Double?,
+            mapsURL: URL?,
+            isOwn: Bool
+        ) {
+            self.isActive = isActive
+            self.startedAt = startedAt
+            self.expiresAt = expiresAt
+            self.lastUpdatedAt = lastUpdatedAt
+            self.updateCount = updateCount
+            self.title = title
+            self.subtitle = subtitle
+            self.latitude = latitude
+            self.longitude = longitude
+            self.mapsURL = mapsURL
+            self.isOwn = isOwn
+        }
+    }
+
     /// One step of a card as the chat shows it.
     public struct CardStep: Equatable, Sendable {
         public let op: CardModule.Op
@@ -274,7 +316,7 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
 
     /// Whether the row shows its `text` in a bubble. A sticker never does, nor does a file tile, audio bubble, video poster, poll card or location card, and neither does an image whose
     /// body is just its file name ("photo.jpg", which clients put in `body` when there is no caption); a real caption is shown.
-    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && poll == nil && !showsInteractiveCard && cardStep == nil && !showsLifeCard && badgeNotice == nil && !(image != nil && Self.looksLikeFilename(text)) }
+    public var showsText: Bool { !isSticker && file == nil && audio == nil && video == nil && location == nil && liveLocation == nil && poll == nil && !showsInteractiveCard && cardStep == nil && !showsLifeCard && badgeNotice == nil && !(image != nil && Self.looksLikeFilename(text)) }
 
     /// Dice, effects, lists, ledgers, cards, Coin transfer notices and Lucky Wheels
     /// draw a card instead of their fallback text; other kinds show the text.
@@ -384,12 +426,13 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         id: String, style: Style, sender: String?, text: String, image: Image? = nil, status: String? = nil,
         eventID: EventID? = nil, isOwn: Bool = false, reactions: [Chip] = [], reply: Reply? = nil, styled: AttributedString? = nil,
         richText: RichTextDocument? = nil,
-        failedLocalID: String? = nil, isSticker: Bool = false, file: FileTile? = nil, audio: Audio? = nil, video: Video? = nil, location: Location? = nil, poll: PollDetails? = nil, forwardPayload: ForwardPayload? = nil, source: Source? = nil, placeholder: Placeholder? = nil
+        failedLocalID: String? = nil, isSticker: Bool = false, file: FileTile? = nil, audio: Audio? = nil, video: Video? = nil, location: Location? = nil, liveLocation: LiveLocation? = nil, poll: PollDetails? = nil, forwardPayload: ForwardPayload? = nil, source: Source? = nil, placeholder: Placeholder? = nil
     ) {
         self.placeholder = placeholder
         self.source = source
         self.forwardPayload = forwardPayload
         self.poll = poll
+        self.liveLocation = liveLocation
         self.location = location
         self.video = video
         self.audio = audio

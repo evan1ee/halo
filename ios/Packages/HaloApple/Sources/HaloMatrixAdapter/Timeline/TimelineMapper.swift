@@ -178,7 +178,18 @@ enum TimelineMapper {
             mapPoll(
                 question: question, kind: pollKind, maxSelections: maxSelections,
                 answers: answers, votes: votes, ended: endTime != nil, ownUserID: ownUserID)
-        case .other, .liveLocation: .unsupported
+        case .liveLocation(let content):
+            .liveLocation(LiveLocationDetails(
+                isLive: content.isLive,
+                startedAt: date(content.ts),
+                timeoutMillis: content.timeoutMs,
+                description: content.description,
+                latestPoint: content.locations.last.map {
+                    LiveLocationPoint(geoURI: $0.geoUri, timestamp: date($0.ts), description: $0.description)
+                },
+                updateCount: content.locations.count
+            ))
+        case .other: .unsupported
         }
     }
 

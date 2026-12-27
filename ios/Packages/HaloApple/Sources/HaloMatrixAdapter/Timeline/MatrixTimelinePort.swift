@@ -552,6 +552,30 @@ final class MatrixTimelineSession: TimelineSession {
         } catch { throw ErrorMapper.map(error) }
     }
 
+    func startLiveLocation(duration: LiveLocationDuration) async throws(HaloError) -> EventID {
+        do {
+            let raw = try await room.startLiveLocationShare(durationMillis: duration.durationMillis)
+            return try EventID(raw)
+        } catch let error as HaloError {
+            throw error
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    func sendLiveLocation(_ location: OutgoingLocation) async throws(HaloError) {
+        try location.validate()
+        do {
+            try await room.sendLiveLocation(geoUri: location.geoURI)
+        } catch { throw ErrorMapper.map(error) }
+    }
+
+    func stopLiveLocation() async throws(HaloError) {
+        do {
+            try await room.stopLiveLocationShare()
+        } catch { throw ErrorMapper.map(error) }
+    }
+
     func createPoll(_ poll: OutgoingPoll) async throws(HaloError) {
         try poll.validate()
         do {
