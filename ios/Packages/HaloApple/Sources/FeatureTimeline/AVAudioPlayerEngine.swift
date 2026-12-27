@@ -17,8 +17,12 @@ public final class AVAudioPlayerEngine: AudioPlayerEngine {
     private var durationTask: Task<Void, Never>?
     private var isVoice = false
     private var sessionActive = false
+    private let isMuted: Bool
 
-    public init() {}
+    /// `isMuted` keeps tests off the speakers: the iOS Simulator plays through the Mac's.
+    public init(isMuted: Bool = false) {
+        self.isMuted = isMuted
+    }
 
     isolated deinit {
         tearDown()
@@ -34,6 +38,7 @@ public final class AVAudioPlayerEngine: AudioPlayerEngine {
 
         let player = AVPlayer(playerItem: item)
         player.automaticallyWaitsToMinimizeStalling = false
+        player.isMuted = isMuted
         self.player = player
 
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] observed, _ in
