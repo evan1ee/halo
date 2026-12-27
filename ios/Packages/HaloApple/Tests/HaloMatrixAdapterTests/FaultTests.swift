@@ -156,17 +156,15 @@ struct FaultTests {
             }
             return found
         }
-        // A sticker is sent at once, outside the send queue (the SDK offers no queued sticker), so it is not retried: a refusal is
-        // shown to the person, who sends it again. Everything else goes through the queue and must arrive exactly once.
-        let queued = ["base", "reply", "edit", "reaction", "image", "file"]
-        #expect(refused.allSatisfy { $0.hasPrefix("sticker") }, "only a sticker may be refused: \(refused)")
+        // Every kind goes through the send queue (stickers via `timeline.sendRawQueued`) and must arrive exactly once.
+        let queued = ["base", "reply", "edit", "reaction", "image", "file", "sticker"]
+        #expect(refused.isEmpty, "every queued kind is accepted by the send queue: \(refused)")
         try await stage.wait(120, "all queued kinds on the server (\(broken.name))") { try await counts().count >= queued.count }
         stage.report("everyKindOnce, \(broken.name)", since: start)
         try await stage.proxy.heal()
         try await Task.sleep(for: .seconds(8))  // a late duplicate would show up now
         let final = try await counts()
         for kind in queued { #expect(final[kind] == 1, "\(kind) arrived \(final[kind] ?? 0) times (\(broken.name))") }
-        #expect(final["sticker"] == (refused.isEmpty ? 1 : nil) || (final["sticker"] ?? 0) <= 1, "a sticker is never sent twice by itself")
         try await stage.wait(30, "no send is left pending") {
             stage.mirror.own("base") == nil || stage.mirror.own("base")?.sendState == .sent
         }
