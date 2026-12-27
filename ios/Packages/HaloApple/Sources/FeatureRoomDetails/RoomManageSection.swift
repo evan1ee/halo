@@ -28,6 +28,14 @@ struct RoomManageSection: View {
                     }
                     .accessibilityIdentifier("roomHistoryAccess")
                 }
+                if state.canChangeAddresses, let server = model.ownServer {
+                    NavigationLink {
+                        RoomAddressesView(model: RoomAddressesModel(port: port, room: model.room, server: server))
+                    } label: {
+                        RoomDetailsRow(systemImage: "number", tone: .indigo, title: String(localized: "Addresses", bundle: .module))
+                    }
+                    .accessibilityIdentifier("roomAddresses")
+                }
             }
         }
     }

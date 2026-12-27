@@ -28,6 +28,13 @@ struct IdentifierTests {
         #expect(throws: HaloError.invalidInput("ROOM_ID_SIGIL")) { try RoomID("#alias:halo.localhost") }
     }
 
+    @Test("a room alias needs a server name")
+    func roomAliases() throws {
+        #expect(try RoomAlias("#team:x.org:8448").serverName == "x.org:8448")
+        #expect(throws: HaloError.invalidInput("ROOM_ALIAS_SERVER_NAME")) { try RoomAlias("#team") }
+        #expect(throws: HaloError.invalidInput("ROOM_ALIAS_SIGIL")) { try RoomAlias("!team:x.org") }
+    }
+
     @Test("event and device IDs")
     func eventAndDeviceIDs() throws {
         #expect(try EventID("$abc").rawValue == "$abc")

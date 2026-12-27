@@ -17,6 +17,7 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
             canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels),
             canChangeJoinRule: levels.canOwnUserSendState(stateEvent: .roomJoinRules),
             canChangeHistory: levels.canOwnUserSendState(stateEvent: .roomHistoryVisibility),
+            canChangeAddresses: levels.canOwnUserSendState(stateEvent: .roomCanonicalAlias),
             supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: try? await room.roomInfo().roomVersion),  // best-effort: an unknown version offers no requests
             isEncrypted: room.countsAsEncrypted, usersDefault: levels.values().usersDefault)
     }
@@ -84,6 +85,14 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
         let room = try await session.room(id)
         do { try await room.updateHistoryVisibility(visibility: new) } catch { throw ErrorMapper.map(error) }
     }
+
+    public func addresses(of id: RoomID) async throws(HaloError) -> RoomAddresses { try await serverState(of: id).addresses() }
+
+    public func addAddress(_ alias: RoomAlias, to id: RoomID) async throws(HaloError) { try await serverState(of: id).addAddress(alias) }
+
+    public func removeAddress(_ alias: RoomAlias, from id: RoomID) async throws(HaloError) { try await serverState(of: id).removeAddress(alias) }
+
+    public func setMainAddress(_ alias: RoomAlias, of id: RoomID) async throws(HaloError) { try await serverState(of: id).setMainAddress(alias) }
 
     static func joinRequest(_ request: KnockRequest) -> RoomJoinRequest? {
         guard let id = try? EventID(request.eventId), let user = try? UserID(request.userId) else { return nil }

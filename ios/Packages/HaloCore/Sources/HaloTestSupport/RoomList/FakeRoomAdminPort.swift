@@ -14,6 +14,8 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         var joinRule = RoomJoinRule.inviteOnly
         var joinRules: [RoomJoinRule] = []
         var history = RoomHistoryAccess.everything
+        var main: RoomAlias?
+        var others: [RoomAlias] = []
         var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
     }
     private let state: Mutex<State>
@@ -66,6 +68,34 @@ public final class FakeRoomAdminPort: RoomAdminPort {
     public func setHistoryAccess(_ access: RoomHistoryAccess, in room: RoomID) async throws(HaloError) {
         try checkWrite()
         state.withLock { $0.history = access }
+    }
+
+    public func addresses(of room: RoomID) async throws(HaloError) -> RoomAddresses {
+        let (main, others, error) = state.withLock { ($0.main, $0.others, $0.error) }
+        if let error { throw error }
+        return RoomAddresses(main: main, others: others)
+    }
+
+    public func addAddress(_ alias: RoomAlias, to room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock { if $0.main == nil { $0.main = alias } else { $0.others.append(alias) } }
+    }
+
+    public func removeAddress(_ alias: RoomAlias, from room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock {
+            if $0.main == alias { $0.main = nil }
+            $0.others.removeAll { $0 == alias }
+        }
+    }
+
+    public func setMainAddress(_ alias: RoomAlias, of room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock {
+            $0.others.removeAll { $0 == alias }
+            if let old = $0.main { $0.others.insert(old, at: 0) }
+            $0.main = alias
+        }
     }
 
     /// What sync reports from now on.

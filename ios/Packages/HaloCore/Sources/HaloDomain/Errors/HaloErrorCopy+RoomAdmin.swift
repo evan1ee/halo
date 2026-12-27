@@ -17,6 +17,11 @@ extension HaloErrorCopy {
         case (.changeRole, _): coreString("Couldn't change the role. Try again.")
         case (.changeRoomAccess, .forbidden): coreString("You aren't allowed to change this setting.")
         case (.changeRoomAccess, _): coreString("Couldn't change this setting. Try again.")
+        case (.changeRoomAddress, .invalidInput("ADDRESS_TAKEN")): coreString("That address is taken. Choose another one.")
+        case (.changeRoomAddress, .invalidInput("ADDRESS_OTHER_SERVER")): coreString("New addresses can only be made on your own server.")
+        case (.changeRoomAddress, .invalidInput): coreString("That can't be an address. Leave out spaces, # and :, and keep it short.")
+        case (.changeRoomAddress, .forbidden): coreString("Your server didn't allow this change to the addresses.")
+        case (.changeRoomAddress, _): coreString("Couldn't load or change the addresses. Try again.")
         default: didNotWork
         }
     }

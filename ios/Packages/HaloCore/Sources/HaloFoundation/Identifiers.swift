@@ -38,6 +38,21 @@ public struct RoomID: MatrixIdentifier {
     }
 }
 
+/// `#localpart:server.name`: a readable address of a room.
+public struct RoomAlias: MatrixIdentifier {
+    public let rawValue: String
+
+    public init(_ rawValue: String) throws(HaloError) {
+        try Self.validate(rawValue, sigil: "#", requiresServerName: true, kind: "ROOM_ALIAS")
+        self.rawValue = rawValue
+    }
+
+    /// The server name after the first `:`. Only that server decides where the address leads.
+    public var serverName: String {
+        rawValue.firstIndex(of: ":").map { String(rawValue[rawValue.index(after: $0)...]) } ?? ""
+    }
+}
+
 /// `$opaque_id`
 public struct EventID: MatrixIdentifier {
     public let rawValue: String

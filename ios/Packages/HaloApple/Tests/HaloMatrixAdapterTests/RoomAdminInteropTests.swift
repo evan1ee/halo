@@ -142,4 +142,38 @@ extension InteropTests {
         await #expect(throws: HaloError.unsupported("HISTORY_VISIBILITY")) { try await port.setHistoryAccess(.anyoneEvenOutside, in: room) }
         await #expect(throws: HaloError.forbidden) { try await port.setHistoryAccess(.sinceJoined, in: stage.room) }
     }
+
+    @Test("Addresses: add, choose the main one, remove; a taken one is told apart", .timeLimit(.minutes(3)))
+    func addresses() async throws {
+        let stage = try await TestStage()
+        let (room, own, _, port) = try await ownRoom(stage) { try await $0.makeRoom() }
+        let other = try await own.makeRoom()
+        try await stage.wait(30, "the second room") { await port.state(of: other).canChangeAddresses }
+        func alias(_ name: String) throws -> RoomAlias { try RoomAlias("#\(name)-\(stage.user):test.halo.localhost") }
+        func announced() async throws -> [String: Any] { try await own.state("m.room.canonical_alias", key: "", in: room) ?? [:] }
+        #expect(try await port.addresses(of: room).entries.isEmpty)
+
+        let team = try alias("team"), crew = try alias("crew/ä")
+        try await port.addAddress(team, to: room)
+        try await port.addAddress(crew, to: room)
+        #expect(try await port.addresses(of: room).entries == [
+            .init(alias: team, isMain: true, isAnnounced: true), .init(alias: crew, isMain: false, isAnnounced: true)])
+        await #expect(throws: HaloError.invalidInput("ADDRESS_TAKEN")) { try await port.addAddress(team, to: other) }
+        #expect(try await port.addresses(of: other).entries.isEmpty)
+        try await port.addAddress(team, to: room)  // already here: nothing to do
+
+        try await port.setMainAddress(crew, of: room)
+        #expect(try await announced()["alias"] as? String == crew.rawValue)
+        #expect(try await announced()["alt_aliases"] as? [String] == [team.rawValue])
+        await #expect(throws: (any Error).self, "an address of no room") { try await port.setMainAddress(alias("nowhere"), of: room) }
+
+        try await port.removeAddress(crew, from: room)
+        #expect(try await port.addresses(of: room).entries == [.init(alias: team, isMain: false, isAnnounced: true)])
+        try await port.addAddress(crew, to: other)  // free again
+        #expect(try await port.addresses(of: other).main == crew)
+
+        #expect(await port.state(of: stage.room).canChangeAddresses == false)
+        await #expect(throws: HaloError.forbidden) { try await port.addAddress(alias("guest"), to: stage.room) }
+        #expect(try await port.addresses(of: stage.room).entries.isEmpty, "an address that can't be announced isn't left behind")
+    }
 }

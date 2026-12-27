@@ -293,6 +293,8 @@ public final class RoomDetailsViewModel: Identifiable {
         } catch { content = .failed(HaloErrorCopy.message(for: error, during: .changeRoom)) }
     }
 
+    var ownServer: String? { ownUserID?.serverName }
+
     private func refreshAdminState(_ details: RoomDetails) async {
         // A chat between two people has nothing to administer, though both usually are administrators of it.
         guard let admin, !details.isDirect || joinedMemberCount > 2 else { adminState = .none; return }

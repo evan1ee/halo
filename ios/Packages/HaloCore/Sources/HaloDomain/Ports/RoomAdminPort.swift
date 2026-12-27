@@ -25,4 +25,16 @@ public protocol RoomAdminPort: Sendable {
 
     /// Sets one of `RoomHistoryAccess.offered`; returns once the server has it. Any other throws `.unsupported("HISTORY_VISIBILITY")`.
     func setHistoryAccess(_ access: RoomHistoryAccess, in room: RoomID) async throws(HaloError)
+
+    /// The room's addresses, as the server has them now.
+    func addresses(of room: RoomID) async throws(HaloError) -> RoomAddresses
+
+    /// Makes an address on the user's own server and announces it in the room; the first one becomes the main one.
+    /// Throws `.invalidInput("ADDRESS_TAKEN")` when it leads to another room.
+    func addAddress(_ alias: RoomAlias, to room: RoomID) async throws(HaloError)
+
+    /// Stops announcing the address and, on the user's own server, gives it up.
+    func removeAddress(_ alias: RoomAlias, from room: RoomID) async throws(HaloError)
+
+    func setMainAddress(_ alias: RoomAlias, of room: RoomID) async throws(HaloError)
 }

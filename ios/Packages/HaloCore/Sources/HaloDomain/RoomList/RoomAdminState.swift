@@ -9,6 +9,7 @@ public struct RoomAdminState: Sendable, Equatable {
     public let canChangeRoles: Bool
     public let canChangeJoinRule: Bool
     public let canChangeHistory: Bool
+    public let canChangeAddresses: Bool
     /// Whether people can ask to join a room of this version.
     public let supportsJoinRequests: Bool
     /// Also when that isn't known: nobody is told that new members can read old messages on a guess.
@@ -21,8 +22,8 @@ public struct RoomAdminState: Sendable, Equatable {
 
     public init(
         ownPowerLevel: RoomPowerLevel = .level(0), canInvite: Bool = false, canRemove: Bool = false, canChangeRoles: Bool = false,
-        canChangeJoinRule: Bool = false, canChangeHistory: Bool = false, supportsJoinRequests: Bool = false, isEncrypted: Bool = true,
-        usersDefault: Int64 = 0
+        canChangeJoinRule: Bool = false, canChangeHistory: Bool = false, canChangeAddresses: Bool = false,
+        supportsJoinRequests: Bool = false, isEncrypted: Bool = true, usersDefault: Int64 = 0
     ) {
         self.ownPowerLevel = ownPowerLevel
         self.canInvite = canInvite
@@ -30,11 +31,12 @@ public struct RoomAdminState: Sendable, Equatable {
         self.canChangeRoles = canChangeRoles
         self.canChangeJoinRule = canChangeJoinRule
         self.canChangeHistory = canChangeHistory
+        self.canChangeAddresses = canChangeAddresses
         self.supportsJoinRequests = supportsJoinRequests
         self.isEncrypted = isEncrypted
         self.usersDefault = usersDefault
     }
 
     /// Whether any of the settings every member shares can be changed.
-    public var canManageSettings: Bool { canChangeJoinRule || canChangeHistory }
+    public var canManageSettings: Bool { canChangeJoinRule || canChangeHistory || canChangeAddresses }
 }
