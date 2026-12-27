@@ -91,6 +91,7 @@ final class AppRoot {
     let media: MediaLoader
     let previewPolicy: any MediaPreviewPolicyPort
     let roomPort: MatrixRoomPort
+    let roomAdminPort: MatrixRoomAdminPort
     let chatCreation: MatrixChatCreationPort
     let profilePort: MatrixProfilePort
     let notificationDefaultsPort: MatrixNotificationDefaultsPort
@@ -257,6 +258,7 @@ final class AppRoot {
         )
         previewPolicy = MatrixMediaPreviewPolicyPort(session: session)
         roomPort = MatrixRoomPort(session: session)
+        roomAdminPort = MatrixRoomAdminPort(session: session)
         chatCreation = MatrixChatCreationPort(session: session)
         let encryption = EncryptionCoordinator(port: MatrixEncryptionPort(session: session), session: sessionCoordinator, log: log)
         recovery = RecoveryViewModel(coordinator: encryption)

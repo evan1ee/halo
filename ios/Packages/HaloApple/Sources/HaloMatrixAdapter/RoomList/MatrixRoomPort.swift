@@ -24,16 +24,10 @@ public final class MatrixRoomPort: RoomPort {
         if let levels = try? await room.getPowerLevels(), let own = try? await session.ownUserID() {  // best-effort: fail-closed; hides edit/invite/moderation controls if power levels can't be read
             canEdit = (try? levels.canUserSendState(userId: own, stateEvent: .roomName)) == true && (try? levels.canUserSendState(userId: own, stateEvent: .roomTopic)) == true
             canInvite = (try? levels.canUserInvite(userId: own)) == true
-            let ownPowerLevel: RoomPowerLevel
-            if let ownMember = try? await room.member(userId: own) {  // best-effort: falls back to power-levels map if own member isn't cached
-                ownPowerLevel = Self.powerLevel(ownMember.powerLevel)
-            } else {
-                ownPowerLevel = .level(levels.userPowerLevels()[own] ?? levels.values().usersDefault)
-            }
             moderation = RoomModerationPermissions(
                 canKick: levels.canOwnUserKick(),
                 canBan: levels.canOwnUserBan(),
-                ownPowerLevel: ownPowerLevel
+                ownPowerLevel: await Self.ownPowerLevel(own, in: room, levels)
             )
         }
         let successor: RoomSuccessor? = room.successorRoom().flatMap { s in
@@ -471,6 +465,11 @@ public final class MatrixRoomPort: RoomPort {
         case .infinite: .infinite
         case .value(let value): .level(value)
         }
+    }
+
+    static func ownPowerLevel(_ own: String, in room: Room, _ levels: RoomPowerLevels) async -> RoomPowerLevel {
+        if let member = try? await room.member(userId: own) { return powerLevel(member.powerLevel) }  // best-effort: falls back to the power-levels map if own member isn't cached
+        return .level(levels.userPowerLevels()[own] ?? levels.values().usersDefault)
     }
 
     private static func normalizedReason(_ reason: String?) -> String? {

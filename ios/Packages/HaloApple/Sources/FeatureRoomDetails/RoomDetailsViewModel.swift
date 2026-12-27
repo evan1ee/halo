@@ -224,7 +224,10 @@ public final class RoomDetailsViewModel: Identifiable {
     }
 
     private let port: any RoomPort
+    let admin: (any RoomAdminPort)?
     let room: RoomID
+    /// What the user may administer; `.none` until loaded, in a chat between two people, and when it can't be read.
+    public private(set) var adminState = RoomAdminState.none
 
     private let images: (any ImagePreparing)?
     private let media: MediaLoader?
@@ -245,6 +248,7 @@ public final class RoomDetailsViewModel: Identifiable {
         encryptor: (any RoomExportEncryptor)? = nil,
         chats: (any ChatCreationPort)? = nil,
         profiles: (any ProfilePort)? = nil,
+        admin: (any RoomAdminPort)? = nil,
         ownUserID: UserID? = nil,
         onIgnoreChanged: (@Sendable () async -> Void)? = nil
     ) {
@@ -253,6 +257,8 @@ public final class RoomDetailsViewModel: Identifiable {
         self.encryptor = encryptor
         self.chats = chats
         self.profiles = profiles
+        self.admin = admin
+        joinRequests = admin.map { RoomJoinRequestsModel(admin: $0, rooms: port, room: room, media: media) }
         self.ownUserID = ownUserID
         self.onIgnoreChanged = onIgnoreChanged
         self.port = port
@@ -282,8 +288,27 @@ public final class RoomDetailsViewModel: Identifiable {
             let banned = try await port.bannedMembers(room, limit: Self.memberPage)
             bannedMembers = banned
             content = .loaded(details, members: members)
+            await refreshAdminState(details)
             await refreshDirectPeerBlocked()
         } catch { content = .failed(HaloErrorCopy.message(for: error, during: .changeRoom)) }
+    }
+
+    private func refreshAdminState(_ details: RoomDetails) async {
+        // A chat between two people has nothing to administer, though both usually are administrators of it.
+        guard let admin, !details.isDirect || joinedMemberCount > 2 else { adminState = .none; return }
+        adminState = await admin.state(of: room)
+    }
+
+    /// The roles to offer for `member`; empty when the user may not change theirs.
+    public func roleChoices(for member: RoomMemberInfo) -> [RoomRolePolicy.Choice] {
+        guard case .loaded(_, let members) = content else { return [] }
+        return RoomRolePolicy.choices(for: member, state: adminState, isOnlyAdministrator: RoomRolePolicy.isOnlyAdministrator(among: members))
+    }
+
+    public func makeRoleModel(for member: RoomMemberInfo) -> RoomMemberRoleModel? {
+        let choices = roleChoices(for: member)
+        guard let admin, !choices.isEmpty else { return nil }
+        return RoomMemberRoleModel(member: member, choices: choices, port: admin, room: room) { [weak self] in await self?.refreshModerationState() }
     }
 
     /// Reads the details and members again without the loading screen (pull to refresh), so permissions that reached the SDK
@@ -296,6 +321,7 @@ public final class RoomDetailsViewModel: Identifiable {
             let banned = try await port.bannedMembers(room, limit: Self.memberPage)
             bannedMembers = banned
             content = .loaded(details, members: members)
+            await refreshAdminState(details)
             await refreshDirectPeerBlocked()
             actionError = nil
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
@@ -429,6 +455,7 @@ public final class RoomDetailsViewModel: Identifiable {
               let banned = try? await port.bannedMembers(room, limit: Self.memberPage) else { return }  // best-effort: post-moderation refresh
         bannedMembers = banned
         content = .loaded(details, members: members)
+        await refreshAdminState(details)
     }
 
     /// `true` when the last load returned as many members as asked for, so there may be more.
@@ -588,6 +615,9 @@ public final class RoomDetailsViewModel: Identifiable {
 
     /// Where reports go; set by the composition root. `nil` hides "Report room…".
     public var reportContext: ReportContext?
+
+    /// Who asks to join, for people who may answer; `nil` without a `RoomAdminPort`.
+    public let joinRequests: RoomJoinRequestsModel?
 
     /// The account's room backgrounds; `nil` hides the row.
     public var backgrounds: RoomBackgroundStore?

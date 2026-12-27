@@ -17,6 +17,7 @@ public struct RoomDetailsView: View {
     @State private var showingPhotoPicker = false
     @State private var pendingModeration: PendingModeration?
     @State private var moderationReason = ""
+    @State private var roleModel: RoomMemberRoleModel?
 
     private struct PendingModeration: Identifiable {
         let member: RoomMemberInfo
@@ -111,6 +112,7 @@ public struct RoomDetailsView: View {
             await model.refresh()
             await model.loadRecentMedia()
         }
+        .task { await model.joinRequests?.follow() }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             picked = nil
@@ -180,6 +182,19 @@ public struct RoomDetailsView: View {
                         reason: successor.reason,
                         onOpenSuccessor: onOpenSuccessor.map { action in { action(successor.roomID) } }
                     )
+                }
+            }
+
+            if let requests = model.joinRequests, !requests.requests.isEmpty {
+                Section {
+                    NavigationLink {
+                        RoomJoinRequestsView(model: requests)
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "person.crop.circle.badge.questionmark.fill", tone: .amber,
+                            title: String(localized: "Requests to join", bundle: .module), value: requests.requests.count.formatted())
+                    }
+                    .accessibilityIdentifier("roomJoinRequests")
                 }
             }
 
@@ -274,6 +289,8 @@ public struct RoomDetailsView: View {
                 }
             }
 
+            RoomManageSection(model: model)
+
             Section(String(localized: "Members", bundle: .module)) {
                 ForEach(members) { member in
                     memberRow(member)
@@ -364,6 +381,7 @@ public struct RoomDetailsView: View {
         .haloFeedback(.failure, trigger: model.actionError)
         .contentMargins(.top, 0, for: .scrollContent)
         .photosPicker(isPresented: $showingPhotoPicker, selection: $picked, matching: .images)
+        .sheet(item: $roleModel) { role in RoomMemberRoleSheet(model: role) }
         .sheet(item: $reporting) { report in RoomReportSheet(model: report) }
         .sheet(item: $shownMember) { member in
             if let view = profileSheet?(member, { shownMember = nil }) { view }
@@ -440,7 +458,7 @@ public struct RoomDetailsView: View {
 
     @ViewBuilder
     func memberRow(_ member: RoomMemberInfo) -> some View {
-        let actions = model.moderationActions(for: member)
+        let actions = model.moderationActions(for: member), roles = model.roleChoices(for: member)
         let roleLabel = RoomModerationPolicy.roleLabel(for: member)
         let isBusy = model.moderatingUserID == member.userID
 
@@ -459,8 +477,13 @@ public struct RoomDetailsView: View {
             if isBusy {
                 ProgressView().controlSize(.small)
                     .accessibilityLabel(String(localized: "Updating membership", bundle: .module))
-            } else if !actions.isEmpty {
+            } else if !actions.isEmpty || !roles.isEmpty {
                 Menu {
+                    if !roles.isEmpty {
+                        Button { roleModel = model.makeRoleModel(for: member) } label: {
+                            Label(String(localized: "Change role…", bundle: .module), systemImage: "person.badge.key")
+                        }
+                    }
                     if actions.canRemove {
                         Button(role: .destructive) {
                             moderationReason = ""
@@ -491,6 +514,11 @@ public struct RoomDetailsView: View {
             }
         }
         .contextMenu {
+            if !roles.isEmpty {
+                Button { roleModel = model.makeRoleModel(for: member) } label: {
+                    Label(String(localized: "Change role…", bundle: .module), systemImage: "person.badge.key")
+                }
+            }
             if actions.canRemove {
                 Button(role: .destructive) {
                     moderationReason = ""

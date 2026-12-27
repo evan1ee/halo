@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ no longer leads to this chat, and someone else can take it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no longer leads to this chat, and someone else can take it."
+          }
+        }
+      }
+    },
     "%@ will be allowed to rejoin this chat if invited or permitted." : {
       "localizations" : {
         "en" : {
@@ -199,6 +209,16 @@
         }
       }
     },
+    "A change applies to messages sent from now on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A change applies to messages sent from now on."
+          }
+        }
+      }
+    },
     "Accept invitation" : {
       "localizations" : {
         "en" : {
@@ -209,12 +229,122 @@
         }
       }
     },
+    "Add address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add address"
+          }
+        }
+      }
+    },
+    "Addresses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Addresses"
+          }
+        }
+      }
+    },
+    "Administrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator"
+          }
+        }
+      }
+    },
     "All messages" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "All messages"
+          }
+        }
+      }
+    },
+    "An address is a name people can use to find this chat. Who can join is a separate setting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An address is a name people can use to find this chat. Who can join is a separate setting."
+          }
+        }
+      }
+    },
+    "Anyone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone"
+          }
+        }
+      }
+    },
+    "Anyone can look into this chat without joining. They can't read its encrypted messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can look into this chat without joining. They can't read its encrypted messages."
+          }
+        }
+      }
+    },
+    "Anyone can read this chat without joining." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can read this chat without joining."
+          }
+        }
+      }
+    },
+    "Anyone with the link can ask to join, and someone here has to approve." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone with the link can ask to join, and someone here has to approve."
+          }
+        }
+      }
+    },
+    "Approve" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
+          }
+        }
+      }
+    },
+    "Approve %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve %@"
+          }
+        }
+      }
+    },
+    "Approving sends an invitation. The person is in the chat once they accept it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approving sends an invitation. The person is in the chat once they accept it."
           }
         }
       }
@@ -319,6 +449,26 @@
         }
       }
     },
+    "Can manage the chat, its settings and everyone's role." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can manage the chat, its settings and everyone's role."
+          }
+        }
+      }
+    },
+    "Can usually remove people and delete messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can usually remove people and delete messages."
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "en" : {
@@ -379,6 +529,16 @@
         }
       }
     },
+    "Change role…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change role…"
+          }
+        }
+      }
+    },
     "Chat name" : {
       "localizations" : {
         "en" : {
@@ -425,6 +585,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm passphrase"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
           }
         }
       }
@@ -489,12 +659,42 @@
         }
       }
     },
+    "Couldn't load the addresses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the addresses"
+          }
+        }
+      }
+    },
     "Couldn't load the chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load the chat"
+          }
+        }
+      }
+    },
+    "Couldn't load the requests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the requests"
+          }
+        }
+      }
+    },
+    "Couldn't load this setting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load this setting"
           }
         }
       }
@@ -539,12 +739,42 @@
         }
       }
     },
+    "Decline %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline %@"
+          }
+        }
+      }
+    },
+    "Decline %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline %@?"
+          }
+        }
+      }
+    },
     "Due: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Due: %@"
+          }
+        }
+      }
+    },
+    "Earlier messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier messages"
           }
         }
       }
@@ -635,6 +865,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a full Matrix ID, like @name:server."
+          }
+        }
+      }
+    },
+    "Everyone with the link or an address can join right away." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone with the link or an address can join right away."
           }
         }
       }
@@ -739,12 +979,52 @@
         }
       }
     },
+    "Give %@ the same role as you?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give %@ the same role as you?"
+          }
+        }
+      }
+    },
+    "Give role" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give role"
+          }
+        }
+      }
+    },
     "Go to new chat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to new chat"
+          }
+        }
+      }
+    },
+    "Halo can show this rule but can't set it, so you couldn't get it back here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can show this rule but can't set it, so you couldn't get it back here."
+          }
+        }
+      }
+    },
+    "Halo can show this setting but can't set it, so you couldn't get it back here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can show this setting but can't set it, so you couldn't get it back here."
           }
         }
       }
@@ -815,6 +1095,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invited"
+          }
+        }
+      }
+    },
+    "Invited people" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invited people"
+          }
+        }
+      }
+    },
+    "Invited people, and members of a Space or another chat this one is linked to, can join." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invited people, and members of a Space or another chat this one is linked to, can join."
+          }
+        }
+      }
+    },
+    "Invited people, and members of a Space or another chat this one is linked to, can join. Others can ask to." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invited people, and members of a Space or another chat this one is linked to, can join. Others can ask to."
           }
         }
       }
@@ -929,6 +1239,26 @@
         }
       }
     },
+    "Let anyone join" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let anyone join"
+          }
+        }
+      }
+    },
+    "Let anyone join?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let anyone join?"
+          }
+        }
+      }
+    },
     "Load more" : {
       "localizations" : {
         "en" : {
@@ -1009,6 +1339,56 @@
         }
       }
     },
+    "Lower my role" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower my role"
+          }
+        }
+      }
+    },
+    "Lower your own role?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower your own role?"
+          }
+        }
+      }
+    },
+    "Main address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main address"
+          }
+        }
+      }
+    },
+    "Make main address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make main address"
+          }
+        }
+      }
+    },
+    "Manage chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage chat"
+          }
+        }
+      }
+    },
     "Matches" : {
       "localizations" : {
         "en" : {
@@ -1035,6 +1415,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Media & Files"
+          }
+        }
+      }
+    },
+    "Member" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Member"
           }
         }
       }
@@ -1079,6 +1469,16 @@
         }
       }
     },
+    "Moderator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderator"
+          }
+        }
+      }
+    },
     "Mute" : {
       "localizations" : {
         "en" : {
@@ -1095,6 +1495,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name"
+          }
+        }
+      }
+    },
+    "Name of the new address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name of the new address"
+          }
+        }
+      }
+    },
+    "New address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New address"
+          }
+        }
+      }
+    },
+    "New members can read what was sent before they came." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New members can read what was sent before they came."
+          }
+        }
+      }
+    },
+    "New members see only what was sent after they joined." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New members see only what was sent after they joined."
+          }
+        }
+      }
+    },
+    "New members see only what was sent after they were invited." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New members see only what was sent after they were invited."
+          }
+        }
+      }
+    },
+    "New members see that earlier messages exist, but can't read them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New members see that earlier messages exist, but can't read them."
           }
         }
       }
@@ -1149,6 +1609,16 @@
         }
       }
     },
+    "No open requests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No open requests"
+          }
+        }
+      }
+    },
     "No photos or videos yet" : {
       "localizations" : {
         "en" : {
@@ -1185,6 +1655,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None"
+          }
+        }
+      }
+    },
+    "Not available: this chat was made with an older version that doesn't support requests." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available: this chat was made with an older version that doesn't support requests."
           }
         }
       }
@@ -1229,12 +1709,32 @@
         }
       }
     },
+    "Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        }
+      }
+    },
     "Only recent messages were searched for polls." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only recent messages were searched for polls."
+          }
+        }
+      }
+    },
+    "Only someone who was invited can join." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only someone who was invited can join."
           }
         }
       }
@@ -1255,6 +1755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional message to room admins"
+          }
+        }
+      }
+    },
+    "Options for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options for %@"
           }
         }
       }
@@ -1295,6 +1805,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pending join requests, left rooms and banned rooms appear here so you can manage or forget them."
+          }
+        }
+      }
+    },
+    "People can join and read along without anyone approving it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People can join and read along without anyone approving it."
+          }
+        }
+      }
+    },
+    "People who ask" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People who ask"
           }
         }
       }
@@ -1439,6 +1969,16 @@
         }
       }
     },
+    "Remove address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove address"
+          }
+        }
+      }
+    },
     "Remove chat photo?" : {
       "localizations" : {
         "en" : {
@@ -1465,6 +2005,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove photo"
+          }
+        }
+      }
+    },
+    "Remove this address?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this address?"
+          }
+        }
+      }
+    },
+    "Replace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace"
+          }
+        }
+      }
+    },
+    "Replace the current setting?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the current setting?"
           }
         }
       }
@@ -1509,6 +2079,26 @@
         }
       }
     },
+    "Requests to join" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests to join"
+          }
+        }
+      }
+    },
+    "Role" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Role"
+          }
+        }
+      }
+    },
     "Room" : {
       "localizations" : {
         "en" : {
@@ -1535,6 +2125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save or Share Export"
+          }
+        }
+      }
+    },
+    "Saving" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving"
           }
         }
       }
@@ -1589,6 +2189,16 @@
         }
       }
     },
+    "Sending your answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending your answer"
+          }
+        }
+      }
+    },
     "Share invite link" : {
       "localizations" : {
         "en" : {
@@ -1619,12 +2229,52 @@
         }
       }
     },
+    "Show that there are some" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show that there are some"
+          }
+        }
+      }
+    },
     "Shown under the chat name in Room info." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shown under the chat name in Room info."
+          }
+        }
+      }
+    },
+    "Since joining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since joining"
+          }
+        }
+      }
+    },
+    "Since the invitation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since the invitation"
+          }
+        }
+      }
+    },
+    "Takes part without managing the chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes part without managing the chat."
           }
         }
       }
@@ -1649,6 +2299,16 @@
         }
       }
     },
+    "The chat no longer shows %@. It is on another server, so it can keep leading here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chat no longer shows %@. It is on another server, so it can keep leading here."
+          }
+        }
+      }
+    },
     "Their messages and invitations will be hidden everywhere until you unblock them." : {
       "localizations" : {
         "en" : {
@@ -1659,12 +2319,82 @@
         }
       }
     },
+    "They aren't told why, and they can ask again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They aren't told why, and they can ask again."
+          }
+        }
+      }
+    },
     "This chat has been replaced by a newer version." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This chat has been replaced by a newer version."
+          }
+        }
+      }
+    },
+    "This chat has no address yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat has no address yet."
+          }
+        }
+      }
+    },
+    "This chat is encrypted: whatever you choose, new members can't read messages from before they were added." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat is encrypted: whatever you choose, new members can't read messages from before they were added."
+          }
+        }
+      }
+    },
+    "This chat uses a rule Halo doesn't know. It was set in another app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat uses a rule Halo doesn't know. It was set in another app."
+          }
+        }
+      }
+    },
+    "This chat uses a setting Halo doesn't know. It was set in another app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This chat uses a setting Halo doesn't know. It was set in another app."
+          }
+        }
+      }
+    },
+    "This doesn't affect people who are already in the chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This doesn't affect people who are already in the chat."
+          }
+        }
+      }
+    },
+    "This person has their own power level in this chat: %@. Choosing a role replaces it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This person has their own power level in this chat: %@. Choosing a role replaces it."
           }
         }
       }
@@ -1959,6 +2689,26 @@
         }
       }
     },
+    "When someone asks to join, you can answer here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When someone asks to join, you can answer here."
+          }
+        }
+      }
+    },
+    "Who can join" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who can join"
+          }
+        }
+      }
+    },
     "Working…" : {
       "localizations" : {
         "en" : {
@@ -1969,12 +2719,52 @@
         }
       }
     },
+    "Works, but isn't shown in the chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works, but isn't shown in the chat"
+          }
+        }
+      }
+    },
+    "You are the only administrator. Afterwards nobody can manage this chat, and nobody can give the role back to you." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are the only administrator. Afterwards nobody can manage this chat, and nobody can give the role back to you."
+          }
+        }
+      }
+    },
     "You are the only administrator. Nobody will be able to manage the chat after you leave." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are the only administrator. Nobody will be able to manage the chat after you leave."
+          }
+        }
+      }
+    },
+    "You can't undo this yourself. Someone with a higher role would have to give it back to you." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't undo this yourself. Someone with a higher role would have to give it back to you."
+          }
+        }
+      }
+    },
+    "You can't undo this: afterwards you can't change their role or remove them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't undo this: afterwards you can't change their role or remove them."
           }
         }
       }
@@ -2095,6 +2885,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your request to join has been sent. You'll be added once a room admin accepts."
+          }
+        }
+      }
+    },
+    "name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name"
           }
         }
       }

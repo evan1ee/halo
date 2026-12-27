@@ -66,6 +66,7 @@ extension AppRoot {
             media: media, encryptor: CryptoKitRoomExportEncryptor(),
             chats: chatCreation,
             profiles: profilePort,
+            admin: roomAdminPort,
             ownUserID: signedInUser,
             onIgnoreChanged: { [roomCoordinator, search] in
                 await roomCoordinator.refreshIgnoredUsers()
