@@ -20,6 +20,13 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         var directoryVisibilityChanges: [RoomDirectoryVisibility] = []
         var enabledEncryptionRooms: [RoomID] = []
         var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
+        var versionCapabilities: RoomVersionCapabilities?
+        var upgradeResult: RoomID?
+        var recordedUpgrades: [(room: RoomID, version: String)] = []
+        var thresholds = RoomPowerLevelThresholds()
+        var recordedThresholdUpdates: [(next: RoomPowerLevelThresholds, old: RoomPowerLevelThresholds)] = []
+        var serverACL = RoomServerACL.defaultUnconfigured
+        var recordedServerACLs: [RoomServerACL] = []
     }
     private let state: Mutex<State>
 
@@ -123,7 +130,10 @@ public final class FakeRoomAdminPort: RoomAdminPort {
                 supportsJoinRequests: old.supportsJoinRequests,
                 isEncrypted: true,
                 ownServer: old.ownServer,
-                usersDefault: old.usersDefault
+                usersDefault: old.usersDefault,
+                roomVersion: old.roomVersion,
+                canUpgradeRoom: old.canUpgradeRoom,
+                canChangeServerACL: old.canChangeServerACL
             )
         }
     }
@@ -139,6 +149,97 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         state.withLock {
             $0.directoryVisibility = visibility
             $0.directoryVisibilityChanges.append(visibility)
+        }
+    }
+
+    public func setVersionCapabilities(_ capabilities: RoomVersionCapabilities?) {
+        state.withLock { $0.versionCapabilities = capabilities }
+    }
+
+    public func setUpgradeResult(_ room: RoomID?) {
+        state.withLock { $0.upgradeResult = room }
+    }
+
+    public var recordedUpgrades: [(room: RoomID, version: String)] {
+        state.withLock { $0.recordedUpgrades }
+    }
+
+    public func roomVersionCapabilities() async throws(HaloError) -> RoomVersionCapabilities? {
+        let (capabilities, error) = state.withLock { ($0.versionCapabilities, $0.error) }
+        if let error { throw error }
+        return capabilities
+    }
+
+    public func upgradeRoom(_ room: RoomID, to newVersion: String) async throws(HaloError) -> RoomID {
+        try checkWrite()
+        return try state.withLock { state throws(HaloError) in
+            let next: RoomID
+            if let override = state.upgradeResult {
+                next = override
+            } else {
+                guard let fallback = try? RoomID("!upgraded:example.org") else {
+                    throw .internal(code: "FAKE_ROOM_ID")
+                }
+                next = fallback
+            }
+            state.recordedUpgrades.append((room, newVersion))
+            return next
+        }
+    }
+
+    public func setThresholds(_ thresholds: RoomPowerLevelThresholds) {
+        state.withLock { $0.thresholds = thresholds }
+    }
+
+    public var recordedThresholdUpdates: [(next: RoomPowerLevelThresholds, old: RoomPowerLevelThresholds)] {
+        state.withLock { $0.recordedThresholdUpdates }
+    }
+
+    public func powerLevelThresholds(in room: RoomID) async throws(HaloError) -> RoomPowerLevelThresholds {
+        let (thresholds, error) = state.withLock { ($0.thresholds, $0.error) }
+        if let error { throw error }
+        return thresholds
+    }
+
+    public func setPowerLevelThresholds(_ thresholds: RoomPowerLevelThresholds, replacing old: RoomPowerLevelThresholds, in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        let own = state.withLock { $0.admin.ownPowerLevel }
+        try RoomPowerLevelsPolicy.validate(updating: thresholds, from: old, ownPowerLevel: own)
+        try state.withLock { state throws(HaloError) in
+            guard state.thresholds == old else { throw .invalidInput("CHANGED_MEANWHILE") }
+            state.thresholds = thresholds
+            state.recordedThresholdUpdates.append((thresholds, old))
+        }
+    }
+
+    public func setServerACLValue(_ acl: RoomServerACL) {
+        state.withLock { $0.serverACL = acl }
+    }
+
+    public var recordedServerACLs: [RoomServerACL] {
+        state.withLock { $0.recordedServerACLs }
+    }
+
+    public func serverACL(in room: RoomID) async throws(HaloError) -> RoomServerACL {
+        let (acl, error) = state.withLock { ($0.serverACL, $0.error) }
+        if let error { throw error }
+        return acl
+    }
+
+    public func setServerACL(_ acl: RoomServerACL, in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        let ownServer = state.withLock { $0.admin.ownServer }
+        let issues = RoomServerACLPolicy.validationIssues(for: acl, ownServer: ownServer)
+        if issues.contains(.emptyAllowList) { throw .invalidInput("ACL_EMPTY_ALLOW") }
+        if issues.contains(where: { if case .locksOutOwnServer = $0 { return true }; return false }) {
+            throw .invalidInput("ACL_LOCKS_OUT_OWN_SERVER")
+        }
+        if issues.contains(where: { if case .invalidPattern = $0 { return true }; return false }) {
+            throw .invalidInput("ACL_INVALID_PATTERN")
+        }
+        state.withLock {
+            $0.serverACL = RoomServerACL(allow: acl.allow, deny: acl.deny, allowIPLiterals: acl.allowIPLiterals, isConfigured: true)
+            $0.recordedServerACLs.append(acl)
         }
     }
 

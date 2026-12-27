@@ -229,12 +229,32 @@
         }
       }
     },
+    "Add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "Add address" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add address"
+          }
+        }
+      }
+    },
+    "Add at least one allowed server rule so this chat isn't permanently locked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add at least one allowed server rule so this chat isn't permanently locked."
           }
         }
       }
@@ -265,6 +285,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All messages"
+          }
+        }
+      }
+    },
+    "All servers are currently allowed by default." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All servers are currently allowed by default."
+          }
+        }
+      }
+    },
+    "Allow IP address servers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow IP address servers"
+          }
+        }
+      }
+    },
+    "Allowed servers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed servers"
           }
         }
       }
@@ -419,6 +469,16 @@
         }
       }
     },
+    "Ban members" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ban members"
+          }
+        }
+      }
+    },
     "Banned" : {
       "localizations" : {
         "en" : {
@@ -455,6 +515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Block %@?"
+          }
+        }
+      }
+    },
+    "Blocked servers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked servers"
           }
         }
       }
@@ -529,6 +599,46 @@
         }
       }
     },
+    "Change addresses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change addresses"
+          }
+        }
+      }
+    },
+    "Change earlier messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change earlier messages"
+          }
+        }
+      }
+    },
+    "Change name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change name"
+          }
+        }
+      }
+    },
+    "Change permissions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change permissions"
+          }
+        }
+      }
+    },
     "Change photo" : {
       "localizations" : {
         "en" : {
@@ -545,6 +655,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change role…"
+          }
+        }
+      }
+    },
+    "Change room settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change room settings"
+          }
+        }
+      }
+    },
+    "Change topic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change topic"
           }
         }
       }
@@ -659,6 +789,16 @@
         }
       }
     },
+    "Couldn't load permissions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load permissions"
+          }
+        }
+      }
+    },
     "Couldn't load polls" : {
       "localizations" : {
         "en" : {
@@ -675,6 +815,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load room"
+          }
+        }
+      }
+    },
+    "Couldn't load room versions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load room versions"
+          }
+        }
+      }
+    },
+    "Couldn't load server access rules" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load server access rules"
           }
         }
       }
@@ -729,12 +889,42 @@
         }
       }
     },
+    "Couldn't load your profile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your profile"
+          }
+        }
+      }
+    },
     "Create encrypted export" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create encrypted export"
+          }
+        }
+      }
+    },
+    "Current version" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current version"
+          }
+        }
+      }
+    },
+    "Custom (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom (%@)"
           }
         }
       }
@@ -775,6 +965,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Decline %@?"
+          }
+        }
+      }
+    },
+    "Delete messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete messages"
+          }
+        }
+      }
+    },
+    "Deny rules take precedence over allow rules. Supports * and ? wildcards." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny rules take precedence over allow rules. Supports * and ? wildcards."
+          }
+        }
+      }
+    },
+    "Display name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display name"
+          }
+        }
+      }
+    },
+    "Display name in this chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display name in this chat"
           }
         }
       }
@@ -1065,6 +1295,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Info"
+          }
+        }
+      }
+    },
+    "Invalid server rule: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid server rule: %@."
           }
         }
       }
@@ -1499,12 +1739,32 @@
         }
       }
     },
+    "Messaging & settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaging & settings"
+          }
+        }
+      }
+    },
     "Moderate %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moderate %@"
+          }
+        }
+      }
+    },
+    "Moderation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderation"
           }
         }
       }
@@ -1525,6 +1785,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mute"
+          }
+        }
+      }
+    },
+    "My profile in this chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My profile in this chat"
           }
         }
       }
@@ -1609,6 +1879,16 @@
         }
       }
     },
+    "No blocked servers." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No blocked servers."
+          }
+        }
+      }
+    },
     "No expenses yet" : {
       "localizations" : {
         "en" : {
@@ -1655,6 +1935,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No open requests"
+          }
+        }
+      }
+    },
+    "No other stable room versions are available on your server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No other stable room versions are available on your server."
           }
         }
       }
@@ -1899,6 +2189,16 @@
         }
       }
     },
+    "Permissions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions"
+          }
+        }
+      }
+    },
     "Photo" : {
       "localizations" : {
         "en" : {
@@ -1985,6 +2285,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publish in room directory?"
+          }
+        }
+      }
+    },
+    "Raising Send messages to Moderator or Administrator turns this into an announcement chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raising Send messages to Moderator or Administrator turns this into an announcement chat."
           }
         }
       }
@@ -2099,6 +2409,16 @@
         }
       }
     },
+    "Remove members" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove members"
+          }
+        }
+      }
+    },
     "Remove photo" : {
       "localizations" : {
         "en" : {
@@ -2189,6 +2509,46 @@
         }
       }
     },
+    "Reset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
+    "Reset to account profile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to account profile"
+          }
+        }
+      }
+    },
+    "Reset your profile in this chat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset your profile in this chat?"
+          }
+        }
+      }
+    },
+    "Resetting…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resetting…"
+          }
+        }
+      }
+    },
     "Role" : {
       "localizations" : {
         "en" : {
@@ -2209,12 +2569,42 @@
         }
       }
     },
+    "Room info" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room info"
+          }
+        }
+      }
+    },
+    "Room version %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room version %@"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        }
+      }
+    },
+    "Save display name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save display name"
           }
         }
       }
@@ -2229,12 +2619,42 @@
         }
       }
     },
+    "Save rules" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save rules"
+          }
+        }
+      }
+    },
+    "Save server access rules?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save server access rules?"
+          }
+        }
+      }
+    },
     "Saving" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saving"
+          }
+        }
+      }
+    },
+    "Saving…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
           }
         }
       }
@@ -2289,12 +2709,72 @@
         }
       }
     },
+    "Send messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send messages"
+          }
+        }
+      }
+    },
     "Sending your answer" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending your answer"
+          }
+        }
+      }
+    },
+    "Server access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server access"
+          }
+        }
+      }
+    },
+    "Server default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server default"
+          }
+        }
+      }
+    },
+    "Server or pattern (e.g. * or *.example.org)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server or pattern (e.g. * or *.example.org)"
+          }
+        }
+      }
+    },
+    "Server or pattern to block" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server or pattern to block"
+          }
+        }
+      }
+    },
+    "Servers excluded by these rules will immediately lose access to this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers excluded by these rules will immediately lose access to this chat."
           }
         }
       }
@@ -2369,12 +2849,32 @@
         }
       }
     },
+    "Stable room version" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stable room version"
+          }
+        }
+      }
+    },
     "Takes part without managing the chat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Takes part without managing the chat."
+          }
+        }
+      }
+    },
+    "Target version" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target version"
           }
         }
       }
@@ -2415,6 +2915,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Their messages and invitations will be hidden everywhere until you unblock them."
+          }
+        }
+      }
+    },
+    "These changes apply only in this chat. Leave the name empty to clear your room display name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These changes apply only in this chat. Leave the name empty to clear your room display name."
+          }
+        }
+      }
+    },
+    "These rules would block your own server (%@) from this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These rules would block your own server (%@) from this chat."
           }
         }
       }
@@ -2485,6 +3005,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This doesn't affect people who are already in the chat."
+          }
+        }
+      }
+    },
+    "This locks the current room and creates a replacement using version %@. Members and addresses move over where supported, and encryption keys start fresh in the new room." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This locks the current room and creates a replacement using version %@. Members and addresses move over where supported, and encryption keys start fresh in the new room."
           }
         }
       }
@@ -2739,6 +3269,36 @@
         }
       }
     },
+    "Upgrade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade"
+          }
+        }
+      }
+    },
+    "Upgrade room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade room"
+          }
+        }
+      }
+    },
+    "Upgrade this room?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade this room?"
+          }
+        }
+      }
+    },
     "Upgraded chat" : {
       "localizations" : {
         "en" : {
@@ -2759,12 +3319,42 @@
         }
       }
     },
+    "Upgrading replaces this room with a new one and cannot be undone. This room will be locked, message history stays here, members must move to the new room, and some room state or addresses may need checking." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrading replaces this room with a new one and cannot be undone. This room will be locked, message history stays here, members must move to the new room, and some room state or addresses may need checking."
+          }
+        }
+      }
+    },
+    "Upgrading room…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrading room…"
+          }
+        }
+      }
+    },
     "Use at least 8 characters." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use at least 8 characters."
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
           }
         }
       }
@@ -2815,6 +3405,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When someone asks to join, you can answer here."
+          }
+        }
+      }
+    },
+    "When turned off, servers identified directly by an IPv4 or IPv6 address cannot participate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When turned off, servers identified directly by an IPv4 or IPv6 address cannot participate."
           }
         }
       }
@@ -2999,12 +3599,32 @@
         }
       }
     },
+    "Your display name and photo in this chat will be reset to match your account profile." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your display name and photo in this chat will be reset to match your account profile."
+          }
+        }
+      }
+    },
     "Your request to join has been sent. You'll be added once a room admin accepts." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your request to join has been sent. You'll be added once a room admin accepts."
+          }
+        }
+      }
+    },
+    "Your server didn't report its supported room versions. Common stable versions are shown instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server didn't report its supported room versions. Common stable versions are shown instead."
           }
         }
       }

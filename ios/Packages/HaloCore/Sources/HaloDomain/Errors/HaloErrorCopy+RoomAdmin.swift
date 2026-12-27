@@ -26,6 +26,22 @@ extension HaloErrorCopy {
         case (.enableEncryption, _): coreString("Couldn't turn on encryption. Try again.")
         case (.changeRoomDirectory, .forbidden): coreString("Your server didn't allow changing the directory listing.")
         case (.changeRoomDirectory, _): coreString("Couldn't update the directory listing. Try again.")
+        case (.upgradeRoom, .unsupported("ROOM_VERSION")), (.upgradeRoom, .invalidInput("ROOM_VERSION")):
+            coreString("Your server doesn't support that room version.")
+        case (.upgradeRoom, .forbidden): coreString("You aren't allowed to upgrade this chat.")
+        case (.upgradeRoom, _): coreString("Couldn't upgrade this chat. Try again.")
+        case (.changePowerLevels, .forbidden): coreString("You aren't allowed to change those permissions.")
+        case (.changePowerLevels, _): coreString("Couldn't load or save permissions. Try again.")
+        case (.changeServerACL, .invalidInput("ACL_EMPTY_ALLOW")):
+            coreString("At least one allowed server rule is required, or nobody can use this chat.")
+        case (.changeServerACL, .invalidInput("ACL_LOCKS_OUT_OWN_SERVER")):
+            coreString("These rules would block your own server from this chat.")
+        case (.changeServerACL, .invalidInput("ACL_INVALID_PATTERN")):
+            coreString("Server rules can't be empty or contain spaces.")
+        case (.changeServerACL, .forbidden): coreString("You aren't allowed to change server access rules.")
+        case (.changeServerACL, _): coreString("Couldn't load or save server access rules. Try again.")
+        case (.changeOwnRoomProfile, .forbidden): coreString("You aren't allowed to change your profile in this chat.")
+        case (.changeOwnRoomProfile, _): coreString("Couldn't update your profile in this chat. Try again.")
         default: didNotWork
         }
     }

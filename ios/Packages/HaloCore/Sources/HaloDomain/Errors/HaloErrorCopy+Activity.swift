@@ -10,6 +10,7 @@ extension HaloErrorCopy {
         case removeMember, banMember, unbanMember, reportMessage, reportRoom
         case approveJoinRequest, declineJoinRequest, changeRole, changeRoomAccess, changeRoomAddress
         case enableEncryption, changeRoomDirectory, browsePublicRooms
+        case upgradeRoom, changePowerLevels, changeServerACL, changeOwnRoomProfile
         // Inside a chat.
         case openTimeline, loadEditHistory, changeMessage, deleteMessages, openFile, openVideo, playAudio, pinMessage, unpinMessage
         case sendMessage, sendArticle, readPicture, sendPicture, prepareVideo, sendVideo, sendFile, sendPoll, votePoll, endPoll

@@ -22,6 +22,12 @@ public struct RoomAdminState: Sendable, Equatable {
     public let ownServer: String?
     /// The level of everybody without one of their own.
     public let usersDefault: Int64
+    /// Matrix room version (e.g. `"10"`, `"11"`, `"12"`), when known.
+    public let roomVersion: String?
+    /// Whether the user may send `m.room.tombstone` and the room has not already been replaced.
+    public let canUpgradeRoom: Bool
+    /// Whether the user may send `m.room.server_acl`.
+    public let canChangeServerACL: Bool
 
     /// Also what counts when power levels can't be read: no control is offered on a guess.
     public static let none = RoomAdminState()
@@ -30,7 +36,8 @@ public struct RoomAdminState: Sendable, Equatable {
         ownPowerLevel: RoomPowerLevel = .level(0), canInvite: Bool = false, canRemove: Bool = false, canChangeRoles: Bool = false,
         canChangeJoinRule: Bool = false, canChangeHistory: Bool = false, canChangeAddresses: Bool = false,
         canEnableEncryption: Bool = false, canChangeDirectoryListing: Bool = false,
-        supportsJoinRequests: Bool = false, isEncrypted: Bool = true, ownServer: String? = nil, usersDefault: Int64 = 0
+        supportsJoinRequests: Bool = false, isEncrypted: Bool = true, ownServer: String? = nil, usersDefault: Int64 = 0,
+        roomVersion: String? = nil, canUpgradeRoom: Bool = false, canChangeServerACL: Bool = false
     ) {
         self.ownPowerLevel = ownPowerLevel
         self.canInvite = canInvite
@@ -45,10 +52,14 @@ public struct RoomAdminState: Sendable, Equatable {
         self.isEncrypted = isEncrypted
         self.ownServer = ownServer
         self.usersDefault = usersDefault
+        self.roomVersion = roomVersion
+        self.canUpgradeRoom = canUpgradeRoom
+        self.canChangeServerACL = canChangeServerACL
     }
 
     /// Whether any of the settings every member shares can be changed.
     public var canManageSettings: Bool {
         canChangeJoinRule || canChangeHistory || canChangeAddresses || canEnableEncryption || canChangeDirectoryListing
+            || canChangeRoles || canChangeServerACL || canUpgradeRoom
     }
 }

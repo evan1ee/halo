@@ -32,6 +32,11 @@ public final class FakeRoomPort: RoomPort {
         var gallery: [RoomMediaItem] = []
         var exportedMessages: [RoomExportMessage] = []
         var threadPages: [RoomThreadPage] = []
+        var ownProfile = RoomOwnProfile()
+        var ownProfileNameChanges: [String?] = []
+        var ownProfileAvatarUploads: [Data] = []
+        var ownProfileAvatarRemovals = 0
+        var ownProfileResets = 0
     }
     private let state: Mutex<State>
 
@@ -273,6 +278,56 @@ public final class FakeRoomPort: RoomPort {
         let (items, error) = state.withLock { ($0.exportedMessages, $0.error) }
         if let error { throw error }
         return Array(items.suffix(limit))
+    }
+
+    public func setOwnProfile(_ profile: RoomOwnProfile) {
+        state.withLock { $0.ownProfile = profile }
+    }
+
+    public var ownProfileNameChanges: [String?] { state.withLock { $0.ownProfileNameChanges } }
+    public var ownProfileAvatarUploads: [Data] { state.withLock { $0.ownProfileAvatarUploads } }
+    public var ownProfileAvatarRemovals: Int { state.withLock { $0.ownProfileAvatarRemovals } }
+    public var ownProfileResets: Int { state.withLock { $0.ownProfileResets } }
+
+    public func ownRoomProfile(in room: RoomID) async throws(HaloError) -> RoomOwnProfile {
+        let (profile, error) = state.withLock { ($0.ownProfile, $0.error) }
+        if let error { throw error }
+        return profile
+    }
+
+    public func setOwnRoomDisplayName(_ displayName: String?, in room: RoomID) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        let trimmed = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = (trimmed?.isEmpty == false) ? trimmed : nil
+        state.withLock {
+            $0.ownProfileNameChanges.append(normalized)
+            $0.ownProfile = RoomOwnProfile(displayName: normalized, avatar: $0.ownProfile.avatar)
+        }
+    }
+
+    public func setOwnRoomAvatar(mimeType: String, data: Data, in room: RoomID) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        state.withLock {
+            $0.ownProfileAvatarUploads.append(data)
+            let ref = MediaRef(token: "own-room-avatar-\($0.ownProfileAvatarUploads.count)")
+            $0.ownProfile = RoomOwnProfile(displayName: $0.ownProfile.displayName, avatar: ref)
+        }
+    }
+
+    public func removeOwnRoomAvatar(in room: RoomID) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        state.withLock {
+            $0.ownProfileAvatarRemovals += 1
+            $0.ownProfile = RoomOwnProfile(displayName: $0.ownProfile.displayName, avatar: nil)
+        }
+    }
+
+    public func resetOwnRoomProfile(in room: RoomID) async throws(HaloError) {
+        if let error = state.withLock({ $0.error }) { throw error }
+        state.withLock {
+            $0.ownProfileResets += 1
+            $0.ownProfile = RoomOwnProfile()
+        }
     }
 }
 

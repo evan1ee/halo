@@ -1,10 +1,12 @@
 import HaloDesignSystem
 import HaloDomain
+import HaloFoundation
 import SwiftUI
 
 /// The settings every member shares, for people who may change them. Each row shows only with the level for it.
 struct RoomManageSection: View {
     let model: RoomDetailsViewModel
+    let onOpenSuccessor: (@MainActor (RoomID) -> Void)?
     @State private var confirmingEnableEncryption = false
 
     var body: some View {
@@ -60,6 +62,38 @@ struct RoomManageSection: View {
                     .buttonStyle(.haloPressRow)
                     .disabled(model.isEnablingEncryption)
                     .accessibilityIdentifier("roomEnableEncryption")
+                }
+                if state.canChangeRoles {
+                    NavigationLink {
+                        RoomPowerLevelsView(model: RoomPowerLevelsModel(port: port, room: model.room, ownPowerLevel: state.ownPowerLevel))
+                    } label: {
+                        RoomDetailsRow(systemImage: "slider.horizontal.3", tone: .blue, title: String(localized: "Permissions", bundle: .module))
+                    }
+                    .accessibilityIdentifier("roomPowerLevels")
+                }
+                if state.canChangeServerACL {
+                    NavigationLink {
+                        RoomServerACLView(model: RoomServerACLModel(port: port, room: model.room, ownServer: state.ownServer))
+                    } label: {
+                        RoomDetailsRow(systemImage: "server.rack", tone: .rose, title: String(localized: "Server access", bundle: .module))
+                    }
+                    .accessibilityIdentifier("roomServerACL")
+                }
+                if state.canUpgradeRoom {
+                    NavigationLink {
+                        RoomUpgradeView(
+                            model: RoomUpgradeModel(port: port, room: model.room, currentVersion: state.roomVersion),
+                            onUpgraded: onOpenSuccessor
+                        )
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "arrow.up.circle.fill",
+                            tone: .orange,
+                            title: String(localized: "Upgrade room", bundle: .module),
+                            value: state.roomVersion.map { "v\($0)" }
+                        )
+                    }
+                    .accessibilityIdentifier("roomUpgrade")
                 }
             }
             .alert(String(localized: "Turn on encryption?", bundle: .module), isPresented: $confirmingEnableEncryption) {

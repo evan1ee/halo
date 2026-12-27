@@ -61,7 +61,8 @@ public enum HaloErrorCopy {
         case .removeMember, .banMember, .unbanMember: moderation(error, activity)
         case .reportMessage, .reportRoom: report(error, activity)
         case .approveJoinRequest, .declineJoinRequest, .changeRole, .changeRoomAccess, .changeRoomAddress,
-             .enableEncryption, .changeRoomDirectory:
+             .enableEncryption, .changeRoomDirectory,
+             .upgradeRoom, .changePowerLevels, .changeServerACL, .changeOwnRoomProfile:
             roomAdmin(error, activity)
         case .openTimeline, .loadEditHistory, .changeMessage, .deleteMessages, .openFile, .openVideo, .playAudio, .pinMessage, .unpinMessage:
             reading(error, activity)
