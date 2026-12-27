@@ -158,6 +158,7 @@ struct RootView: View {
                         onOpenCollections: { router.push(.collections) },
                         onCollection: { router.push(Self.route(for: $0)) },
                         onNewChat: { startNewChat() },
+                        onOpenSpace: { router.push(.space($0)) },
                         onSelect: { room in
                             root.beginRoomOpen(chosen: room)
                             // The room's rows are made first, then its screen is pushed with them.
@@ -760,6 +761,18 @@ struct RootView: View {
             HaloBadgeScreen(root: root, room: room)
         case .roomThreads(let room):
             RoomThreadsView(model: root.makeRoomThreads(room: room)) { router.openThread(room: room, rootEvent: $0) }
+        case .space(let spaceID):
+            SpaceHomeView(
+                model: root.makeSpaceHome(spaceID: spaceID),
+                onOpenRoom: { openOrPreviewRoom($0) },
+                onPreviewRoom: { address in sheets.present(.roomPreview(root.makeRoomPreview(address: address))) },
+                onOpenSubSpace: { router.push(.space($0)) },
+                onLeft: {
+                    router.removeRoom(spaceID)
+                    Task { await root.roomList.refreshSpaces() }
+                }
+            )
+            .id(route)
         case .thread(let room, let rootEvent, let focus):
             ThreadScreen(root: root, room: room, rootEvent: rootEvent, jumpTo: focus)
                 .id(route)

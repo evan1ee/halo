@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { UnreadIndicator } from '@/components/ui/unread-indicator';
 import { cn, formatRelativeTime } from '@/lib/utils';
+import { collectDescendantRoomIds } from '@/domain/spaces';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore, type RoomFilterTab, type RoomSummary } from '@/stores/matrixStore';
@@ -37,10 +38,13 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
   const { session, syncState } = useAuthStore();
   const {
     rooms,
+    spaces,
+    selectedSpaceId,
     activeRoomId,
     roomFilter,
     roomQuery,
     setRoomFilter,
+    setSelectedSpace,
     setRoomQuery,
     selectRoom,
     refreshRooms,
@@ -59,7 +63,9 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
 
   const filteredRooms = useMemo(() => {
     const q = roomQuery.trim().toLowerCase();
+    const spaceRooms = selectedSpaceId ? collectDescendantRoomIds(selectedSpaceId, spaces) : null;
     return rooms.filter((r) => {
+      if (spaceRooms && !spaceRooms.has(r.roomId)) return false;
       if (roomFilter === 'unread' && !r.readState.attention && !r.readState.hasUnread) return false;
       if (roomFilter === 'dm' && !r.isDirect) return false;
       if (roomFilter === 'groups' && (r.isDirect || r.membership === 'invited')) return false;
@@ -69,7 +75,7 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
       }
       return true;
     });
-  }, [rooms, roomFilter, roomQuery]);
+  }, [rooms, spaces, selectedSpaceId, roomFilter, roomQuery]);
 
   const rowVirtualizer = useVirtualizer({
     count: filteredRooms.length,
@@ -197,6 +203,41 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
           )}
         </div>
       </div>
+
+      {spaces.length > 0 && (
+        <div className="flex items-center gap-1 px-3 pb-1.5 overflow-x-auto no-scrollbar" aria-label="Spaces">
+          <button
+            type="button"
+            onClick={() => setSelectedSpace(null)}
+            className={cn(
+              'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+              selectedSpaceId === null
+                ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
+                : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+            )}
+          >
+            All Chats
+          </button>
+          {spaces.map((space) => {
+            const active = selectedSpaceId === space.roomId;
+            return (
+              <button
+                key={space.roomId}
+                type="button"
+                onClick={() => setSelectedSpace(space.roomId)}
+                className={cn(
+                  'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                  active
+                    ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
+                    : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+                )}
+              >
+                {space.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex items-center gap-1 px-3 pb-2.5 overflow-x-auto no-scrollbar">
         {FILTER_TABS.map((tab) => {

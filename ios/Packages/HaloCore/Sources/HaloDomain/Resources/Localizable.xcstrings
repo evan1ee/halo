@@ -1017,6 +1017,26 @@
         }
       }
     },
+    "Couldn't load this space. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load this space. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't load this space. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load this space. Try again."
+          }
+        }
+      }
+    },
     "Couldn't pin this message." : {
       "localizations" : {
         "en" : {
@@ -3223,6 +3243,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't have permission to view media in these rooms."
+          }
+        }
+      }
+    },
+    "You don't have permission to view this space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to view this space."
           }
         }
       }

@@ -18,6 +18,7 @@ public struct RoomListView<SearchResults: View>: View {
     private let onOpenCollections: () -> Void
     private let onCollection: (RoomCollection) -> Void
     private let onNewChat: (() -> Void)?
+    private let onOpenSpace: ((RoomID) -> Void)?
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -43,6 +44,7 @@ public struct RoomListView<SearchResults: View>: View {
         onOpenCollections: @escaping () -> Void = {},
         onCollection: @escaping (RoomCollection) -> Void = { _ in },
         onNewChat: (() -> Void)? = nil,
+        onOpenSpace: ((RoomID) -> Void)? = nil,
         onSelect: @escaping (RoomID) -> Void = { _ in },
         @ViewBuilder searchResults: () -> SearchResults
     ) {
@@ -58,6 +60,7 @@ public struct RoomListView<SearchResults: View>: View {
         self.onOpenCollections = onOpenCollections
         self.onCollection = onCollection
         self.onNewChat = onNewChat
+        self.onOpenSpace = onOpenSpace
         self.onSelect = onSelect
         self.searchResults = searchResults()
     }
@@ -115,6 +118,9 @@ public struct RoomListView<SearchResults: View>: View {
                 let showsCollections = listed.row || !listed.matches.isEmpty
                 let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showsCollections)
                 ScrollViewReader { proxy in List {
+                    if isLoaded && trimmedQuery.isEmpty && (!model.joinedSpaces.isEmpty || !model.invitedSpaces.isEmpty) {
+                        SpaceSwitcherStrip(model: model, onOpenSpace: onOpenSpace)
+                    }
                     if horizontalSizeClass == .regular && isLoaded && trimmedQuery.isEmpty {
                         RoomListFilterStrip(model: model)
                     }

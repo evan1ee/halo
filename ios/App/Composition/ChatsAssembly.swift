@@ -92,6 +92,11 @@ extension AppRoot {
         RoomThreadsViewModel(port: roomPort, room: room, media: media)
     }
 
+    func makeSpaceHome(spaceID: RoomID) -> SpaceHomeViewModel {
+        let initial = roomList.joinedSpaces.first { $0.id == spaceID }
+        return SpaceHomeViewModel(spaceID: spaceID, port: spacePort, initialSummary: initial)
+    }
+
     /// Preview sheet for joining, knocking on, or managing a room by ID or alias.
     func makeRoomPreview(address: String, focusEvent: EventID? = nil) -> RoomPreviewViewModel {
         RoomPreviewViewModel(address: address, focusEvent: focusEvent, rooms: roomPort, chats: chatCreation)

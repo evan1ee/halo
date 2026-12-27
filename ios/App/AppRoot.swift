@@ -91,6 +91,7 @@ final class AppRoot {
     let media: MediaLoader
     let previewPolicy: any MediaPreviewPolicyPort
     let roomPort: MatrixRoomPort
+    let spacePort: MatrixSpacePort
     let roomAdminPort: MatrixRoomAdminPort
     let publicRoomsPort: MatrixPublicRoomsPort
     let chatCreation: MatrixChatCreationPort
@@ -264,6 +265,7 @@ final class AppRoot {
         )
         previewPolicy = MatrixMediaPreviewPolicyPort(session: session)
         roomPort = MatrixRoomPort(session: session)
+        spacePort = MatrixSpacePort(session: session)
         roomAdminPort = MatrixRoomAdminPort(session: session)
         chatCreation = MatrixChatCreationPort(session: session)
         let encryption = EncryptionCoordinator(port: MatrixEncryptionPort(session: session), session: sessionCoordinator, log: log)
@@ -312,7 +314,7 @@ final class AppRoot {
         )
         roomList = RoomListViewModel(
             session: sessionCoordinator, rooms: roomCoordinator, readState: readState,
-            sync: sync, receipts: receipts, actions: roomPort, media: media
+            sync: sync, receipts: receipts, actions: roomPort, spaces: spacePort, media: media
         )
         shareHandoff = ShareHandoffViewModel(coordinator: ShareCoordinator(
             inbox: FileShareInbox(directory: HaloShared.shareInboxDirectory()), timelines: timelinePort

@@ -57,7 +57,7 @@ public enum HaloErrorCopy {
         case .startChat, .viewProfile, .changeRoom, .changeRoomPhoto, .loadMedia, .searchMessages, .shareToHalo, .browsePublicRooms:
             browsing(error, activity)
         case .previewRoom, .joinRoom, .rejoinRoom, .acceptInvitation, .declineInvitation, .requestToJoin, .cancelJoinRequest,
-             .leaveRoom, .forgetRoom:
+             .leaveRoom, .forgetRoom, .loadSpace:
             roomState(error, activity)
         case .openRoomLink, .startLinkedChat: link(error, joining: activity == .openRoomLink)
         case .removeMember, .banMember, .unbanMember: moderation(error, activity)

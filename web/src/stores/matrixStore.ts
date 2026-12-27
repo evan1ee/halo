@@ -14,6 +14,7 @@ import { reduceRoomBadges, type RawBadgeEvent, type RoomBadgeState } from '@/dom
 import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactive/effect';
 import { CARD_KIND } from '@/domain/interactive/card';
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
+import type { SpaceSummary } from '@/domain/spaces';
 import { deviceEffectCoordinator } from '@/features/effects/playbackCoordinator';
 import { haloMatrix } from '@/matrix/client';
 import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
@@ -34,6 +35,7 @@ import { HaloStorage, type ReadIntentRecord } from '@/storage/haloDb';
 import { useAuthStore } from './authStore';
 
 export type RoomFilterTab = 'all' | 'unread' | 'dm' | 'groups' | 'invites';
+export type { SpaceSummary };
 
 export interface RoomSummary {
   roomId: string;
@@ -56,6 +58,8 @@ const NOTHING_IN_DOUBT: RoomTrust = { needsVerification: false, changedIdentitie
 
 interface MatrixStoreState {
   rooms: RoomSummary[];
+  spaces: SpaceSummary[];
+  selectedSpaceId: string | null;
   totalBadgeCount: number;
   activeRoomId: string | null;
   roomFilter: RoomFilterTab;
@@ -86,6 +90,7 @@ interface MatrixStoreState {
   loadOlderMessages: () => Promise<void>;
   markActiveRoomRead: () => Promise<void>;
   setRoomFilter: (tab: RoomFilterTab) => void;
+  setSelectedSpace: (spaceId: string | null) => void;
   setRoomQuery: (q: string) => void;
   setReplyingTo: (item: TimelineItem | null) => void;
   setEditingItem: (item: TimelineItem | null) => void;
@@ -159,11 +164,33 @@ function mapMembership(m: string | undefined): Membership {
   return 'left';
 }
 
+function isSpaceRoom(room: Room): boolean {
+  const maybeIsSpace = (room as unknown as { isSpaceRoom?: () => boolean }).isSpaceRoom;
+  if (typeof maybeIsSpace === 'function' && maybeIsSpace.call(room)) return true;
+  const maybeGetType = (room as unknown as { getType?: () => string | undefined }).getType;
+  return typeof maybeGetType === 'function' && maybeGetType.call(room) === 'm.space';
+}
+
+function extractSpaceChildIds(room: Room): string[] {
+  const events = room.currentState.getStateEvents('m.space.child');
+  const ids: string[] = [];
+  for (const event of events) {
+    const stateKey = event.getStateKey();
+    const content = event.getContent() as { via?: unknown } | undefined;
+    if (stateKey && Array.isArray(content?.via) && content.via.length > 0) {
+      ids.push(stateKey);
+    }
+  }
+  return ids;
+}
+
 /** Refreshes overlap: each gets a number, and an older one never replaces what a newer one has shown. */
 const timelineRefreshes = { started: 0, shown: 0 };
 
 export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   rooms: [],
+  spaces: [],
+  selectedSpaceId: null,
   totalBadgeCount: 0,
   activeRoomId: null,
   roomFilter: 'all',
@@ -361,10 +388,23 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     const evaluatedMap = new Map<string, RoomReadState>();
     const lowPrioritySet = new Set<string>();
     const summaries: RoomSummary[] = [];
+    const spaces: SpaceSummary[] = [];
 
     for (const room of client.getRooms()) {
       const membership = mapMembership(room.getMyMembership());
       if (membership === 'left' || membership === 'banned') continue;
+
+      if (isSpaceRoom(room)) {
+        if (membership === 'joined') {
+          spaces.push({
+            roomId: room.roomId,
+            name: room.name || room.roomId,
+            avatarMxc: room.getMxcAvatarUrl(),
+            childRoomIds: extractSpaceChildIds(room),
+          });
+        }
+        continue;
+      }
 
       const isEncrypted = client.isRoomEncrypted(room.roomId);
       const isLowPriority = Boolean(room.tags?.['m.lowpriority']);
@@ -454,7 +494,11 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       document.title = totalBadgeCount > 0 ? `(${totalBadgeCount}) Halo` : 'Halo';
     }
 
-    set({ rooms: summaries, totalBadgeCount });
+    spaces.sort((a, b) => a.name.localeCompare(b.name));
+    const currentSpace = get().selectedSpaceId;
+    const selectedSpaceId = currentSpace && spaces.some((s) => s.roomId === currentSpace) ? currentSpace : null;
+
+    set({ rooms: summaries, spaces, selectedSpaceId, totalBadgeCount });
   },
 
   async selectRoom(roomId) {
@@ -550,6 +594,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   },
 
   setRoomFilter: (roomFilter) => set({ roomFilter }),
+  setSelectedSpace: (selectedSpaceId) => set({ selectedSpaceId }),
   setRoomQuery: (roomQuery) => set({ roomQuery }),
   setReplyingTo: (replyingTo) => set({ replyingTo, editingItem: null }),
   setEditingItem: (editingItem) => set({ editingItem, replyingTo: null }),

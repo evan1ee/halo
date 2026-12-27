@@ -172,6 +172,80 @@ public final class RoomListViewModel {
         }
     }
 
+    // MARK: Spaces
+
+    public private(set) var joinedSpaces: [SpaceSummary] = []
+    public private(set) var invitedSpaces: [SpaceSummary] = []
+    public private(set) var selectedSpaceID: RoomID?
+    public private(set) var spaceUnread: [RoomID: SpaceUnreadIndicator] = [:]
+    public private(set) var answeringSpaceInvites: Set<RoomID> = []
+    private var hasLoadedSpacesOnce = false
+    private var isRefreshingSpaces = false
+
+    public var selectedSpace: SpaceSummary? {
+        guard let selectedSpaceID else { return nil }
+        return joinedSpaces.first { $0.id == selectedSpaceID }
+    }
+
+    public var topLevelJoinedSpaces: [SpaceSummary] {
+        let topLevel = joinedSpaces.filter(\.isTopLevel)
+        return (topLevel.isEmpty ? joinedSpaces : topLevel).sorted {
+            let order = $0.name.localizedCaseInsensitiveCompare($1.name)
+            return order == .orderedSame ? $0.id.rawValue < $1.id.rawValue : order == .orderedAscending
+        }
+    }
+
+    public func selectSpace(_ id: RoomID?) {
+        guard selectedSpaceID != id else { return }
+        selectedSpaceID = id
+        visibleLimit = pageSize
+        Task { await listChanged(lastStatus) }
+    }
+
+    public func refreshSpaces() async {
+        guard let spaces, !isRefreshingSpaces else { return }
+        isRefreshingSpaces = true
+        defer { isRefreshingSpaces = false }
+        guard let loaded = try? await spaces.spaces() else { return }  // best-effort: chat list remains usable if space graph fails
+        joinedSpaces = loaded.filter { $0.membership == .joined }
+        invitedSpaces = loaded.filter { $0.membership == .invited }
+        if let selectedSpaceID, !joinedSpaces.contains(where: { $0.id == selectedSpaceID }) {
+            self.selectedSpaceID = nil
+        }
+        hasLoadedSpacesOnce = true
+        if case .loaded = lastStatus { await listChanged(lastStatus) }
+    }
+
+    public func acceptSpaceInvite(_ id: RoomID) async {
+        guard let spaces else { return }
+        answeringSpaceInvites.insert(id)
+        defer { answeringSpaceInvites.remove(id) }
+        do throws(HaloError) {
+            try await spaces.acceptInvite(to: id)
+            actionFailure = nil
+            await refreshSpaces()
+        } catch {
+            fail(HaloErrorCopy.message(for: error, during: .acceptInvitation)) { [weak self] in
+                await self?.acceptSpaceInvite(id)
+            }
+        }
+    }
+
+    public func declineSpaceInvite(_ id: RoomID) async {
+        guard let spaces else { return }
+        answeringSpaceInvites.insert(id)
+        defer { answeringSpaceInvites.remove(id) }
+        do throws(HaloError) {
+            try await spaces.declineInvite(to: id)
+            actionFailure = nil
+            await refreshSpaces()
+        } catch {
+            fail(HaloErrorCopy.message(for: error, during: .declineInvitation)) { [weak self] in
+                await self?.declineSpaceInvite(id)
+            }
+        }
+    }
+
     /// What the active Focus allows; `nil` when no Focus filter is on. It overrides `filter` until the person
     /// taps "Show all chats" or the Focus ends; their own `filter` choice is untouched.
     public private(set) var focusChats: FocusChats?
@@ -227,6 +301,7 @@ public final class RoomListViewModel {
     private let sync: SyncCoordinator?
     private let receipts: ReadReceiptCoordinator?
     private let actions: (any RoomPort)?
+    private let spaces: (any SpacePort)?
     /// Told which rooms are at the top of the list, so their timelines can be prepared before they are opened.
     public var warm: (@Sendable ([RoomID]) async -> Void)?
     private var warmedTop: [RoomID] = []
@@ -313,12 +388,13 @@ public final class RoomListViewModel {
     /// Re-renders loaded rows (for example after returning from Settings).
     public func refresh() async {
         if case .loaded = lastStatus { await listChanged(lastStatus) }
+        if spaces != nil { await refreshSpaces() }
     }
 
     public init(
         session: SessionCoordinator, rooms: RoomListCoordinator, readState: ReadStateCoordinator,
         sync: SyncCoordinator? = nil, receipts: ReadReceiptCoordinator? = nil,
-        actions: (any RoomPort)? = nil, media: MediaLoader? = nil,
+        actions: (any RoomPort)? = nil, spaces: (any SpacePort)? = nil, media: MediaLoader? = nil,
         pageSize: Int = 50, launchCoverLimit: Duration = .milliseconds(800), avatarPrefetchLimit: Duration = .milliseconds(150)
     ) {
         self.launchCoverLimit = launchCoverLimit
@@ -327,6 +403,7 @@ public final class RoomListViewModel {
         self.visibleLimit = max(1, pageSize)
         self.media = media
         self.actions = actions
+        self.spaces = spaces
         self.session = session
         self.rooms = rooms
         self.readState = readState
@@ -576,6 +653,12 @@ public final class RoomListViewModel {
             actionFailure = nil  // its retry would act on the next account
             hasUnreadChats = false
             isLowPriorityExpanded = false
+            joinedSpaces = []
+            invitedSpaces = []
+            selectedSpaceID = nil
+            spaceUnread = [:]
+            answeringSpaceInvites = []
+            hasLoadedSpacesOnce = false
             roomNamesByID = [:]
             roomAvatarsByID = [:]
             media?.clearCache()  // the avatars' bytes too: they are read without waiting
@@ -619,7 +702,24 @@ public final class RoomListViewModel {
             if joined != allJoinedRows { allJoinedRows = joined }
             roomNamesByID = names
             roomAvatarsByID = avatars
-            let matching = zip(currentRooms, rows).filter { Self.includes(effectiveFilter, room: $0.0, row: $0.1) }.map(\.1)
+            let lowPriorityIDs = Set(currentRooms.filter { $0.isLowPriority && $0.membership == .joined }.map(\.id))
+            let spacesMap = Dictionary(uniqueKeysWithValues: joinedSpaces.map { ($0.id, $0) })
+            if !joinedSpaces.isEmpty {
+                var unreadMap: [RoomID: SpaceUnreadIndicator] = [:]
+                for space in joinedSpaces {
+                    unreadMap[space.id] = SpacePolicy.unreadIndicator(
+                        for: space.id, spacesByID: spacesMap, roomStates: currentStates, lowPriority: lowPriorityIDs
+                    )
+                }
+                if unreadMap != spaceUnread { spaceUnread = unreadMap }
+            } else if !spaceUnread.isEmpty {
+                spaceUnread = [:]
+            }
+            let allowedBySpace = SpacePolicy.filteredRoomIDs(selectedSpace: selectedSpaceID, spacesByID: spacesMap)
+            let matching = zip(currentRooms, rows).filter { room, row in
+                if let allowedBySpace, !allowedBySpace.contains(room.id) { return false }
+                return Self.includes(effectiveFilter, room: room, row: row)
+            }.map(\.1)
             allMatchingRows = matching
             let lowPriority = matching.filter(\.isLowPriority)
             if lowPriority != lowPriorityRows { lowPriorityRows = lowPriority }
@@ -632,6 +732,9 @@ public final class RoomListViewModel {
             }
             content = .loaded(count: effectiveFilter == .all ? count : matching.count, rows: visible)
             markFirstContent()
+            if spaces != nil, !hasLoadedSpacesOnce {
+                Task { [weak self] in await self?.refreshSpaces() }
+            }
             let invited = Set(rows.filter(\.isInvite).map(\.id))
             invitePreviews = invitePreviews.filter { invited.contains($0.key) }  // accepted or declined: the preview goes with it
             // Only a change at the top of the list asks for new timelines; most sync updates leave it as it is.

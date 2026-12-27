@@ -129,6 +129,16 @@
         }
       }
     },
+    "All Chats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Chats"
+          }
+        }
+      }
+    },
     "All caught up" : {
       "localizations" : {
         "en" : {
@@ -185,6 +195,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Badges you were awarded, across chats"
+          }
+        }
+      }
+    },
+    "Browse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browse"
           }
         }
       }
@@ -519,6 +539,16 @@
         }
       }
     },
+    "Explore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore"
+          }
+        }
+      }
+    },
     "Explore public rooms" : {
       "localizations" : {
         "en" : {
@@ -609,6 +639,16 @@
         }
       }
     },
+    "Invite only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite only"
+          }
+        }
+      }
+    },
     "Invites" : {
       "localizations" : {
         "en" : {
@@ -645,6 +685,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "Leave" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave"
+          }
+        }
+      }
+    },
+    "Leave space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave space"
+          }
+        }
+      }
+    },
+    "Leave this space?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave this space?"
           }
         }
       }
@@ -919,6 +989,26 @@
         }
       }
     },
+    "Open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "Pending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        }
+      }
+    },
     "People" : {
       "localizations" : {
         "en" : {
@@ -965,6 +1055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Points"
+          }
+        }
+      }
+    },
+    "Preview" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
           }
         }
       }
@@ -1249,12 +1349,72 @@
         }
       }
     },
+    "Space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "Space invitation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space invitation"
+          }
+        }
+      }
+    },
+    "Space members" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space members"
+          }
+        }
+      }
+    },
+    "Space members or ask" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space members or ask"
+          }
+        }
+      }
+    },
     "Start an encrypted conversation or join with an address." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start an encrypted conversation or join with an address."
+          }
+        }
+      }
+    },
+    "Sub-spaces" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sub-spaces"
+          }
+        }
+      }
+    },
+    "Suggested" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested"
           }
         }
       }
@@ -1295,6 +1455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The room list couldn't be loaded."
+          }
+        }
+      }
+    },
+    "This space doesn't list any rooms yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This space doesn't list any rooms yet."
           }
         }
       }
@@ -1369,6 +1539,16 @@
         }
       }
     },
+    "Unknown access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown access"
+          }
+        }
+      }
+    },
     "Unmute" : {
       "localizations" : {
         "en" : {
@@ -1435,6 +1615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yesterday"
+          }
+        }
+      }
+    },
+    "You stay in the rooms inside this space unless you leave them separately." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You stay in the rooms inside this space unless you leave them separately."
           }
         }
       }
