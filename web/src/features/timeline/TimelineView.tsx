@@ -10,6 +10,7 @@ import {
   Edit3,
   Gift,
   Lock,
+  MessagesSquare,
   Paperclip,
   Plus,
   Receipt,
@@ -48,6 +49,7 @@ import { OutgoingAttachments } from './OutgoingAttachments';
 import { ReplyQuote } from './ReplyQuote';
 import { StickerMessage } from './StickerMessage';
 import { InThread, ThreadReplies } from './ThreadMarkers';
+import { ThreadPanel } from './ThreadPanel';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
@@ -99,6 +101,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [composerModal, setComposerModal] = useState<ComposerModalKind>(null);
   const [coinOpen, setCoinOpen] = useState(false);
   const [badgesOpen, setBadgesOpen] = useState(false);
+  const [activeThreadRootId, setActiveThreadRootId] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -125,6 +128,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   useEffect(() => {
     setActionsOpen(false);
     setSendError(null);
+    setActiveThreadRootId(null);
   }, [activeRoomId]);
 
   useEffect(() => {
@@ -236,7 +240,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   }
 
   return (
-    <section className="flex h-full flex-col bg-[var(--halo-bg-primary)] min-w-0">
+    <div className="flex h-full min-w-0">
+    <section className="flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0">
       <header className="flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-bg-primary)]/90 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           {onBackMobile && (
@@ -338,7 +343,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </span>
                       )}
 
-                      {item.threadRoot && <InThread />}
+                      {item.threadRoot && <InThread onClick={() => setActiveThreadRootId(item.threadRoot!)} />}
 
                       {item.replyPreview && (item.isSticker || item.location) && (
                         <ReplyQuote preview={item.replyPreview} className="mb-1" />
@@ -438,7 +443,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </div>
                       )}
 
-                      {item.threadReplies > 0 && <ThreadReplies count={item.threadReplies} />}
+                      {item.threadReplies > 0 && <ThreadReplies count={item.threadReplies} onClick={() => setActiveThreadRootId(item.eventId)} />}
 
                       <div className="flex items-center gap-1.5 mt-0.5 px-1 text-[10px] text-[var(--halo-text-secondary)]">
                         <span>{formatRelativeTime(item.timestamp)}</span>
@@ -471,6 +476,15 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           title="Reply"
                         >
                           <Reply className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="iconSm"
+                          onClick={() => setActiveThreadRootId(item.threadRoot ?? item.eventId)}
+                          title={item.threadRoot ? 'Open thread' : 'Reply in thread'}
+                          aria-label={item.threadRoot ? 'Open thread' : 'Reply in thread'}
+                        >
+                          <MessagesSquare className="h-3.5 w-3.5" />
                         </Button>
                         {!isTodo && (
                           <div className="relative group/react">
@@ -673,5 +687,16 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         onUpdated={refreshActiveTimeline}
       />
     </section>
+    {activeThreadRootId && (
+      <ThreadPanel
+        key={`${activeRoomId}:${activeThreadRootId}`}
+        roomId={activeRoomId}
+        rootEventId={activeThreadRootId}
+        timeline={timeline}
+        sendOnEnter={preferences.sendOnEnter}
+        onClose={() => setActiveThreadRootId(null)}
+      />
+    )}
+    </div>
   );
 }

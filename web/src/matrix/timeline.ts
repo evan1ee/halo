@@ -389,3 +389,21 @@ function previewBody(event: TimelineEvent): string {
   if (event.content.msgtype === 'm.location') return '📍 Location';
   return typeof event.content.body === 'string' ? event.content.body : '';
 }
+
+/** Returns the root message and chronological replies belonging to one thread. */
+export function collectThreadItems(
+  timeline: TimelineItem[],
+  rootEventId: string,
+): { root: TimelineItem | null; replies: TimelineItem[] } {
+  const root = timeline.find((item) => item.eventId === rootEventId) ?? null;
+  const replies = timeline.filter((item) => item.threadRoot === rootEventId);
+  return { root, replies };
+}
+
+/** The event ID to place in `m.in_reply_to` for a thread fallback: newest confirmed reply, else newest reply, else root. */
+export function latestThreadEventId(replies: TimelineItem[], rootEventId: string): string {
+  for (let i = replies.length - 1; i >= 0; i -= 1) {
+    if (replies[i]!.sendStatus === 'confirmed') return replies[i]!.eventId;
+  }
+  return replies.at(-1)?.eventId ?? rootEventId;
+}
