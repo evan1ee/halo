@@ -111,6 +111,7 @@ public struct RoomDetailsView: View {
             await model.refresh()
             await model.loadRecentMedia()
         }
+        .task { await model.joinRequests?.follow() }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             picked = nil
@@ -180,6 +181,19 @@ public struct RoomDetailsView: View {
                         reason: successor.reason,
                         onOpenSuccessor: onOpenSuccessor.map { action in { action(successor.roomID) } }
                     )
+                }
+            }
+
+            if let requests = model.joinRequests, !requests.requests.isEmpty {
+                Section {
+                    NavigationLink {
+                        RoomJoinRequestsView(model: requests)
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "person.crop.circle.badge.questionmark.fill", tone: .amber,
+                            title: String(localized: "Requests to join", bundle: .module), value: requests.requests.count.formatted())
+                    }
+                    .accessibilityIdentifier("roomJoinRequests")
                 }
             }
 

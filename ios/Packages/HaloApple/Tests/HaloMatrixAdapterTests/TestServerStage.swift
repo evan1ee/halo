@@ -258,6 +258,11 @@ struct TestPeer: Sendable {
 
     func join(_ room: RoomID) async throws { _ = try await Self.call("POST", base + "/rooms/\(room.rawValue)/join", token, [:]) }
 
+    /// Asks to join.
+    func knock(_ room: RoomID, reason: String) async throws { _ = try await Self.call("POST", base + "/knock/\(room.rawValue)", token, ["reason": reason]) }
+
+    func leave(_ room: RoomID) async throws { _ = try await Self.call("POST", base + "/rooms/\(room.rawValue)/leave", token, [:]) }
+
     /// Joins through `server` (a room on another homeserver: federation).
     func join(_ room: RoomID, via server: String) async throws {
         let escaped = room.rawValue.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room.rawValue

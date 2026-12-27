@@ -1,0 +1,55 @@
+import Foundation
+import HaloDomain
+import HaloFoundation
+import Synchronization
+
+/// In-memory `RoomAdminPort` for one room.
+public final class FakeRoomAdminPort: RoomAdminPort {
+    private struct State {
+        var admin: RoomAdminState
+        var error: HaloError?
+        var requests: [RoomJoinRequest] = []
+        var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
+    }
+    private let state: Mutex<State>
+
+    public init(_ admin: RoomAdminState = .none) { state = Mutex(State(admin: admin)) }
+
+    /// Makes every following call throw (nil: stop failing).
+    public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
+    public func setState(_ admin: RoomAdminState) { state.withLock { $0.admin = admin } }
+
+    public func state(of room: RoomID) async -> RoomAdminState { state.withLock { $0.admin } }
+
+    /// What sync reports from now on.
+    public func setJoinRequests(_ requests: [RoomJoinRequest]) {
+        let followers = state.withLock { state in
+            state.requests = requests
+            return Array(state.followers.values)
+        }
+        for follower in followers { follower.yield(requests) }
+    }
+
+    /// How many streams of requests are being read.
+    public var followerCount: Int { state.withLock { $0.followers.count } }
+
+    /// Ends every stream, so a test can await the reader.
+    public func finishJoinRequests() {
+        for follower in state.withLock({ Array($0.followers.values) }) { follower.finish() }
+    }
+
+    public func joinRequests(in room: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {
+        if let error = state.withLock({ $0.error }) { throw error }
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: [RoomJoinRequest].self)
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { _ = $0.followers.removeValue(forKey: id) }
+        }
+        let requests = state.withLock { state in
+            state.followers[id] = continuation
+            return state.requests
+        }
+        continuation.yield(requests)
+        return stream
+    }
+}

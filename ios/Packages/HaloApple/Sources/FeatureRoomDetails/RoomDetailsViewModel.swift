@@ -245,6 +245,7 @@ public final class RoomDetailsViewModel: Identifiable {
         encryptor: (any RoomExportEncryptor)? = nil,
         chats: (any ChatCreationPort)? = nil,
         profiles: (any ProfilePort)? = nil,
+        admin: (any RoomAdminPort)? = nil,
         ownUserID: UserID? = nil,
         onIgnoreChanged: (@Sendable () async -> Void)? = nil
     ) {
@@ -253,6 +254,7 @@ public final class RoomDetailsViewModel: Identifiable {
         self.encryptor = encryptor
         self.chats = chats
         self.profiles = profiles
+        joinRequests = admin.map { RoomJoinRequestsModel(admin: $0, rooms: port, room: room, media: media) }
         self.ownUserID = ownUserID
         self.onIgnoreChanged = onIgnoreChanged
         self.port = port
@@ -588,6 +590,9 @@ public final class RoomDetailsViewModel: Identifiable {
 
     /// Where reports go; set by the composition root. `nil` hides "Report room…".
     public var reportContext: ReportContext?
+
+    /// Who asks to join, for people who may answer; `nil` without a `RoomAdminPort`.
+    public let joinRequests: RoomJoinRequestsModel?
 
     /// The account's room backgrounds; `nil` hides the row.
     public var backgrounds: RoomBackgroundStore?

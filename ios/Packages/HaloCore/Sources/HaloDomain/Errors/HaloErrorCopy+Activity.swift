@@ -8,6 +8,7 @@ extension HaloErrorCopy {
         case previewRoom, joinRoom, rejoinRoom, acceptInvitation, declineInvitation, requestToJoin, cancelJoinRequest
         case leaveRoom, forgetRoom, openRoomLink, startLinkedChat
         case removeMember, banMember, unbanMember, reportMessage, reportRoom
+        case approveJoinRequest, declineJoinRequest
         // Inside a chat.
         case openTimeline, loadEditHistory, changeMessage, deleteMessages, openFile, openVideo, playAudio, pinMessage, unpinMessage
         case sendMessage, sendArticle, readPicture, sendPicture, prepareVideo, sendVideo, sendFile, sendPoll, votePoll, endPoll
