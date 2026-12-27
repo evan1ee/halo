@@ -9,6 +9,7 @@ import {
   Dices,
   Edit3,
   Gift,
+  Info,
   Lock,
   MapPin,
   MessagesSquare,
@@ -41,6 +42,7 @@ import { EffectCard } from '@/features/effects/EffectCard';
 import { HaloComposerModals, type ComposerModalKind } from '@/features/interactive/HaloComposerModals';
 import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
+import { RoomDetailsDrawer } from '@/features/rooms/RoomDetailsDrawer';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
@@ -106,6 +108,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [activeThreadRootId, setActiveThreadRootId] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingCaption, setPendingCaption] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -291,6 +294,9 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           <Button size="small" variant="secondary" onClick={() => setBadgesOpen(true)} title="Halo Badges">
             <Award className="h-3.5 w-3.5 text-[var(--halo-accent)]" />
             <span className="hidden sm:inline">Badges</span>
+          </Button>
+          <Button size="iconSm" variant="ghost" onClick={() => setDetailsOpen(true)} aria-label="Room info" title="Room info">
+            <Info className="h-4 w-4" />
           </Button>
         </div>
       </header>
@@ -744,6 +750,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         roomMembers={roomMembers}
         onUpdated={refreshActiveTimeline}
       />
+      <RoomDetailsDrawer open={detailsOpen} onOpenChange={setDetailsOpen} roomId={activeRoomId} />
     </section>
     {activeThreadRootId && (
       <ThreadPanel
