@@ -163,8 +163,8 @@ struct TestPeer: Sendable {
         token = login["access_token"] as? String ?? ""
     }
 
-    func makeRoom() async throws -> RoomID {
-        try RoomID(try await Self.call("POST", base + "/createRoom", token, ["preset": "public_chat"])["room_id"] as? String ?? "")
+    func makeRoom(version: String? = nil) async throws -> RoomID {
+        try RoomID(try await Self.call("POST", base + "/createRoom", token, ["preset": "public_chat"].merging(version.map { ["room_version": $0] } ?? [:]) { $1 })["room_id"] as? String ?? "")
     }
 
     func makeEncryptedRoom() async throws -> RoomID {

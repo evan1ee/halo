@@ -12,6 +12,9 @@ extension HaloErrorCopy {
             coreString("The server didn't allow this. You may not be allowed to decline people, or the request is already gone.")
         case (.approveJoinRequest, _): coreString("Couldn't approve this request. Try again.")
         case (.declineJoinRequest, _): coreString("Couldn't decline this request. Try again.")
+        case (_, .invalidInput("CHANGED_MEANWHILE")): coreString("Someone else changed this meanwhile. Check it and try again.")
+        case (.changeRole, .forbidden): coreString("You aren't allowed to change this person's role.")
+        case (.changeRole, _): coreString("Couldn't change the role. Try again.")
         default: didNotWork
         }
     }

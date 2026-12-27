@@ -9,4 +9,8 @@ public protocol RoomAdminPort: Sendable {
     /// The open requests to join, oldest first: all of them at once, then again after every change, until the reading task ends.
     /// They are approved with `RoomPort.invite` and declined with `RoomPort.removeMember`. Throws when the members can't be read.
     func joinRequests(in room: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]>
+
+    /// Gives `user` the power level `level`; returns once the server has it. `old` is the level the choice was made against: when it is
+    /// another one by now, nothing changes and this throws `.invalidInput("CHANGED_MEANWHILE")`. Throws `.forbidden` when the server refuses.
+    func setPowerLevel(_ level: Int64, for user: UserID, replacing old: Int64, in room: RoomID) async throws(HaloError)
 }

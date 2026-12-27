@@ -52,4 +52,40 @@ extension InteropTests {
         try await stage.wait(30, "the approved request gone") { shown.withLock { $0 } == [] }
         try await stage.peer.join(room)
     }
+
+    @Test("Roles: a change reaches the server and Halo's own list, two quick ones don't undo each other, and the server's limits hold", .timeLimit(.minutes(3)))
+    func roles() async throws {
+        let stage = try await TestStage()
+        let (room, own, peer, port) = try await ownRoom(stage) { try await $0.makeRoom() }
+        let rooms = MatrixRoomPort(session: stage.session), me = try UserID(await stage.session.ownUserID())
+        try await stage.peer.join(room)
+        try await stage.wait(30, "the peer joined") { try await rooms.members(room, limit: 10).contains { $0.userID == peer.rawValue && !$0.isInvited } }
+        let third = try UserID("@\(stage.user)third:test.halo.localhost")
+        func levels() async throws -> [String: Int] { try await own.state("m.room.power_levels", key: "", in: room)?["users"] as? [String: Int] ?? [:] }
+
+        let state = await port.state(of: room)
+        #expect(state.canChangeRoles && state.ownPowerLevel == .level(100) && state.usersDefault == 0)
+        #expect(await port.state(of: stage.room).canChangeRoles == false)
+
+        try await port.setPowerLevel(50, for: peer, replacing: 0, in: room)
+        #expect(try await rooms.members(room, limit: 10).first { $0.userID == peer.rawValue }?.role == .moderator, "known here when the call returns")
+        try await port.setPowerLevel(50, for: third, replacing: 0, in: room)
+        #expect(try await levels() == [me.rawValue: 100, peer.rawValue: 50, third.rawValue: 50])
+
+        // Somebody else's change, not yet synced here, is neither overwritten nor undone.
+        try await own.setPower(peer.rawValue, 60, in: room)
+        await #expect(throws: HaloError.invalidInput("CHANGED_MEANWHILE")) { try await port.setPowerLevel(0, for: peer, replacing: 50, in: room) }
+        try await port.setPowerLevel(0, for: third, replacing: 50, in: room)
+        #expect(try await levels() == [me.rawValue: 100, peer.rawValue: 60])
+
+        // More than one's own level, and somebody at the same level: refused by the server.
+        await #expect(throws: HaloError.forbidden) { try await port.setPowerLevel(150, for: peer, replacing: 60, in: room) }
+        try await port.setPowerLevel(100, for: peer, replacing: 60, in: room)
+        await #expect(throws: HaloError.forbidden) { try await port.setPowerLevel(50, for: peer, replacing: 100, in: room) }
+
+        // Lowering oneself works and takes the control away.
+        try await port.setPowerLevel(50, for: me, replacing: 100, in: room)
+        #expect(await port.state(of: room).canChangeRoles == false)
+        await #expect(throws: HaloError.forbidden) { try await port.setPowerLevel(100, for: me, replacing: 50, in: room) }
+    }
 }

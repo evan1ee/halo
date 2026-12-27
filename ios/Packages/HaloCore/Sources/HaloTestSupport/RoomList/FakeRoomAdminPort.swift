@@ -9,6 +9,8 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         var admin: RoomAdminState
         var error: HaloError?
         var requests: [RoomJoinRequest] = []
+        var levels: [(user: UserID, level: Int64, old: Int64)] = []
+        var writeError: HaloError?
         var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
     }
     private let state: Mutex<State>
@@ -17,9 +19,22 @@ public final class FakeRoomAdminPort: RoomAdminPort {
 
     /// Makes every following call throw (nil: stop failing).
     public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
+    /// Makes only changes throw.
+    public func failWrites(with error: HaloError?) { state.withLock { $0.writeError = error } }
     public func setState(_ admin: RoomAdminState) { state.withLock { $0.admin = admin } }
 
     public func state(of room: RoomID) async -> RoomAdminState { state.withLock { $0.admin } }
+
+    private func checkWrite() throws(HaloError) {
+        if let error = state.withLock({ $0.error ?? $0.writeError }) { throw error }
+    }
+
+    public var levelChanges: [(user: UserID, level: Int64, old: Int64)] { state.withLock { $0.levels } }
+
+    public func setPowerLevel(_ level: Int64, for user: UserID, replacing old: Int64, in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock { $0.levels.append((user, level, old)) }
+    }
 
     /// What sync reports from now on.
     public func setJoinRequests(_ requests: [RoomJoinRequest]) {

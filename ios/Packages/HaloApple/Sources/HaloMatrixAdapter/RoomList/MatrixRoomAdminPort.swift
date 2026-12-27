@@ -13,7 +13,8 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
         guard let room = try? await session.room(id), room.membership() == .joined, let own = try? await session.ownUserID(),  // best-effort: fail-closed; no controls without power levels
               let levels = try? await room.getPowerLevels() else { return .none }  // best-effort: as above
         return RoomAdminState(
-            ownPowerLevel: await MatrixRoomPort.ownPowerLevel(own, in: room, levels), canInvite: levels.canOwnUserInvite(), canRemove: levels.canOwnUserKick())
+            ownPowerLevel: await MatrixRoomPort.ownPowerLevel(own, in: room, levels), canInvite: levels.canOwnUserInvite(), canRemove: levels.canOwnUserKick(),
+            canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels), usersDefault: levels.values().usersDefault)
     }
 
     public func joinRequests(in id: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {
@@ -27,6 +28,22 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
             continuation.onTermination = { _ in handle.cancel() }
             return stream
         } catch { throw ErrorMapper.map(error) }
+    }
+
+    private func serverState(of room: RoomID) async throws(HaloError) -> ServerRoomState {
+        ServerRoomState(api: ClientServerAPI(), access: .init(try await session.signedInClient()), room: room)
+    }
+
+    public func setPowerLevel(_ level: Int64, for user: UserID, replacing old: Int64, in id: RoomID) async throws(HaloError) {
+        let room = try await session.room(id)
+        try await serverState(of: id).setPowerLevel(level, for: user, replacing: old)
+        // The server has it. The member list and the user's own permissions come from the SDK's copy, which sync updates a moment
+        // later: waiting for that keeps the old role from showing again. Without sync the change still stands.
+        for _ in 0..<40 where !Task.isCancelled {
+            if let levels = try? await room.getPowerLevels(),  // best-effort: asked again below
+               (levels.userPowerLevels()[user.rawValue] ?? levels.values().usersDefault) == level { return }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
     }
 
     static func joinRequest(_ request: KnockRequest) -> RoomJoinRequest? {
