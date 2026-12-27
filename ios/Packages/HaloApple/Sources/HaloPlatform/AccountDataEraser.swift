@@ -66,20 +66,25 @@ public enum AccountDataEraser {
     /// event-time cache (both rebuilt for the account that stays). The shared `halo.sqlite` and staged shares stay; the caller
     /// deletes `account`'s rows (`HaloDatabase.deleteAccount`). A kept account is never touched, also when its session item
     /// can't be read right now: the caller lists every account it knows, readable or not.
+    ///
+    /// Returns once the files and keys are gone, without waiting for Spotlight: its answer was measured at up to half a
+    /// minute on a busy machine, and an account signed in meanwhile had no database until then. The returned task ends with it.
+    @discardableResult
     public static func erase(
         _ locations: AccountDataLocations, account: UserID?, keeping: [KeptAccount] = [], keychain: any KeychainPort,
         shortcuts: (any ChatShortcutPort)? = nil, defaults: UserDefaults = .standard
-    ) async {
+    ) async -> Task<Void, Never> {
         if keeping.isEmpty {
             for url in locations.all { try? FileManager.default.removeItem(at: url) }
         } else {
             for url in accountFiles(locations, keeping: keeping) { try? FileManager.default.removeItem(at: url) }
         }
-        await shortcuts?.clear()
+        let systemIndex = Task { if let shortcuts { await shortcuts.clear() } }
         if let account, !keeping.contains(where: { $0.userID == account }) {
             try? await keychain.delete(.haloDatabaseKey(account))  // best-effort: a key that is already gone is the goal; the rest of the erase must still run
             KlipyShelfStore(account: account, defaults: defaults).erase()
         }
+        return systemIndex
     }
 
     /// What `erase` removes while other accounts stay: never a kept account's store, folders or search index.

@@ -101,8 +101,10 @@ extension AppRoot {
                         AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(gone))
                     }
                     accountRegistry.save(registry)
-                    if gone != nil || registry.isEmpty { await services.reminderScheduler.removeAll(account: gone.map { AccountHash.of($0) }) }
+                    // Files first, and nothing here waits for a system service: the sign-in screen is already up, and the account
+                    // signed in next gets its database only after this, in the folders this empties.
                     await eraseAccountData(for: gone, keeping: registry.profiles)
+                    if gone != nil || registry.isEmpty { await services.reminderScheduler.removeAll(account: gone.map { AccountHash.of($0) }) }
                     continue
                 }
                 current = nil
