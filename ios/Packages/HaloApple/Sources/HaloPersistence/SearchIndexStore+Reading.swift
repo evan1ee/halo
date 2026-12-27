@@ -5,11 +5,18 @@ import HaloFoundation
 
 /// What search and the indexer read: hits, the next work and the coverage.
 extension SearchIndexStore {
-    public func hits(match: String, room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit] {
+    public func hits(match: String, spoken: [SpokenMatch], room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit] {
         let pool = try await database()
         // Deferred join: filter, sort and limit on row IDs first so `room`, `sender` and message bodies are read only for the `limit` winning rows.
+        var source = "event_fts f JOIN event e ON e.id = f.rowid"  // l10n:exempt: SQL
         var filterSQL = "WHERE event_fts MATCH ?"
         var arguments: [(any DatabaseValueConvertible)?] = [match]
+        if !spoken.isEmpty {
+            let (found, values) = Self.spokenSQL(spoken)
+            source = "event e"  // l10n:exempt: SQL
+            filterSQL = "WHERE e.id IN (SELECT rowid FROM event_fts WHERE event_fts MATCH ? UNION \(found))"  // l10n:exempt: SQL
+            arguments += values
+        }
         if let room {
             filterSQL += " AND e.room = (SELECT id FROM room WHERE room_id = ?)"
             arguments.append(room.rawValue)
@@ -30,7 +37,7 @@ extension SearchIndexStore {
         let statement = """
             WITH matched AS (
                 SELECT e.id
-                FROM event_fts f JOIN event e ON e.id = f.rowid
+                FROM \(source)
                 \(filterSQL)
                 ORDER BY e.ts DESC, e.id DESC
                 LIMIT ?
@@ -60,6 +67,26 @@ extension SearchIndexStore {
                 }
             }
         } catch { throw map(error) }
+    }
+
+    /// The rows of voice messages by what they say, one part for each set of words that is left for the index to answer.
+    private static func spokenSQL(_ spoken: [SpokenMatch]) -> (sql: String, arguments: [(any DatabaseValueConvertible)?]) {
+        var parts: [String] = [], arguments: [(any DatabaseValueConvertible)?] = []
+        for (rest, messages) in Dictionary(grouping: spoken, by: \.rest) {
+            let ids = (try? JSONEncoder().encode(messages.map { [$0.room.rawValue, $0.event.rawValue] })) ?? Data("[]".utf8)
+            var part = """
+                SELECT s.id FROM json_each(?) j
+                JOIN room sr ON sr.room_id = json_extract(j.value, '$[0]')
+                JOIN event s ON s.room = sr.id AND s.event_id = json_extract(j.value, '$[1]')
+                """
+            arguments.append(String(decoding: ids, as: UTF8.self))
+            if let rest {
+                part += " WHERE s.id IN (SELECT rowid FROM event_fts WHERE event_fts MATCH ?)"  // l10n:exempt: SQL
+                arguments.append(rest)
+            }
+            parts.append(part)
+        }
+        return (parts.joined(separator: " UNION "), arguments)
     }
 
     public func nextWork(rooms: [RoomID], limit: Int) async throws(HaloError) -> [SearchHistoryWork] {

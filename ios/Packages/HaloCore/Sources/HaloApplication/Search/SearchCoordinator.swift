@@ -188,7 +188,8 @@ public actor SearchCoordinator {
                 return MessageSearchHit(
                     roomID: hit.roomID, eventID: hit.eventID, threadRoot: hit.threadRoot,
                     senderID: hit.senderID, senderName: hit.senderName,
-                    body: content.body, timestamp: hit.timestamp, kind: content.kind, attachment: content.attachment)
+                    body: content.body, timestamp: hit.timestamp, kind: content.kind, attachment: content.attachment,
+                    transcript: hit.transcript)
             case .unchanged, .unchecked, nil:
                 return hit
             }

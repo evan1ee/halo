@@ -247,19 +247,16 @@ public final class FakeSearchIndex: AccountSearchIndexPort, CoinIndexPort {
         }
     }
 
-    public func hits(match: String, room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit] {
+    public func hits(match: String, spoken: [SpokenMatch], room: RoomID?, kinds: Set<SearchKind>, excluding: Set<UserID>, after cursor: SearchCursor?, limit: Int) async throws(HaloError) -> [SearchIndexHit] {
         try checkError()
         let wanted = SearchTokeniser.terms(match)
         return state.withLock { state in
             let rows = state.entries.values.filter { row in
                 guard room == nil || row.entry.room == room, kinds.contains(row.entry.content.kind), !excluding.contains(row.entry.sender) else { return false }
                 let words = row.entry.indexText.split(separator: " ").map(String.init)
-                return wanted.allSatisfy { term in
-                    switch term {
-                    case .prefix(let prefix): words.contains { $0.hasPrefix(prefix) }
-                    case .phrase(let phrase): words.indices.contains { words[$0...].starts(with: phrase) }
-                    }
-                }
+                let said = spoken.first { $0.event == row.entry.event && $0.room == row.entry.room }
+                let needed = said.map { SearchTokeniser.terms($0.rest ?? "") } ?? wanted
+                return needed.allSatisfy { SearchTokeniser.contains($0, in: words) }
             }.sorted { ($0.entry.timestamp, $0.row) > ($1.entry.timestamp, $1.row) }
             return rows.map { SearchIndexHit(entry: $0.entry, cursor: SearchCursor(timestamp: Int64($0.entry.timestamp.timeIntervalSince1970 * 1000), row: $0.row), checkedAt: $0.checkedAt) }
                 .filter { hit in cursor.map { (hit.cursor.timestamp, hit.cursor.row) < ($0.timestamp, $0.row) } ?? true }

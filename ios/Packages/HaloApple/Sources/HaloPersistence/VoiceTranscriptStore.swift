@@ -26,8 +26,27 @@ public struct VoiceTranscriptStore: VoiceTranscriptPort {
                                     arguments: [account, room.rawValue, event.rawValue])
             }
         }
-        // Another key or another shape: made again.
-        guard let content, let text = try? cipher.decrypt(content) else { return nil }
+        return content.flatMap { Self.decode($0, cipher) }
+    }
+
+    public func all() async throws(HaloError) -> [StoredVoiceTranscript] {
+        guard let cipher else { return [] }
+        let account = account
+        let rows = try await access { pool in
+            try await pool.read { db in
+                try Row.fetchAll(db, sql: "SELECT room_id, event_id, content FROM voice_transcript WHERE account = ?", arguments: [account])
+                    .map { (room: $0["room_id"] as String, event: $0["event_id"] as String, content: $0["content"] as String) }
+            }
+        }
+        return rows.compactMap { row in
+            guard let room = try? RoomID(row.room), let event = try? EventID(row.event), let transcript = Self.decode(row.content, cipher) else { return nil }
+            return StoredVoiceTranscript(room: room, event: event, transcript: transcript)
+        }
+    }
+
+    /// `nil` for another key or another shape: the transcript is made again.
+    private static func decode(_ content: String, _ cipher: FieldCipher) -> VoiceTranscript? {
+        guard let text = try? cipher.decrypt(content) else { return nil }
         return try? JSONDecoder().decode(VoiceTranscript.self, from: Data(text.utf8))
     }
 

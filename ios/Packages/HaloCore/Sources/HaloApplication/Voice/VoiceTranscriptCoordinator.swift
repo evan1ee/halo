@@ -31,6 +31,12 @@ public final class VoiceTranscriptCoordinator {
     /// Whether transcripts are shown and made at all.
     public var isOn: Bool { isAvailable && isEnabled() }
 
+    /// What the transcripts say, for message search.
+    @ObservationIgnored public let spokenWords = SpokenWords()
+    /// Told when search may find more or less than before: in this chat, or in any (`nil`). Deletions aren't reported, as the search
+    /// index hears of them itself.
+    @ObservationIgnored public var onChange: (@MainActor (RoomID?) async -> Void)?
+
     @ObservationIgnored private var store: (any VoiceTranscriptPort)?
     @ObservationIgnored private var waiting: [(key: Key, download: Download)] = []
     @ObservationIgnored private var worker: Task<Void, Never>?
@@ -59,10 +65,12 @@ public final class VoiceTranscriptCoordinator {
         let available = await speech.isAvailable()
         guard started == generation else { return }
         isAvailable = available
+        await searchStore()
     }
 
     public func detach() {
         reset()
+        spokenWords.use(nil)
         store = nil
         isAvailable = false
     }
@@ -119,6 +127,7 @@ public final class VoiceTranscriptCoordinator {
             reading.remove(key)
         }
         try? await store?.remove(events, in: room)  // best-effort: gone after `retention` at the latest
+        spokenWords.changed()
     }
 
     public func roomLeft(_ room: RoomID) async {
@@ -126,13 +135,22 @@ public final class VoiceTranscriptCoordinator {
         states = states.filter { $0.key.room != room }
         reading = reading.filter { $0.room != room }
         try? await store?.removeAll(in: room)  // best-effort: gone after `retention` at the latest
+        spokenWords.changed()
     }
 
     /// Settings turned transcripts on or off. Off forgets every one of them.
     public func settingChanged() async {
-        guard !isEnabled() else { return }
-        reset()
-        try? await store?.removeAll()  // best-effort: `attach` does it again
+        if !isEnabled() {
+            reset()
+            spokenWords.use(nil)
+            try? await store?.removeAll()  // best-effort: `attach` does it again
+        }
+        await searchStore()
+    }
+
+    private func searchStore() async {
+        spokenWords.use(isOn ? store : nil)
+        await onChange?(nil)
     }
 
     private func reset() {
@@ -164,6 +182,8 @@ public final class VoiceTranscriptCoordinator {
         try? await store.save(transcript, for: key.event, in: key.room, at: now())  // best-effort: made again next time
         // Deleted, or turned off, while it was being saved: the save may have come after the removal.
         if started != generation || states[key] == nil { try? await store.remove([key.event], in: key.room) }  // best-effort: gone after `retention` at the latest
+        spokenWords.changed()
+        await onChange?(key.room)
     }
 
     private func gettingLanguage(_ key: Key, _ started: Int) {

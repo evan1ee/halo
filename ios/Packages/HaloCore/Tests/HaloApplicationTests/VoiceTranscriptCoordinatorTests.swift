@@ -173,4 +173,81 @@ struct VoiceTranscriptCoordinatorTests {
         await without.attach(store: store)
         #expect(!without.isOn)
     }
+
+    // MARK: Search (ADR-0046)
+
+    private func found(_ text: String, _ coordinator: VoiceTranscriptCoordinator, room: RoomID? = nil, filter: SearchFilter = .all) async -> [SpokenMatch] {
+        await coordinator.spokenWords.matches(SearchQuery(text: text, room: room, filter: filter))
+    }
+
+    @Test("search finds a transcript as soon as it is made, by the words' beginnings, and says which words weren't said")
+    func searchable() async throws {
+        let coordinator = await coordinator(), room = try room(), event = try EventID("$v"), file = try recording()
+        var changes: [RoomID?] = []
+        coordinator.onChange = { changes.append($0) }
+        #expect(await found("dinner", coordinator).isEmpty)
+        speech.answer(.success(words))
+        coordinator.transcribe(event, in: room) { file }
+        await until { !changes.isEmpty }
+        #expect(changes == [room])
+        #expect(await found("frid dinn", coordinator) == [SpokenMatch(room: room, event: event, transcript: "Dinner on Friday?")])
+        #expect(await found("bob dinner", coordinator).map(\.rest) == [SearchTokeniser.matchExpression("bob")])
+        for text in ["lunch", "?!"] { #expect(await found(text, coordinator).isEmpty) }
+        #expect(await found("dinner", coordinator, room: try RoomID("!other:x.org")).isEmpty)
+        #expect(await found("dinner", coordinator, filter: .media).count == 1)
+        #expect(await found("dinner", coordinator, filter: .messages).isEmpty)
+        let reopened = await self.coordinator()
+        #expect(await found("dinner", reopened).count == 1, "also after a restart")
+    }
+
+    @Test("what is deleted, left, turned off or signed out is no longer found")
+    func unsearchable() async throws {
+        let room = try room(), other = try RoomID("!o:x.org"), event = try EventID("$v")
+        func fill() async throws {
+            for place in [room, other] { try await store.save(words, for: event, in: place, at: now) }
+        }
+        try await fill()
+        let coordinator = await coordinator()
+        #expect(await found("dinner", coordinator).count == 2)
+        await coordinator.messagesDeleted([event], in: room)
+        #expect(await found("dinner", coordinator).map(\.room) == [other])
+        await coordinator.roomLeft(other)
+        #expect(await found("dinner", coordinator).isEmpty)
+
+        try await fill()
+        await coordinator.settingChanged()
+        #expect(await found("dinner", coordinator).count == 2)
+        setting.isOn = false
+        await coordinator.settingChanged()
+        #expect(await found("dinner", coordinator).isEmpty)
+        setting.isOn = true
+        await coordinator.settingChanged()
+        #expect(await found("dinner", coordinator).isEmpty, "turning them off forgot them")
+
+        try await fill()
+        await coordinator.settingChanged()
+        coordinator.detach()
+        #expect(await found("dinner", coordinator).isEmpty)
+    }
+
+    @Test("a search shows the words of the voice message, and one deleted on the server takes its transcript along")
+    func searchResults() async throws {
+        let room = try room(), index = FakeSearchIndex(), source = FakeMessageIndexSource()
+        let text = try FakeMessageIndexSource.entry(room, 1, "dinner is ready"), voice = try FakeMessageIndexSource.entry(room, 2, "voice.m4a")
+        let media = SearchIndexEntry(room: room, event: voice.event, sender: voice.sender, senderName: "Bob", threadRoot: nil, timestamp: voice.timestamp,
+                                     content: SearchableContent(kind: .media, body: "voice.m4a"))
+        try await index.apply([.live([.message(text), .message(media)])])
+        try await store.save(words, for: voice.event, in: room, at: now)
+        let coordinator = await coordinator()
+        let search = LocalMessageSearch(index: index, source: source, joined: { [room] }, ignored: { [] }, spoken: coordinator.spokenWords, onGone: { messages in
+            for message in messages { await coordinator.messagesDeleted([message.event], in: message.room) }
+        })
+        let local = try await search.searchLocal(SearchQuery(text: "dinner"), after: nil).hits
+        #expect(local.map(\.eventID) == [voice.event, text.event] && local.map(\.transcript) == ["Dinner on Friday?", nil])
+        #expect(try await search.searchLocal(SearchQuery(text: "bob friday"), after: nil).hits.map(\.eventID) == [voice.event])
+        #expect(try await search.searchLocal(SearchQuery(text: "voice"), after: nil).hits.map(\.transcript) == [nil], "found by its file name")
+        source.set(.gone, for: voice.event)
+        #expect(try await search.search(SearchQuery(text: "dinner"), after: nil).hits.map(\.eventID) == [text.event])
+        #expect(store.count == 0)
+    }
 }

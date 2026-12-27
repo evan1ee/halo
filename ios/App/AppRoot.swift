@@ -261,11 +261,12 @@ final class AppRoot {
         let search = MessageSearchEngine(
             source: MatrixMessageIndexSource(session: session), rooms: roomCoordinator, profiles: profilePort, encryption: encryption,
             preferences: preferences, environment: MessageSearchEngine.environment(conditions: conditionsBox, log: log), log: log,
-            coin: Self.coin(MatrixCoinTransport(session: session), identities: identityWatch))
+            coin: Self.coin(MatrixCoinTransport(session: session), identities: identityWatch), spoken: voiceTranscripts.spokenWords)
         search.onDeleted = { [voiceTranscripts] deletions in
             for (room, events) in deletions.events { await voiceTranscripts.messagesDeleted(events, in: room) }
             for room in deletions.left { await voiceTranscripts.roomLeft(room) }
         }
+        voiceTranscripts.onChange = { [weak search] room in await search?.spokenWordsChanged(in: room) }
         self.search = search
         // The index file is unreadable while the phone is locked: it closes before and opens again after.
         searchLock = ProtectedData(
