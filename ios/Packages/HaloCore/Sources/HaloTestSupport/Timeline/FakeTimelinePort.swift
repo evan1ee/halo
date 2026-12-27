@@ -41,6 +41,7 @@ public final class FakeTimelinePort: TimelinePort {
         var imageFailure: HaloError?
         var stickerFailure: HaloError?
         var sentMentions: [[UserID]] = []
+        var sentFormats: [OutgoingMessageFormat] = []
         /// What the user may redact here (power levels); `.ownOnly` unless a test says otherwise.
         var redaction = RedactionPermissions.ownOnly
         /// Events whose `delete` throws the paired error, whoever sent them (a server refusing or a network failure).
@@ -152,6 +153,7 @@ public final class FakeTimelinePort: TimelinePort {
     public func setMembers(_ members: [RoomMember], in id: RoomID) { rooms.withLock { $0[id]?.members = members } }
     /// The users mentioned (and still in the text) in each sent message, in order.
     public func sentMentions(in id: RoomID) -> [[UserID]] { rooms.withLock { $0[id]?.sentMentions ?? [] } }
+    public func sentFormats(in id: RoomID) -> [OutgoingMessageFormat] { rooms.withLock { $0[id]?.sentFormats ?? [] } }
     public func sentTexts(in id: RoomID) -> [String] { rooms.withLock { $0[id]?.sent ?? [] } }
     /// How many times `open(room:)` succeeded for `id` (closed sessions included).
     public func totalOpens(in id: RoomID) -> Int { rooms.withLock { $0[id]?.totalOpens ?? 0 } }
@@ -233,6 +235,9 @@ public final class FakeTimelinePort: TimelinePort {
         func paginateBackwards(count: UInt16) async throws(HaloError) -> Bool { true }
         func members() async throws(HaloError) -> [RoomMember] { try await live.members() }
         func send(text: String, mentions: [Mention]) async throws(HaloError) { try await live.send(text: text, mentions: mentions) }
+        func send(text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
+            try await live.send(text: text, mentions: mentions, emoticons: emoticons)
+        }
         func typingUsers() -> AsyncStream<[UserID]> { live.typingUsers() }
         func identityAlerts() -> AsyncStream<[IdentityAlert]> { live.identityAlerts() }
         func unprovenSenders() -> AsyncStream<Set<UserID>> { live.unprovenSenders() }
@@ -240,6 +245,9 @@ public final class FakeTimelinePort: TimelinePort {
         func acceptIdentity(of user: UserID) async throws(HaloError) { try await live.acceptIdentity(of: user) }
         func setTyping(_ isTyping: Bool) async throws(HaloError) { try await live.setTyping(isTyping) }
         func reply(to event: EventID, text: String, mentions: [Mention]) async throws(HaloError) { try await live.reply(to: event, text: text, mentions: mentions) }
+        func reply(to event: EventID, text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
+            try await live.reply(to: event, text: text, mentions: mentions, emoticons: emoticons)
+        }
         func toggleReaction(on event: EventID, key: String) async throws(HaloError) { try await live.toggleReaction(on: event, key: key) }
         func edit(event: EventID, newText: String) async throws(HaloError) { try await live.edit(event: event, newText: newText) }
         func delete(event: EventID) async throws(HaloError) { try await live.delete(event: event) }
@@ -439,9 +447,19 @@ public final class FakeTimelinePort: TimelinePort {
 
         func members() async throws(HaloError) -> [RoomMember] { port.rooms.withLock { $0[room]?.members ?? [] } }
 
-        func send(text: String, mentions: [Mention]) async throws(HaloError) { try await send(text: text, replyTo: nil, mentions: mentions) }
+        func send(text: String, mentions: [Mention]) async throws(HaloError) {
+            try await send(text: text, replyTo: nil, mentions: mentions, emoticons: [])
+        }
+
+        func send(text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
+            try await send(text: text, replyTo: nil, mentions: mentions, emoticons: emoticons)
+        }
 
         func reply(to event: EventID, text: String, mentions: [Mention]) async throws(HaloError) {
+            try await reply(to: event, text: text, mentions: mentions, emoticons: [])
+        }
+
+        func reply(to event: EventID, text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
             let original: TimelineEvent? = port.rooms.withLock { rooms in
                 for item in rooms[room]?.items ?? [] { if case .event(let e) = item.content, e.eventID == event { return e } }
                 return nil
@@ -449,30 +467,40 @@ public final class FakeTimelinePort: TimelinePort {
             guard let original else { throw .notFound }
             var snippet: String?
             if case .text(let body, _) = original.kind { snippet = body }
-            try await send(text: text, replyTo: ReplyPreview(eventID: event, senderName: original.senderName, snippet: snippet), mentions: mentions)
+            try await send(
+                text: text,
+                replyTo: ReplyPreview(eventID: event, senderName: original.senderName, snippet: snippet),
+                mentions: mentions,
+                emoticons: emoticons
+            )
         }
 
-        private func send(text: String, replyTo: ReplyPreview?, mentions: [Mention]) async throws(HaloError) {
+        private func send(text: String, replyTo: ReplyPreview?, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { throw .invalidInput("EMPTY_MESSAGE") }
             if let failure = port.rooms.withLock({ $0[room]?.textFailures[trimmed] }) { throw failure }
+            let formatted = OutgoingRichText.format(trimmed, mentions: mentions, emoticons: emoticons)
             let count = port.rooms.withLock { rooms -> Int in
                 rooms[room]?.sent.append(trimmed)
-                rooms[room]?.sentMentions.append(MentionFormatter.apply(trimmed, mentions: mentions).users)
+                rooms[room]?.sentMentions.append(formatted.mentionedUsers)
+                rooms[room]?.sentFormats.append(formatted)
                 return rooms[room]?.items.count ?? 0
             }
+            let kind: TimelineEventKind = formatted.isEmote
+                ? .emote(formatted.plainBody, isEdited: false)
+                : .text(formatted.plainBody, isEdited: false)
             let item = TimelineItem(
                 id: TimelineItemID("local-\(UUID().uuidString)"),
                 content: .event(TimelineEvent(
                     eventID: nil, sender: nil, senderName: nil, timestamp: Date(), isOwn: true,
-                    kind: .text(trimmed, isEdited: false), sendState: .sending, replyTo: replyTo)))
+                    kind: kind, sendState: .sending, replyTo: replyTo, formattedBody: formatted.htmlBody)))
             try? port.emit(.pushBack(item), in: room)
             // The server confirms: the echo turns into the sent event in place.
             let confirmed = TimelineItem(
                 id: item.id,
                 content: .event(TimelineEvent(
                     eventID: try? EventID("$fake-\(UUID().uuidString.prefix(8))"), sender: nil, senderName: nil, timestamp: Date(), isOwn: true,
-                    kind: .text(trimmed, isEdited: false), sendState: .sent, replyTo: replyTo)))
+                    kind: kind, sendState: .sent, replyTo: replyTo, formattedBody: formatted.htmlBody)))
             try? port.emit(.set(index: count, confirmed), in: room)
         }
 

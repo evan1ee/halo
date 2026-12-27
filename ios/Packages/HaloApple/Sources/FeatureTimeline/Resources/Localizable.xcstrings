@@ -7225,6 +7225,16 @@
         }
       }
     },
+    "Wrap message as spoiler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrap message as spoiler"
+          }
+        }
+      }
+    },
     "Write" : {
       "localizations" : {
         "en" : {

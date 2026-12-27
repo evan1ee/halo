@@ -26,7 +26,10 @@ public final class MatrixMediaPort: MediaPort, Sendable {
         let client = try await session.signedInClient()
         let target = directory.appendingPathComponent(Self.safeFileName(name))
         do {
-            let source = try MediaSource.fromJson(json: ref.token)
+            // Only Matrix `mxc://` URIs are accepted directly (e.g. inline custom emoticons); arbitrary HTTP URLs are never fetched.
+            let source = ref.token.hasPrefix("mxc://")
+                ? try MediaSource.fromUrl(url: ref.token)
+                : try MediaSource.fromJson(json: ref.token)
             let handle = try await client.getMediaFile(
                 mediaSource: source, filename: target.lastPathComponent, mimeType: mimeType ?? "application/octet-stream", useCache: true,
                 tempDir: directory.path)
@@ -40,7 +43,10 @@ public final class MatrixMediaPort: MediaPort, Sendable {
     private func data(_ ref: MediaRef, thumbnail: (width: Int, height: Int)?) async throws(HaloError) -> Data {
         let client = try await session.signedInClient()
         do {
-            let source = try MediaSource.fromJson(json: ref.token)
+            // Only Matrix `mxc://` URIs are accepted directly (e.g. inline custom emoticons); arbitrary HTTP URLs are never fetched.
+            let source = ref.token.hasPrefix("mxc://")
+                ? try MediaSource.fromUrl(url: ref.token)
+                : try MediaSource.fromJson(json: ref.token)
             if let thumbnail {
                 return try await client.getMediaThumbnail(mediaSource: source, width: UInt64(thumbnail.width), height: UInt64(thumbnail.height))
             }

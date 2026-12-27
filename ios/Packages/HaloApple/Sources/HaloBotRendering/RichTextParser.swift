@@ -32,6 +32,7 @@ public struct RichTextDocument: Equatable, Sendable {
     public enum InlineSegment: Equatable, Sendable {
         case styled(AttributedString)
         case spoiler(reason: String?, content: AttributedString)
+        case emoticon(shortcode: String, mxcURL: String)
     }
 
     public struct ListItem: Equatable, Sendable {
@@ -93,7 +94,12 @@ public enum RichTextParser {
             case .codeBlock, .table, .quote, .heading, .divider, .list:
                 return true
             case .text(let segments):
-                return segments.contains { if case .spoiler = $0 { return true }; return false }
+                return segments.contains { segment in
+                    switch segment {
+                    case .spoiler, .emoticon: true
+                    case .styled: false
+                    }
+                }
             }
         }
         return RichTextDocument(blocks: blocks, needsRichRendering: needsRich)
@@ -341,6 +347,22 @@ public enum RichTextParser {
                     spoilerBuffer = AttributedString()
                 }
 
+            case ("img", false) where tag.hasEmoticon:
+                let fallback: String
+                if let alt = tag.alt, !alt.isEmpty {
+                    fallback = alt
+                } else if let title = tag.title, !title.isEmpty {
+                    fallback = title
+                } else {
+                    fallback = ":emoji:"
+                }
+                if spoilerDepth == 0, let mxc = tag.src.flatMap(RichTextParser.safeMXC) {
+                    flushStyledIntoSegments()
+                    currentSegments.append(.emoticon(shortcode: fallback, mxcURL: mxc))
+                } else {
+                    appendInlineText(fallback)
+                }
+
             case ("b", false), ("strong", false): bold += 1
             case ("b", true), ("strong", true): bold = max(0, bold - 1)
             case ("i", false), ("em", false): italic += 1
@@ -558,6 +580,7 @@ public enum RichTextParser {
                 switch seg {
                 case .spoiler(_, let content): !String(content.characters).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 case .styled(let attr): !String(attr.characters).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                case .emoticon: true
                 }
             }
             return hasContent ? segments : []
@@ -662,9 +685,13 @@ public enum RichTextParser {
         let isClosing: Bool
         let isSelfClosing: Bool
         let href: String?
+        let src: String?
+        let alt: String?
+        let title: String?
         let codeLanguage: String?
         let hasSpoiler: Bool
         let spoilerReason: String?
+        let hasEmoticon: Bool
         let listStart: Int?
     }
 
@@ -680,9 +707,13 @@ public enum RichTextParser {
         let attrSlice = body[nameEnd...]
 
         var href: String?
+        var src: String?
+        var alt: String?
+        var title: String?
         var codeLanguage: String?
         var hasSpoiler = false
         var spoilerReason: String?
+        var hasEmoticon = false
         var listStart: Int?
 
         if !isClosing && !attrSlice.isEmpty {
@@ -719,6 +750,12 @@ public enum RichTextParser {
                 switch key {
                 case "href":
                     href = value
+                case "src":
+                    src = value
+                case "alt":
+                    alt = value
+                case "title":
+                    title = value
                 case "class":
                     if let classes = value?.split(whereSeparator: \.isWhitespace) {
                         for cls in classes where cls.hasPrefix("language-") {
@@ -729,6 +766,8 @@ public enum RichTextParser {
                 case "data-mx-spoiler":
                     hasSpoiler = true
                     if let value, !value.isEmpty { spoilerReason = value }
+                case "data-mx-emoticon":
+                    hasEmoticon = true
                 case "start":
                     if let value, let parsed = Int(value) { listStart = parsed }
                 default:
@@ -742,11 +781,31 @@ public enum RichTextParser {
             isClosing: isClosing,
             isSelfClosing: isSelfClosing,
             href: href,
+            src: src,
+            alt: alt,
+            title: title,
             codeLanguage: codeLanguage,
             hasSpoiler: hasSpoiler,
             spoilerReason: spoilerReason,
+            hasEmoticon: hasEmoticon,
             listStart: listStart
         )
+    }
+
+    /// Only authenticated Matrix `mxc://server/mediaId` URIs are accepted for inline emoticons; remote HTTP/data URLs are rejected.
+    static func safeMXC(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= 512,
+              trimmed.hasPrefix("mxc://"),
+              !trimmed.contains(where: \.isWhitespace),
+              !trimmed.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+        else { return nil }
+        let rest = trimmed.dropFirst("mxc://".count)
+        guard let slash = rest.firstIndex(of: "/") else { return nil }
+        let server = rest[..<slash]
+        let mediaID = rest[rest.index(after: slash)...]
+        guard !server.isEmpty, !mediaID.isEmpty, !mediaID.contains("/") else { return nil }
+        return trimmed
     }
 
     private static func safeURL(_ string: String) -> URL? {

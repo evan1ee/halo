@@ -41,7 +41,7 @@ struct Composer: View {
 
     private var hasAccessoryRows: Bool {
         !model.scheduling.messages.isEmpty || model.typingText != nil || !model.identityNotices.isEmpty || model.composer.sendError != nil || model.composer.isSendingImage || model.composer.isSendingVideo || model.composer.isSendingFile || model.composer.editing != nil
-            || model.composer.replyingTo != nil || !model.composer.mentionSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty || !model.composer.pendingPhotos.isEmpty || !model.composer.pendingVideos.isEmpty || !model.composer.pendingFiles.isEmpty
+            || model.composer.replyingTo != nil || !model.composer.mentionSuggestions.isEmpty || !model.composer.customEmoticonSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty || !model.composer.pendingPhotos.isEmpty || !model.composer.pendingVideos.isEmpty || !model.composer.pendingFiles.isEmpty
     }
 
     private var isSearching: Bool { search?.isPresented == true }
@@ -432,9 +432,26 @@ struct Composer: View {
                 }
                 .frame(maxHeight: 200)
             }
-            if !model.composer.emojiSuggestions.isEmpty {
+            if !model.composer.customEmoticonSuggestions.isEmpty || !model.composer.emojiSuggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: HaloSpacing.s) {
+                        ForEach(model.composer.customEmoticonSuggestions) { emoticon in
+                            Button { model.composer.pickCustomEmoticon(emoticon) } label: {
+                                HStack(spacing: HaloSpacing.xs) {
+                                    InlineEmoticonView(
+                                        shortcode: emoticon.token,
+                                        mxcURL: emoticon.mxcURL,
+                                        size: 20,
+                                        load: { mxc in await model.emoticonData(for: mxc) }
+                                    )
+                                    Text(emoticon.token).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary)
+                                }
+                                .padding(.horizontal, HaloSpacing.s).padding(.vertical, HaloSpacing.xs)
+                                .background(HaloColor.textSecondary.opacity(0.15), in: .capsule)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("custom-emoticon-suggestion")
+                        }
                         ForEach(model.composer.emojiSuggestions) { entry in
                             Button { model.composer.pickEmojiSuggestion(entry) } label: {
                                 HStack(spacing: HaloSpacing.xs) {
@@ -461,6 +478,10 @@ struct Composer: View {
         if press.key == .return && !press.modifiers.contains(.shift) && !press.modifiers.contains(.option) {
             if let firstMention = model.composer.mentionSuggestions.first {
                 model.composer.pickMention(firstMention)
+                return .handled
+            }
+            if let firstCustom = model.composer.customEmoticonSuggestions.first {
+                model.composer.pickCustomEmoticon(firstCustom)
                 return .handled
             }
             if let firstEmoji = model.composer.emojiSuggestions.first {

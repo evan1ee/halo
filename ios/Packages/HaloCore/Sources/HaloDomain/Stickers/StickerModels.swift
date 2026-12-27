@@ -85,6 +85,7 @@ public struct StickerPack: Sendable, Equatable, Identifiable {
     public let source: PackSource
 
     public var offersStickers: Bool { usage.contains(.sticker) }
+    public var offersEmoticons: Bool { usage.contains(.emoticon) }
 
     public func mapStickers(_ transform: (Sticker) -> Sticker) -> StickerPack {
         StickerPack(ref: ref, displayName: displayName, avatarURL: avatarURL, usage: usage, attribution: attribution, stickers: stickers.map(transform), source: source)

@@ -448,10 +448,13 @@ extension TimelineViewModel {
                     richText: parsedRich?.needsRichRendering == true ? parsedRich : nil,
                     forwardPayload: .text(body),
                     source: plainSource(event, body))
-            case .emote(let body, _):
+            case .emote(let body, let edited):
+                let parsedRich = event.formattedBody.map { RichTextParser.parse($0, edited: edited) }
                 return TimelineRow(
-                    id: id, style: .emote, sender: nil, text: "\(name) \(body)",
+                    id: id, style: .emote, sender: name, text: "\(name) \(body)",
                     eventID: event.eventID, isOwn: event.isOwn, reactions: Self.chips(event.reactions),
+                    styled: event.formattedBody.map { HTMLText.attributed($0) },
+                    richText: parsedRich?.needsRichRendering == true ? parsedRich : nil,
                     forwardPayload: .text(body),
                     source: plainSource(event, body))
             case .media(let attachment):

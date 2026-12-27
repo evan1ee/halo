@@ -14,6 +14,8 @@ public actor StickerLibrary {
         public var phase: Phase = .unloaded
         /// Packs that offer stickers, in source order.
         public var packs: [StickerPack] = []
+        /// Packs that offer inline emoticons (MSC2545 / `im.ponies.room_emotes`).
+        public var emoticonPacks: [StickerPack] = []
         public var favourites: [Sticker] = []
         public var recents: [Sticker] = []
         /// Favourites whose pack or image is gone; shown greyed out and removable.
@@ -22,12 +24,14 @@ public actor StickerLibrary {
         public var unavailablePacks: [PackRef] = []
 
         public init(
-            phase: Phase = .unloaded, packs: [StickerPack] = [], favourites: [Sticker] = [], recents: [Sticker] = [],
+            phase: Phase = .unloaded, packs: [StickerPack] = [], emoticonPacks: [StickerPack] = [],
+            favourites: [Sticker] = [], recents: [Sticker] = [],
             unavailableFavourites: [StickerRef] = [], unavailablePacks: [PackRef] = []
         ) {
             self.unavailablePacks = unavailablePacks
             self.phase = phase
             self.packs = packs
+            self.emoticonPacks = emoticonPacks
             self.favourites = favourites
             self.recents = recents
             self.unavailableFavourites = unavailableFavourites
@@ -43,6 +47,7 @@ public actor StickerLibrary {
     private let sleep: Sleep
     private var prefs = StickerPrefs()
     private var allPacks: [StickerPack] = []
+    private var emoticonPacks: [StickerPack] = []
     private var currentRoom: RoomID?
     private var unavailablePacks: [PackRef] = []
     private var phase = Phase.unloaded
@@ -84,6 +89,7 @@ public actor StickerLibrary {
             let result = try await packSource.packs(currentRoom: currentRoom)
             guard generation == started else { return }
             allPacks = result.packs.filter(\.offersStickers)
+            emoticonPacks = result.packs.filter(\.offersEmoticons)
             unavailablePacks = result.unavailable
             phase = result.failedSources > 0 ? .partial : .ready
         } catch {
@@ -124,6 +130,7 @@ public actor StickerLibrary {
         trailing = nil
         prefs = StickerPrefs()
         allPacks = []
+        emoticonPacks = []
         unavailablePacks = []
         phase = .unloaded
         lastWrite = nil
@@ -133,6 +140,27 @@ public actor StickerLibrary {
 
     /// Search over the visible packs.
     public func search(_ query: String) -> [Sticker] { StickerSearch.search(query, in: allPacks, prefs: prefs) }
+
+    /// Inline emoticons available for `:shortcode:` autocomplete, preferring current room packs, then user-enabled, then legacy.
+    public func customEmoticons() -> [CustomEmoticon] {
+        func priority(_ source: PackSource) -> Int {
+            switch source {
+            case .room: 0
+            case .userEnabled: 1
+            case .legacy: 2
+            }
+        }
+        var seen: Set<String> = []
+        var result: [CustomEmoticon] = []
+        for pack in emoticonPacks.sorted(by: { priority($0.source) < priority($1.source) }) {
+            for item in pack.stickers where ShortcodeRules.isValid(item.shortcode) && item.url.hasPrefix("mxc://") {
+                if seen.insert(item.shortcode).inserted {
+                    result.append(CustomEmoticon(shortcode: item.shortcode, mxcURL: item.url, image: item.image))
+                }
+            }
+        }
+        return result
+    }
 
     public func isFavourite(_ sticker: Sticker) -> Bool { prefs.isFavourite(sticker.ref) }
 
@@ -193,7 +221,8 @@ public actor StickerLibrary {
         for pack in allPacks { for sticker in pack.stickers { index[sticker.ref] = sticker } }
         let favourites = prefs.favourites.compactMap { index[$0] }
         return Snapshot(
-            phase: phase, packs: allPacks, favourites: favourites, recents: prefs.recents.compactMap { index[$0.sticker] },
+            phase: phase, packs: allPacks, emoticonPacks: emoticonPacks, favourites: favourites,
+            recents: prefs.recents.compactMap { index[$0.sticker] },
             unavailableFavourites: phase == .ready ? prefs.favourites.filter { index[$0] == nil } : [],
             unavailablePacks: unavailablePacks)
     }

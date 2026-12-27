@@ -49,6 +49,7 @@ public final class TimelineViewModel {
     public var klipy: KlipyCatalog?
     /// Link previews; `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
     public internal(set) var linkPreviews: LinkPreviewCoordinator?
+    var stickers: StickerLibrary?
 
     func loadMembersIfNeeded() {
         guard !composer.membersRequested else { return }
@@ -56,6 +57,21 @@ public final class TimelineViewModel {
         Task {
             if let loaded = try? await coordinator.openSession().members() { composer.members = loaded } else { composer.membersRequested = false }  // best-effort: a read or a cache; a miss changes nothing the person sees
         }
+    }
+
+    func loadEmoticonsIfNeeded() {
+        guard !composer.emoticonsRequested, let stickers else { return }
+        composer.emoticonsRequested = true
+        Task { [weak self, room] in
+            await stickers.load(currentRoom: room)
+            let loaded = await stickers.customEmoticons()
+            self?.composer.availableEmoticons = loaded
+        }
+    }
+
+    public func emoticonData(for mxcURL: String) async -> Data? {
+        guard mxcURL.hasPrefix("mxc://"), let media else { return nil }
+        return try? await media.thumbnail(MediaRef(token: mxcURL), width: 64, height: 64)  // best-effort: falls back to shortcode text when image cannot load
     }
 
     /// The device preferences that keep the emoji recents; `nil` keeps them in memory for this model only.
@@ -234,6 +250,7 @@ public final class TimelineViewModel {
             guard let self else { return }
             self.saveDraft()
             if hasMention { self.loadMembersIfNeeded() }
+            if text.contains(":") { self.loadEmoticonsIfNeeded() }
             let isTyping = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             if self.sendsTypingNotices() {
                 Task { [coordinator = self.coordinator] in await coordinator.setTyping(isTyping) }
@@ -265,6 +282,7 @@ public final class TimelineViewModel {
         scheduling.use(dependencies.scheduling)
         transcripts.use(dependencies.transcripts)
         translations.use(dependencies.translations)
+        stickers = dependencies.stickers
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.
@@ -370,6 +388,7 @@ public final class TimelineViewModel {
             return
         }
         guard observation == nil else { return }
+        loadEmoticonsIfNeeded()
         let task = Task { await opening() }
         starting = task
         await task.value

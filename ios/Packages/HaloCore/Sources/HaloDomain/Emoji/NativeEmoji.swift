@@ -100,9 +100,9 @@ public enum NativeEmoji: Sendable {
         return matches
     }
 
-    /// Returns trailing `:shortcode` autocomplete suggestions for a composer draft (requires at least
-    /// two query characters after `:`, preceded by start-of-string or whitespace).
-    public static func shortcodeSuggestions(forDraft draft: String, limit: Int = 6) -> (range: Range<String.Index>, entries: [Entry])? {
+    /// Returns the trailing `:query` range and query string when typing a shortcode (at least two
+    /// `[A-Za-z0-9_-]` characters after `:`, preceded by start-of-string or whitespace).
+    public static func trailingShortcodeQuery(in draft: String) -> (range: Range<String.Index>, query: String)? {
         guard let colon = draft.lastIndex(of: ":") else { return nil }
         if colon != draft.startIndex {
             let before = draft[draft.index(before: colon)]
@@ -111,9 +111,16 @@ public enum NativeEmoji: Sendable {
         let queryStart = draft.index(after: colon)
         let query = String(draft[queryStart...])
         guard query.count >= 2, query.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }) else { return nil }
-        let hits = search(query, limit: limit)
+        return (colon..<draft.endIndex, query)
+    }
+
+    /// Returns trailing `:shortcode` autocomplete suggestions for a composer draft (requires at least
+    /// two query characters after `:`, preceded by start-of-string or whitespace).
+    public static func shortcodeSuggestions(forDraft draft: String, limit: Int = 6) -> (range: Range<String.Index>, entries: [Entry])? {
+        guard let match = trailingShortcodeQuery(in: draft) else { return nil }
+        let hits = search(match.query, limit: limit)
         guard !hits.isEmpty else { return nil }
-        return (colon..<draft.endIndex, hits)
+        return (match.range, hits)
     }
 
     public static let catalog: [Entry] = [

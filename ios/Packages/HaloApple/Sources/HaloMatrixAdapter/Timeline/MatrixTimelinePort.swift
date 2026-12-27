@@ -283,23 +283,38 @@ final class MatrixTimelineSession: TimelineSession {
     }
 
     func send(text: String, mentions: [Mention]) async throws(HaloError) {
+        try await send(text: text, mentions: mentions, emoticons: [])
+    }
+
+    func send(text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw .invalidInput("EMPTY_MESSAGE") }
         do {
             // Markdown is converted to the message content (formatted body) by the SDK. The returned handle (to abort
             // a queued send) isn't needed yet; failed sends are retried by the send queue.
-            _ = try await timeline.send(msg: Self.content(text, mentions))
+            _ = try await timeline.send(msg: Self.content(text, mentions, emoticons))
         } catch { throw ErrorMapper.map(error) }
     }
 
-    /// The message content: mentions as `matrix.to` links in `formatted_body` plus `m.mentions`, while keeping the
-    /// plain-text `body` free of raw Markdown link syntax (`hello @Peer`).
-    private static func content(_ text: String, _ mentions: [Mention]) -> RoomMessageEventContentWithoutRelation {
-        let formatted = MentionFormatter.html(text, mentions: mentions)
-        if !formatted.users.isEmpty {
-            let content = messageEventContentFromHtml(body: text, htmlBody: formatted.html)
-            return content.withMentions(mentions: Mentions(userIds: formatted.users.map(\.rawValue), room: false))
+    /// The message content: `/me` emotes, `||spoiler||`, mentions as `matrix.to` links, and MSC2545 `data-mx-emoticon`
+    /// images while keeping plain-text `body` readable in non-Halo clients.
+    static func content(_ text: String, _ mentions: [Mention], _ emoticons: [CustomEmoticon] = []) -> RoomMessageEventContentWithoutRelation {
+        let formatted = OutgoingRichText.format(text, mentions: mentions, emoticons: emoticons)
+        let content: RoomMessageEventContentWithoutRelation
+        if formatted.isEmote {
+            if let html = formatted.htmlBody {
+                content = messageEventContentFromHtmlAsEmote(body: formatted.plainBody, htmlBody: html)
+            } else {
+                content = messageEventContentFromMarkdownAsEmote(md: formatted.plainBody)
+            }
+        } else if let html = formatted.htmlBody {
+            content = messageEventContentFromHtml(body: formatted.plainBody, htmlBody: html)
+        } else {
+            content = messageEventContentFromMarkdown(md: formatted.plainBody)
         }
-        return messageEventContentFromMarkdown(md: text)
+        if !formatted.mentionedUsers.isEmpty {
+            return content.withMentions(mentions: Mentions(userIds: formatted.mentionedUsers.map(\.rawValue), room: false))
+        }
+        return content
     }
 
     /// Upper bound on `@`-mention autocomplete candidates scanned in `members()` so a 10,000-member room doesn't
@@ -393,8 +408,12 @@ final class MatrixTimelineSession: TimelineSession {
     }
 
     func reply(to event: EventID, text: String, mentions: [Mention]) async throws(HaloError) {
+        try await reply(to: event, text: text, mentions: mentions, emoticons: [])
+    }
+
+    func reply(to event: EventID, text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw .invalidInput("EMPTY_MESSAGE") }
-        do { _ = try await timeline.sendReply(msg: Self.content(text, mentions), eventId: event.rawValue) } catch { throw ErrorMapper.map(error) }
+        do { _ = try await timeline.sendReply(msg: Self.content(text, mentions, emoticons), eventId: event.rawValue) } catch { throw ErrorMapper.map(error) }
     }
 
     func toggleReaction(on event: EventID, key: String) async throws(HaloError) {

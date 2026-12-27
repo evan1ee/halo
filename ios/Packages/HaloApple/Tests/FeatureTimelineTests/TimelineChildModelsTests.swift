@@ -73,4 +73,35 @@ struct TimelineChildModelsTests {
         mediaState.revealPreview(of: vid)
         #expect(mediaState.showsPreview(of: vid))
     }
+
+    @Test("composer supports custom emoticon autocomplete, spoiler wrapping, and sending formatted /me, spoiler, and custom emoji")
+    func richComposerInterop() async throws {
+        let party = CustomEmoticon(shortcode: "party", mxcURL: "mxc://x.org/party1")
+        let superParty = CustomEmoticon(shortcode: "super_party", mxcURL: "mxc://x.org/super1")
+        let room = try RoomID("!r:x.org")
+        let port = FakeTimelinePort()
+        port.addRoom(room)
+        let vm = TimelineViewModel(coordinator: TimelineCoordinator(port: port, room: room), room: room)
+        await vm.start()
+
+        vm.composer.availableEmoticons = [superParty, party]
+        vm.composer.draft = "hi :pa"
+        #expect(vm.composer.customEmoticonSuggestions.map(\.shortcode) == ["party", "super_party"])
+        vm.composer.pickCustomEmoticon(party)
+        #expect(vm.composer.draft == "hi :party: ")
+
+        vm.composer.insertSpoiler()
+        #expect(vm.composer.draft == "||hi :party: ||")
+        vm.composer.insertSpoiler()
+        #expect(vm.composer.draft == "||hi :party: ||", "does not double-wrap")
+
+        vm.composer.draft = "/me celebrates ||secret|woot :party:||"
+        await vm.send()
+        let formats = port.sentFormats(in: room)
+        let last = try #require(formats.last)
+        #expect(last.isEmote)
+        #expect(last.plainBody == "celebrates [Spoiler: secret]")
+        #expect(last.htmlBody?.contains("data-mx-spoiler=\"secret\"") == true)
+        #expect(last.htmlBody?.contains("data-mx-emoticon src=\"mxc://x.org/party1\"") == true)
+    }
 }

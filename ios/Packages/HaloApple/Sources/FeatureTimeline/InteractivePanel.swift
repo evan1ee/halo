@@ -114,6 +114,17 @@ struct MoreTab: View {
                 tone: .violet,
                 disabled: false
             ) { writingArticle = true },
+            Item(
+                id: "more-spoiler-button",
+                title: String(localized: "Spoiler", bundle: .module),
+                accessibilityLabel: String(localized: "Wrap message as spoiler", bundle: .module),
+                glyph: .system("eye.slash"),
+                tone: .amber,
+                disabled: false
+            ) {
+                model.composer.insertSpoiler()
+                input.dismiss()
+            },
         ])
         return list
     }
