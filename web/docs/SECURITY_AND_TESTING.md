@@ -4,6 +4,8 @@
 
 - **End-to-End Encryption:** Powered by `@matrix-org/matrix-sdk-crypto-wasm` (Rust `matrix-sdk-crypto`). Room keys remain in browser-isolated IndexedDB crypto storage and are never sent to any third-party service.
 - **Encrypted Attachments:** In encrypted rooms, files are encrypted on this device before upload; the homeserver gets neither their content, name nor type. Nothing is uploaded when encryption isn't ready. Received files are verified and decrypted on this device; one that fails shows nothing of its content. Only known image, audio and video types are shown, everything else is a download. See [the design](../../docs/security/WEB_ENCRYPTED_ATTACHMENTS.md).
+- **Formatted Messages:** A sender's HTML never becomes markup of the page. It is read in an inert document into plain data, from an allow-list of tags and the link schemes `http`, `https`, `mailto` and `matrix`; the app then makes its own elements. Remote images are never loaded. HTML with too many tags isn't even parsed, because parsing nested tags can freeze a browser: the plain text shows instead.
+- **Locations:** A shared place shows no map, so no map service learns of it until someone clicks the card. The link holds only the coordinates.
 - **Recovery Key:** Unlocks the account's secret storage in memory for one attempt, then verifies this browser and restores the message backup. It never creates or replaces account keys. See [the design](../../docs/security/WEB_RECOVERY_KEY.md).
 - **Identity Setup:** An account with no identity, recovery key or backup can create them here, which verifies this browser. The recovery key is shown once, before anything changes on the account, and an existing identity is never replaced. See [the design](../../docs/security/WEB_IDENTITY_SETUP.md).
 - **No Extra Backend:** Halo Web talks directly to the user's Matrix homeserver.
@@ -24,6 +26,8 @@ Covers:
 - `src/domain/__tests__/interactive.test.ts` — `play.dice`, `express.effect`, `organize.list` (tombstones & permissions), `manage.ledger` (remainder splits & `settleUp`), `play.wheel` (deterministic SHA-256 draw + Coin Flip preset), `give.card` (anti-spoofing & expiry), MSC3381 Polls.
 - `src/domain/__tests__/coin.test.ts` — Halo Coin encrypted chain walk, device pinning, mint + transfer intent settlement, fork freezing.
 - `src/domain/__tests__/badge.test.ts` — Halo Badge salted anchor verification, accept flow, non-admin visibility stripping.
+- `src/domain/__tests__/richText.test.ts` — Formatted messages: the allowed subset, HTML injection, unsafe links, deep or oversized HTML.
+- `src/matrix/__tests__/timeline.test.ts` — Timeline rows: edits, reactions, stickers, locations, thread replies and their count.
 - `src/storage/__tests__/haloDb.test.ts` — Monotonic read intents, account isolation on clear, client-side message search.
 - `src/features/auth/__tests__/LoginView.test.tsx` — Homeserver presets and form validation.
 
