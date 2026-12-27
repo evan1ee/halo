@@ -2,6 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 import HaloTestSupport
+import Synchronization
 import Testing
 @testable import HaloPlatform
 
@@ -49,6 +50,26 @@ struct AccountDataEraserTests {
         // Nothing else in the container either.
         let rest = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
         #expect(rest.isEmpty, "\(rest)")
+    }
+
+    @Test("a Spotlight index that doesn't answer holds nothing up: the files and the key are gone and the erase returns", .timeLimit(.minutes(1)))
+    func slowSystemIndex() async throws {
+        let (locations, root) = try make()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try fill(locations)
+        let keychain = InMemoryKeychain()
+        let user = try UserID("@alice:example.org")
+        try await keychain.write(Data(repeating: 1, count: 32), for: .haloDatabaseKey(user))
+        let shortcuts = SilentShortcuts()
+
+        let systemIndex = await AccountDataEraser.erase(locations, account: user, keychain: keychain, shortcuts: shortcuts)
+
+        #expect(AccountDataEraser.leftovers(in: locations).isEmpty)
+        #expect(try await keychain.read(.haloDatabaseKey(user)) == nil)
+        #expect(!shortcuts.isCleared.withLock { $0 }, "it still waits for its answer")
+        shortcuts.answer.finish()
+        await systemIndex?.value
+        #expect(shortcuts.isCleared.withLock { $0 }, "the chats still leave Spotlight")
     }
 
     @Test("with no account known (restored backup, killed sign-out) the files still go, and erasing twice is harmless")
@@ -133,5 +154,23 @@ struct AccountDataEraserTests {
         #expect(FileManager.default.fileExists(atPath: store.path))
         #expect(FileManager.default.fileExists(atPath: index.path))
         #expect(try await keychain.read(.haloDatabaseKey(alice)) != nil)
+    }
+}
+
+/// A system index whose answer comes only when `answer` finishes.
+private final class SilentShortcuts: ChatShortcutPort {
+    let answer: AsyncStream<Void>.Continuation
+    let isCleared = Mutex(false)
+    private let answered: AsyncStream<Void>
+
+    init() { (answered, answer) = AsyncStream.makeStream() }
+
+    func load() -> [ChatShortcut] { [] }
+    func replace(with shortcuts: [ChatShortcut]) async {}
+    func startClearing() -> Task<Void, Never> {
+        Task {
+            for await _ in answered {}
+            isCleared.withLock { $0 = true }
+        }
     }
 }

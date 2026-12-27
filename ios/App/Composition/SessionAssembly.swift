@@ -101,8 +101,10 @@ extension AppRoot {
                         AttentionCache(suiteName: services.suite).removeAccount(AccountHash.of(gone))
                     }
                     accountRegistry.save(registry)
-                    if gone != nil || registry.isEmpty { await services.reminderScheduler.removeAll(account: gone.map { AccountHash.of($0) }) }
+                    // Files first, and nothing here waits for a system service: the sign-in screen is already up, and the account
+                    // signed in next gets its database only after this, in the folders this empties.
                     await eraseAccountData(for: gone, keeping: registry.profiles)
+                    if gone != nil || registry.isEmpty { await services.reminderScheduler.removeAll(account: gone.map { AccountHash.of($0) }) }
                     continue
                 }
                 current = nil
@@ -148,10 +150,9 @@ extension AppRoot {
     /// Removes what the account left on the device: stores, staged shares, search index, shortcuts, database key. With other
     /// accounts kept, only what is this account's.
     func eraseAccountData(for user: UserID?, keeping others: [AccountProfile] = []) async {
-        let shortcuts = SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile())
         // A kept account whose store isn't known yet keeps a placeholder name: no SDK store folder is called that.
         let kept = others.map { KeptAccount(userID: $0.id, storeID: $0.storeID ?? "-") }
-        await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: shortcuts)
+        await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: services.chatShortcutStore)
         TodayWidgetStore(directory: TodayWidgetStore.defaultDirectory()).reload()  // what it drew must not outlive the account
     }
 

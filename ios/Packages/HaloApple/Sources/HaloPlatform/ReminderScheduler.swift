@@ -37,9 +37,10 @@ public actor ReminderScheduler {
         }
     }
 
-    /// Takes back everything scheduled or shown for `account`; `nil` when no account is left on the device.
-    public func removeAll(account: String?) async {
-        await inTurn { [makeCenter] in
+    /// Takes back everything scheduled or shown for `account`; `nil` when no account is left on the device. Returns once the
+    /// removal has its turn in the queue, so what the next account schedules comes after it; the system's answer isn't waited for.
+    public func removeAll(account: String?) {
+        enqueue { [makeCenter] in
             let center = makeCenter()
             let pending = await center.pendingNotificationRequests().map(\.identifier).filter { LocalReminderPlan.owns($0, account: account) }
             let delivered = await center.deliveredNotifications().map(\.request.identifier).filter { LocalReminderPlan.owns($0, account: account) }
@@ -63,14 +64,17 @@ public actor ReminderScheduler {
     }
 
     /// One change after another: two that read the pending requests at once would undo each other.
-    private func inTurn(_ work: @escaping @Sendable () async -> Void) async {
+    private func inTurn(_ work: @escaping @Sendable () async -> Void) async { await enqueue(work).value }
+
+    @discardableResult
+    private func enqueue(_ work: @escaping @Sendable () async -> Void) -> Task<Void, Never> {
         let previous = last
         let task = Task {
             await previous?.value
             await work()
         }
         last = task
-        await task.value
+        return task
     }
 
     private static func scheduled(_ request: UNNotificationRequest) -> LocalReminderPlan.Scheduled {
