@@ -20,8 +20,14 @@ final class RoomSettingModel<Value: Sendable & Hashable> {
 
     private let read: @MainActor () async throws(HaloError) -> Value
     private let write: @MainActor (Value) async throws(HaloError) -> Void
+    private let activity: HaloErrorCopy.Activity
 
-    init(read: @escaping @MainActor () async throws(HaloError) -> Value, write: @escaping @MainActor (Value) async throws(HaloError) -> Void) {
+    init(
+        activity: HaloErrorCopy.Activity = .changeRoomAccess,
+        read: @escaping @MainActor () async throws(HaloError) -> Value,
+        write: @escaping @MainActor (Value) async throws(HaloError) -> Void
+    ) {
+        self.activity = activity
         self.read = read
         self.write = write
     }
@@ -33,7 +39,7 @@ final class RoomSettingModel<Value: Sendable & Hashable> {
             content = .loaded(try await read())
         } catch {
             guard !Task.isCancelled, value == nil else { return }
-            content = .failed(HaloErrorCopy.message(for: error, during: .changeRoomAccess))
+            content = .failed(HaloErrorCopy.message(for: error, during: activity))
         }
     }
 
@@ -53,7 +59,7 @@ final class RoomSettingModel<Value: Sendable & Hashable> {
             try await write(new)
             content = .loaded(new)
         } catch {
-            self.error = HaloErrorCopy.message(for: error, during: .changeRoomAccess)
+            self.error = HaloErrorCopy.message(for: error, during: activity)
             // The answer can be lost after the server took the change.
             if error.isRetryable, let current = try? await read() { content = .loaded(current) }  // best-effort: what was shown stays when offline
         }

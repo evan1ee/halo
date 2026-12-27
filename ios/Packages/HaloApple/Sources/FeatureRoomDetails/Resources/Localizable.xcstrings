@@ -289,6 +289,16 @@
         }
       }
     },
+    "Anyone browsing your server's public rooms can find this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone browsing your server's public rooms can find this chat."
+          }
+        }
+      }
+    },
     "Anyone can look into this chat without joining. They can't read its encrypted messages." : {
       "localizations" : {
         "en" : {
@@ -585,6 +595,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm passphrase"
+          }
+        }
+      }
+    },
+    "Controls whether this chat appears when people browse public rooms on your server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controls whether this chat appears when people browse public rooms on your server."
           }
         }
       }
@@ -1029,6 +1049,16 @@
         }
       }
     },
+    "Hidden from your server's public room directory." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden from your server's public room directory."
+          }
+        }
+      }
+    },
     "Info" : {
       "localizations" : {
         "en" : {
@@ -1255,6 +1285,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Let anyone join?"
+          }
+        }
+      }
+    },
+    "Listed in directory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listed in directory"
           }
         }
       }
@@ -1679,6 +1719,16 @@
         }
       }
     },
+    "Not listed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not listed"
+          }
+        }
+      }
+    },
     "Nothing for you to settle" : {
       "localizations" : {
         "en" : {
@@ -1715,6 +1765,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now"
+          }
+        }
+      }
+    },
+    "Once encryption is turned on for this chat, it cannot be turned off. Older messages remain unencrypted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once encryption is turned on for this chat, it cannot be turned off. Older messages remain unencrypted."
           }
         }
       }
@@ -1809,6 +1869,16 @@
         }
       }
     },
+    "People browsing public rooms on your server will be able to see this chat's name, topic, and member count." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People browsing public rooms on your server will be able to see this chat's name, topic, and member count."
+          }
+        }
+      }
+    },
     "People can join and read along without anyone approving it." : {
       "localizations" : {
         "en" : {
@@ -1879,12 +1949,42 @@
         }
       }
     },
+    "Public directory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public directory"
+          }
+        }
+      }
+    },
     "Public room" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Public room"
+          }
+        }
+      }
+    },
+    "Publish" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish"
+          }
+        }
+      }
+    },
+    "Publish in room directory?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish in room directory?"
           }
         }
       }
@@ -2495,6 +2595,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touch and hold a message and choose Reply in thread to start one."
+          }
+        }
+      }
+    },
+    "Turn on encryption" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on encryption"
+          }
+        }
+      }
+    },
+    "Turn on encryption?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on encryption?"
           }
         }
       }

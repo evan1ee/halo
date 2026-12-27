@@ -13,8 +13,18 @@ import HaloPlatform
 
 extension AppRoot {
     /// The "New chat" sheet; `onCreated` gets the room to open.
-    func makeNewChat(onCreated: @escaping @MainActor (RoomID) -> Void) -> NewChatViewModel {
-        NewChatViewModel(port: chatCreation, ownUserID: signedInUser, avatar: { [roomList] in await roomList.avatarData($0) }, onCreated: onCreated)
+    func makeNewChat(
+        onCreated: @escaping @MainActor (RoomID) -> Void,
+        onPreviewRoom: (@MainActor (String) -> Void)? = nil
+    ) -> NewChatViewModel {
+        NewChatViewModel(
+            port: chatCreation,
+            publicRooms: publicRoomsPort,
+            ownUserID: signedInUser,
+            avatar: { [roomList] in await roomList.avatarData($0) },
+            onPreviewPublicRoom: onPreviewRoom,
+            onCreated: onCreated
+        )
     }
 
     /// Global media gallery opened from the preset non-Matrix room entry in the room list.

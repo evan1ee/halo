@@ -12,14 +12,19 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
     public func state(of id: RoomID) async -> RoomAdminState {
         guard let room = try? await session.room(id), room.membership() == .joined, let own = try? await session.ownUserID(),  // best-effort: fail-closed; no controls without power levels
               let levels = try? await room.getPowerLevels() else { return .none }  // best-effort: as above
+        let encrypted = room.countsAsEncrypted
+        let canChangeAddresses = levels.canOwnUserSendState(stateEvent: .roomCanonicalAlias)
+        let ownServer = try? UserID(own).serverName
         return RoomAdminState(
             ownPowerLevel: await MatrixRoomPort.ownPowerLevel(own, in: room, levels), canInvite: levels.canOwnUserInvite(), canRemove: levels.canOwnUserKick(),
             canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels),
             canChangeJoinRule: levels.canOwnUserSendState(stateEvent: .roomJoinRules),
             canChangeHistory: levels.canOwnUserSendState(stateEvent: .roomHistoryVisibility),
-            canChangeAddresses: levels.canOwnUserSendState(stateEvent: .roomCanonicalAlias),
+            canChangeAddresses: canChangeAddresses,
+            canEnableEncryption: !encrypted && levels.canOwnUserSendState(stateEvent: .roomEncryption),
+            canChangeDirectoryListing: ownServer != nil && canChangeAddresses,
             supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: try? await room.roomInfo().roomVersion),  // best-effort: an unknown version offers no requests
-            isEncrypted: room.countsAsEncrypted, ownServer: try? UserID(own).serverName, usersDefault: levels.values().usersDefault)
+            isEncrypted: encrypted, ownServer: ownServer, usersDefault: levels.values().usersDefault)
     }
 
     public func joinRequests(in id: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {
@@ -93,6 +98,20 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
     public func removeAddress(_ alias: RoomAlias, from id: RoomID) async throws(HaloError) { try await serverState(of: id).removeAddress(alias) }
 
     public func setMainAddress(_ alias: RoomAlias, of id: RoomID) async throws(HaloError) { try await serverState(of: id).setMainAddress(alias) }
+
+    public func enableEncryption(in id: RoomID) async throws(HaloError) {
+        let room = try await session.room(id)
+        guard !room.countsAsEncrypted else { return }
+        do { try await room.enableEncryption() } catch { throw ErrorMapper.map(error) }
+    }
+
+    public func directoryVisibility(of id: RoomID) async throws(HaloError) -> RoomDirectoryVisibility {
+        try await serverState(of: id).directoryVisibility()
+    }
+
+    public func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in id: RoomID) async throws(HaloError) {
+        try await serverState(of: id).setDirectoryVisibility(visibility)
+    }
 
     static func joinRequest(_ request: KnockRequest) -> RoomJoinRequest? {
         guard let id = try? EventID(request.eventId), let user = try? UserID(request.userId) else { return nil }

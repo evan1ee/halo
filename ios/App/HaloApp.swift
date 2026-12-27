@@ -595,10 +595,16 @@ struct RootView: View {
     }
 
     private func startNewChat() {
-        sheets.present(.newChat(root.makeNewChat { room in
-            sheets.close(.newChat)
-            router.openRoom(room)
-        }))
+        sheets.present(.newChat(root.makeNewChat(
+            onCreated: { room in
+                sheets.close(.newChat)
+                router.openRoom(room)
+            },
+            onPreviewRoom: { address in
+                sheets.close(.newChat)
+                sheets.present(.roomPreview(root.makeRoomPreview(address: address)))
+            }
+        )))
     }
 
     /// Opens (creating once) the private Saved Messages room straight from the menu.

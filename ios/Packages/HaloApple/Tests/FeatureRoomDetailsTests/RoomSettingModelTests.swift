@@ -59,4 +59,19 @@ struct RoomSettingModelTests {
         #expect(RoomJoinRuleView.choices(supportsRequests: true).filter { $0.question != nil }.map(\.value) == [.anyone])
         #expect(RoomJoinRuleView.choices(supportsRequests: true).map(\.value) == RoomJoinRule.offered)
     }
+
+    @Test("public directory listing reads current visibility, publishes changes, and reports errors")
+    func directoryListing() async throws {
+        let admin = FakeRoomAdminPort()
+        let dirModel = RoomDirectoryListingView.makeModel(port: admin, room: try RoomID("!r:x.org"))
+        await dirModel.load()
+        #expect(dirModel.value == .unlisted)
+
+        await dirModel.change(to: .listed)
+        #expect(dirModel.value == .listed && admin.directoryVisibilityChanges == [.listed] && dirModel.error == nil)
+
+        admin.failWrites(with: .forbidden)
+        await dirModel.change(to: .unlisted)
+        #expect(dirModel.value == .listed && dirModel.error == "Your server didn't allow changing the directory listing.")
+    }
 }

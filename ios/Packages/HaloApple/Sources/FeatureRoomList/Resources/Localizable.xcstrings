@@ -139,6 +139,36 @@
         }
       }
     },
+    "Anyone can find and join this room. Messages are encrypted, and encryption can't be turned off later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can find and join this room. Messages are encrypted, and encryption can't be turned off later."
+          }
+        }
+      }
+    },
+    "Anyone can find and join this room. Messages won't be encrypted; you can turn encryption on later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can find and join this room. Messages won't be encrypted; you can turn encryption on later."
+          }
+        }
+      }
+    },
+    "Ask to join" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask to join"
+          }
+        }
+      }
+    },
     "Badges" : {
       "localizations" : {
         "en" : {
@@ -155,6 +185,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Badges you were awarded, across chats"
+          }
+        }
+      }
+    },
+    "Browse rooms on your server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browse rooms on your server"
           }
         }
       }
@@ -299,6 +339,16 @@
         }
       }
     },
+    "Couldn't load public rooms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load public rooms"
+          }
+        }
+      }
+    },
     "Couldn't mark %@ as read." : {
       "localizations" : {
         "en" : {
@@ -429,6 +479,16 @@
         }
       }
     },
+    "Encrypt messages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypt messages"
+          }
+        }
+      }
+    },
     "Enter a full address, like #room:server or !id:server." : {
       "localizations" : {
         "en" : {
@@ -455,6 +515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expenses"
+          }
+        }
+      }
+    },
+    "Explore public rooms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore public rooms"
           }
         }
       }
@@ -495,6 +565,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Focus: showing %@ only"
+          }
+        }
+      }
+    },
+    "Give this public room an optional address on your server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give this public room an optional address on your server."
           }
         }
       }
@@ -565,6 +645,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "Load more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load more"
+          }
+        }
+      }
+    },
+    "Loading more…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading more…"
           }
         }
       }
@@ -769,6 +869,16 @@
         }
       }
     },
+    "No public rooms found" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No public rooms found"
+          }
+        }
+      }
+    },
     "Offline" : {
       "localizations" : {
         "en" : {
@@ -789,12 +899,22 @@
         }
       }
     },
-    "Only people who are invited can join. Messages are encrypted." : {
+    "Only people who are invited can join. Messages are encrypted, and encryption can't be turned off later." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only people who are invited can join. Messages are encrypted."
+            "value" : "Only people who are invited can join. Messages are encrypted, and encryption can't be turned off later."
+          }
+        }
+      }
+    },
+    "Only people who are invited can join. Messages won't be encrypted; you can turn encryption on later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only people who are invited can join. Messages won't be encrypted; you can turn encryption on later."
           }
         }
       }
@@ -849,6 +969,26 @@
         }
       }
     },
+    "Private" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private"
+          }
+        }
+      }
+    },
+    "Public" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public"
+          }
+        }
+      }
+    },
     "Read" : {
       "localizations" : {
         "en" : {
@@ -889,6 +1029,16 @@
         }
       }
     },
+    "Room address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room address"
+          }
+        }
+      }
+    },
     "Rooms" : {
       "localizations" : {
         "en" : {
@@ -899,12 +1049,32 @@
         }
       }
     },
+    "Search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
     "Search chats" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search chats"
+          }
+        }
+      }
+    },
+    "Search public rooms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search public rooms"
           }
         }
       }
@@ -945,6 +1115,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending…"
+          }
+        }
+      }
+    },
+    "Server (default: %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server (default: %@)"
+          }
+        }
+      }
+    },
+    "Server (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server (optional)"
           }
         }
       }
@@ -1069,6 +1259,16 @@
         }
       }
     },
+    "That can't be an address. Leave out spaces, # and :." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That can't be an address. Leave out spaces, # and :."
+          }
+        }
+      }
+    },
     "That didn't work" : {
       "localizations" : {
         "en" : {
@@ -1149,6 +1349,16 @@
         }
       }
     },
+    "Try another search term or server name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another search term or server name."
+          }
+        }
+      }
+    },
     "Unfavourite" : {
       "localizations" : {
         "en" : {
@@ -1185,6 +1395,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unread"
+          }
+        }
+      }
+    },
+    "Visibility" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility"
           }
         }
       }
@@ -1235,6 +1455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your points and their history, across chats"
+          }
+        }
+      }
+    },
+    "local-alias (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "local-alias (optional)"
           }
         }
       }

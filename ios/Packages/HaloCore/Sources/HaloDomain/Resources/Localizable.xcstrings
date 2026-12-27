@@ -937,6 +937,16 @@
         }
       }
     },
+    "Couldn't load public rooms. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load public rooms. Try again."
+          }
+        }
+      }
+    },
     "Couldn't load this room. Check your connection and try again." : {
       "localizations" : {
         "en" : {
@@ -1047,6 +1057,16 @@
         }
       }
     },
+    "Couldn't turn on encryption. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't turn on encryption. Try again."
+          }
+        }
+      }
+    },
     "Couldn't unban this person. Try again." : {
       "localizations" : {
         "en" : {
@@ -1063,6 +1083,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't unpin this message."
+          }
+        }
+      }
+    },
+    "Couldn't update the directory listing. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update the directory listing. Try again."
           }
         }
       }
@@ -1093,6 +1123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a pack name."
+          }
+        }
+      }
+    },
+    "Enter a valid server name, like matrix.org." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid server name, like matrix.org."
           }
         }
       }
@@ -2027,6 +2067,16 @@
         }
       }
     },
+    "That server doesn't allow browsing its public rooms." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That server doesn't allow browsing its public rooms."
+          }
+        }
+      }
+    },
     "That text is too long. Shorten it and try again." : {
       "localizations" : {
         "en" : {
@@ -2697,6 +2747,16 @@
         }
       }
     },
+    "You aren't allowed to turn on encryption in this chat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You aren't allowed to turn on encryption in this chat."
+          }
+        }
+      }
+    },
     "You can only change your own messages." : {
       "localizations" : {
         "en" : {
@@ -2983,6 +3043,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your homeserver doesn't accept reports."
+          }
+        }
+      }
+    },
+    "Your server didn't allow changing the directory listing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server didn't allow changing the directory listing."
           }
         }
       }

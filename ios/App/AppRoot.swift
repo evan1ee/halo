@@ -92,6 +92,7 @@ final class AppRoot {
     let previewPolicy: any MediaPreviewPolicyPort
     let roomPort: MatrixRoomPort
     let roomAdminPort: MatrixRoomAdminPort
+    let publicRoomsPort: MatrixPublicRoomsPort
     let chatCreation: MatrixChatCreationPort
     let profilePort: MatrixProfilePort
     let notificationDefaultsPort: MatrixNotificationDefaultsPort
@@ -197,6 +198,7 @@ final class AppRoot {
         self.notificationDefaultsPort = MatrixNotificationDefaultsPort(session: session)
         self.notificationKeywordsPort = MatrixNotificationKeywordsPort(session: session)
         self.devicesPort = MatrixDevicesPort(session: session)
+        self.publicRoomsPort = MatrixPublicRoomsPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
         self.inviteBlockingPort = MatrixInviteBlockingPort(session: session)
         self.accountPagePort = MatrixAccountPagePort(session: session, allowsLocalHTTP: Self.allowsLocalNetworking)
