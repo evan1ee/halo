@@ -112,6 +112,12 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var badgeNotice: HaloBadgeNoticeRef?
     /// A later revision of the same snapshot from the same sender is loaded: the card says "Updated".
     public var lifeSuperseded = false
+    /// The first message of the thread this one is a reply in; `nil` outside threads. Set per snapshot, like `interactive`.
+    public var threadRoot: EventID?
+    /// The first of neighbouring replies in one thread: the view says above it that they are in a thread.
+    public var startsThreadStretch = false
+    /// How many replies the thread this message starts has; the view offers to open it.
+    public var threadReplies = 0
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
     public var avatar: MediaRef?
     /// Someone else's message that follows their previous one closely: the view leaves out the name and picture (one group).

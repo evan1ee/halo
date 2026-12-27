@@ -6,8 +6,12 @@
 | **E2EE & Crypto** | Olm/Megolm (Rust `matrix-sdk-crypto`) | Full | Full | Identical Rust crypto core via `@matrix-org/matrix-sdk-crypto-wasm` |
 | **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Supported | Self-verification trigger; recovery key or passphrase verifies the browser and restores the backup |
 | **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |
-| **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full | Never reacts to `organize.list` messages (AGENTS.md §3) |
-| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch, encrypted attachments + image lightbox |
+| **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full (plain text) | Never reacts to `organize.list` messages (AGENTS.md §3) |
+| **Formatted Text** | `formatted_body` (`org.matrix.custom.html`) | Shows a safe subset; sends Markdown and mentions | Shows the same subset; sends plain text | Styles, links, lists, quotes, code, tables, spoilers; remote images are never loaded. Editing a formatted message on Web makes it plain |
+| **Threads** | `m.thread` | Shows a thread and replies in it | Marks replies and counts them under the first message | No view of one thread and no replying in one on Web |
+| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Partial | Authenticated `mxc://` fetch, encrypted attachments + image lightbox. Web shows a caption only as the picture's description, and sends none |
+| **Stickers** | `m.sticker` | Full | Render | Plain and encrypted pictures; no sticker packs or sending on Web |
+| **Locations** | `m.location` (static) | Full | Render | A card without a map; a click opens OpenStreetMap |
 | **Client-Side Search** | Derived local index (`searchIndex` in IndexedDB) | Full (FTS5) | Full | Indexes decrypted messages locally; `⌘K` / `Ctrl+K` modal |
 | **Polls** | MSC3381 (`m.poll.start` / `response` / `end`) | Full | Full | Disclosed & undisclosed polls, multi-select, end poll |
 | **Shared Todo / Checklist** | IMP v1 `organize.list` | Full | Full | Tombstones, creator/item permissions, close/reopen |

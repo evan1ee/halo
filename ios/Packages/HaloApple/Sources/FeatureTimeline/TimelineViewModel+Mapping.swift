@@ -215,6 +215,9 @@ extension TimelineViewModel {
 
         let interactive = Self.interactiveState(items)
         let lifeRevisions = Self.lifeRevisions(items)
+        // Inside a thread everything is a reply, so nothing is marked.
+        let threads = coordinator.threadRoot == nil
+            ? ThreadMarkers(items: items, reachesNewest: !navigation.isFocused || navigation.focusReachedEnd) : nil
         let isMessageStyle: (TimelineRow.Style) -> Bool = { $0 == .message || $0 == .ownMessage || $0 == .placeholder }
         var stretchHasSettings = false
         var prevEvent: TimelineEvent?
@@ -275,6 +278,12 @@ extension TimelineViewModel {
                 if let lifeRevisions, case .snapshot(let snapshot) = life, let sender = event.sender?.rawValue {
                     built.lifeSuperseded = (lifeRevisions[.init(sender: sender, snapshotID: snapshot.id)] ?? 0) > snapshot.revision
                 }
+            }
+
+            if let threads, let event = currentEvent {
+                built.threadRoot = event.threadRoot
+                built.startsThreadStretch = event.threadRoot != nil && event.threadRoot != prevEvent?.threadRoot
+                if let id = event.eventID { built.threadReplies = threads.replies(to: id) }
             }
 
             if isMessageStyle(built.style),

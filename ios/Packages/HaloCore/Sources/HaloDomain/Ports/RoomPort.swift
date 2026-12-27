@@ -81,6 +81,9 @@ public protocol RoomPort: Sendable {
     /// The polls of `room` and their votes, kept up to date until closed.
     func openPolls(in room: RoomID) async throws(HaloError) -> any RoomPollSession
 
+    /// The threads of `room`, a page at a time.
+    func openThreads(in room: RoomID) async throws(HaloError) -> any RoomThreadSession
+
     /// Recent messages in `room` in chronological order (oldest first) for on-demand encrypted export.
     func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage]
 }
@@ -143,5 +146,6 @@ extension RoomPort {
         SinglePageMediaGallerySession(port: self, room: room)
     }
     public func openPolls(in room: RoomID) async throws(HaloError) -> any RoomPollSession { throw .unsupported("POLLS") }
+    public func openThreads(in room: RoomID) async throws(HaloError) -> any RoomThreadSession { throw .unsupported("THREADS") }
     public func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] { [] }
 }

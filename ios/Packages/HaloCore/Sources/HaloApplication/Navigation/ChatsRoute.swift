@@ -12,6 +12,8 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case roomDashboard(RoomID)
     /// A room's Badges page, from Room info (ADR-0033).
     case roomBadges(RoomID)
+    /// The threads of a room, from Room info.
+    case roomThreads(RoomID)
     case thread(RoomID, rootEvent: EventID, focus: EventID? = nil)
     case settings
     case stickerLibrary
@@ -106,7 +108,7 @@ public struct ChatsRouter: Sendable, Equatable {
             openRoomInfo(room)
         case .roomDashboard(let room):
             openRoomInfo(room, dashboard: true)
-        case .roomBadges:
+        case .roomBadges, .roomThreads:
             guard path.last != route else { return }
             path.append(route)
         case .thread(let room, let rootEvent, let focus):
@@ -139,7 +141,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func removeRoom(_ room: RoomID) {
         path.removeAll { route in
             switch route {
-            case .room(let id, _), .roomInfo(let id), .roomDashboard(let id), .roomBadges(let id), .thread(let id, _, _):
+            case .room(let id, _), .roomInfo(let id), .roomDashboard(let id), .roomBadges(let id), .roomThreads(let id), .thread(let id, _, _):
                 return id == room
             case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
@@ -152,7 +154,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func pruneInvalidRooms(joinedRoomIDs: Set<RoomID>) {
         path.removeAll { route in
             switch route {
-            case .room(let room, _), .roomInfo(let room), .roomDashboard(let room), .roomBadges(let room), .thread(let room, _, _):
+            case .room(let room, _), .roomInfo(let room), .roomDashboard(let room), .roomBadges(let room), .roomThreads(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
             case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false

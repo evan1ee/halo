@@ -28,7 +28,7 @@ public struct TimelineEntry: Equatable, Identifiable, Sendable {
         var stack: [TimelineRow] = []
         for row in rows {
             // `continuesRun` already means: the same person, directly after their previous message, within a few minutes.
-            if let last = stack.last, last.canStack, row.canStack, row.continuesRun {
+            if let last = stack.last, last.canStack, row.canStack, row.continuesRun, last.threadRoot == row.threadRoot {
                 stack.append(row)
             } else {
                 if !stack.isEmpty { entries.append(TimelineEntry(rows: stack)) }
@@ -41,10 +41,11 @@ public struct TimelineEntry: Equatable, Identifiable, Sendable {
 }
 
 extension TimelineRow {
-    /// A plain photo. One with a caption or a quoted message stays on its own: folded into a slice, its words would be hidden.
+    /// A plain photo. One with a caption, a quoted message or a thread stays on its own: folded into a slice, they would be hidden.
     var canStack: Bool {
         (style == .message || style == .ownMessage) && image != nil && !isSticker && !showsText && reply == nil
             && file == nil && video == nil && !showsInteractiveCard && !showsLifeCard && badgeNotice == nil && cardStep == nil
+            && threadReplies == 0
     }
 
     var hasFailed: Bool {
@@ -58,6 +59,7 @@ extension TimelineRow {
         var shown = self
         shown.continuesRun = first.continuesRun
         shown.endsRun = last.endsRun
+        shown.startsThreadStretch = first.startsThreadStretch
         if hasFailed { return shown }
         if stack.contains(where: { $0.delivery == .sending }) {
             // One photo still on its way: the stack must not look sent.

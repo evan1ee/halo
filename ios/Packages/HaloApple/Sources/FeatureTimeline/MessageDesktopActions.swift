@@ -113,7 +113,7 @@ private struct MessageHoverActionPill: View {
                 .accessibilityLabel(String(localized: "Reply", bundle: .module))
                 if let onOpenThread, let eventID = row.eventID {
                     Button {
-                        onOpenThread(eventID)
+                        onOpenThread(row.threadRoot ?? eventID)
                     } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                             .font(HaloTypography.captionEmphasis)
@@ -166,7 +166,7 @@ private struct MessageContextMenuContent: View {
             }
             if let onOpenThread, let eventID = row.eventID {
                 Button(String(localized: "Reply in thread", bundle: .module), systemImage: "bubble.left.and.text.bubble.right") {
-                    onOpenThread(eventID)
+                    onOpenThread(row.threadRoot ?? eventID)
                 }
             }
             Menu {

@@ -197,6 +197,24 @@ struct ChatsRouterSplitTests {
         #expect(router.path == [.settings])
     }
 
+    @Test("the thread list opens over Room info once, a thread over it, and both go with the room")
+    func threadListRouting() throws {
+        let room = try RoomID("!a:x.org"), thread = try EventID("$t")
+        var router = ChatsRouter(path: [.room(room), .roomInfo(room)], replacesDetail: true)
+        router.push(.roomThreads(room))
+        router.push(.roomThreads(room))
+        router.openThread(room: room, rootEvent: thread)
+        #expect(router.path == [.room(room), .roomInfo(room), .roomThreads(room), .thread(room, rootEvent: thread)])
+
+        var restored = ChatsRouter()
+        restored.restorePath(from: router.encodePath())
+        #expect(restored.path == router.path)
+        restored.pruneInvalidRooms(joinedRoomIDs: [])
+        #expect(restored.path.isEmpty)
+        router.removeRoom(room)
+        #expect(router.path.isEmpty)
+    }
+
     @Test("room info docks as a third inspector column on regular-width iPad and pushes as a page elsewhere")
     func roomInfoPresentation() {
         #expect(RoomInfoPresentation.style(isPad: true, regularWidth: true) == .inspector)

@@ -41,8 +41,13 @@ import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { UNPROVEN_TEXT } from '@/domain/origin';
+import { FormattedText } from './FormattedText';
+import { LocationCard } from './LocationCard';
 import { MediaAttachment } from './MediaAttachment';
 import { OutgoingAttachments } from './OutgoingAttachments';
+import { ReplyQuote } from './ReplyQuote';
+import { StickerMessage } from './StickerMessage';
+import { InThread, ThreadReplies } from './ThreadMarkers';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
@@ -333,6 +338,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </span>
                       )}
 
+                      {item.threadRoot && <InThread />}
+
+                      {item.replyPreview && (item.isSticker || item.location) && (
+                        <ReplyQuote preview={item.replyPreview} className="mb-1" />
+                      )}
+
                       {item.poll ? (
                         <PollCard roomId={activeRoomId} poll={item.poll} myUserId={myUserId} />
                       ) : item.interactive?.kind === 'list' ? (
@@ -368,6 +379,10 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         <CoinNoticeCard notice={item.interactive.state} ledger={activeCoin?.ledger ?? null} />
                       ) : item.lifeShare ? (
                         <LifeShareCard snapshot={item.lifeShare} />
+                      ) : item.isSticker && !item.isRedacted ? (
+                        <StickerMessage media={item.media} body={item.body} mimetype={item.mediaMimetype} size={item.mediaSize} />
+                      ) : item.location ? (
+                        <LocationCard location={item.location} sendStatus={item.sendStatus} />
                       ) : (
                         <div
                           className={cn(
@@ -380,12 +395,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                             item.isRedacted && 'italic text-[var(--halo-text-secondary)]',
                           )}
                         >
-                          {item.replyPreview && (
-                            <div className="mb-1.5 rounded-lg bg-[var(--halo-bubble-quote)] border-l-2 border-[var(--halo-accent)] px-2.5 py-1 text-xs">
-                              <div className="font-semibold text-[11px]">{item.replyPreview.sender}</div>
-                              <div className="truncate text-[var(--halo-text-secondary)]">{item.replyPreview.body}</div>
-                            </div>
-                          )}
+                          {item.replyPreview && !item.isSticker && <ReplyQuote preview={item.replyPreview} className="mb-1.5" />}
 
                           {item.msgtype && ['m.image', 'm.video', 'm.audio', 'm.file'].includes(item.msgtype) && !item.isRedacted ? (
                             <MediaAttachment
@@ -396,7 +406,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                               size={item.mediaSize}
                             />
                           ) : (
-                            <span className="whitespace-pre-wrap">{item.body}</span>
+                            <FormattedText html={item.formattedBody} body={item.body} />
                           )}
                         </div>
                       )}
@@ -427,6 +437,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           ))}
                         </div>
                       )}
+
+                      {item.threadReplies > 0 && <ThreadReplies count={item.threadReplies} />}
 
                       <div className="flex items-center gap-1.5 mt-0.5 px-1 text-[10px] text-[var(--halo-text-secondary)]">
                         <span>{formatRelativeTime(item.timestamp)}</span>
@@ -482,7 +494,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                             </div>
                           </div>
                         )}
-                        {item.isOwn && !item.interactive && !item.poll && (
+                        {item.isOwn && !item.interactive && !item.poll && !item.isSticker && !item.location && (
                           <Button
                             variant="ghost"
                             size="iconSm"

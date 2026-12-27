@@ -77,6 +77,10 @@ extension AppRoot {
         return model
     }
 
+    func makeRoomThreads(room: RoomID) -> RoomThreadsViewModel {
+        RoomThreadsViewModel(port: roomPort, room: room, media: media)
+    }
+
     /// Preview sheet for joining, knocking on, or managing a room by ID or alias.
     func makeRoomPreview(address: String, focusEvent: EventID? = nil) -> RoomPreviewViewModel {
         RoomPreviewViewModel(address: address, focusEvent: focusEvent, rooms: roomPort, chats: chatCreation)

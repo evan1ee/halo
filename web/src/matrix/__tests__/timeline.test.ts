@@ -6,6 +6,7 @@ import {
   normaliseEvent,
   previewOf,
   reduceInteractive,
+  stickerName,
   toTimelineItem,
   type TimelineEvent,
   type TimelineItem,
@@ -193,6 +194,112 @@ describe('timeline rows', () => {
     });
   });
 
+  describe('stickers', () => {
+    const sticker = (id: string, content: Record<string, unknown> = {}, patch: Partial<TimelineEvent> = {}) =>
+      event(id, { type: 'm.sticker', content: { body: 'Happy cat', url: 'mxc://halo.test/cat', info: { mimetype: 'image/webp', size: 9 }, ...content }, ...patch });
+
+    it('are rows with their picture, plain or encrypted', async () => {
+      const file = {
+        url: 'mxc://halo.test/cipher', v: 'v2', key: { alg: 'A256CTR', k: 'A'.repeat(43) }, iv: 'A'.repeat(22), hashes: { sha256: 'A'.repeat(43) },
+      };
+      const items = await rows([sticker('$1'), sticker('$2', { url: undefined, file }), sticker('$3', { file: { url: 'mxc://halo.test/x' } })]);
+      expect(items).toMatchObject([
+        { isSticker: true, body: 'Happy cat', media: { kind: 'plain', url: 'mxc://halo.test/cat' }, mediaMimetype: 'image/webp', mediaSize: 9 },
+        { isSticker: true, media: { kind: 'encrypted' } },
+        { isSticker: true, media: { kind: 'invalid' } },
+      ]);
+    });
+
+    it('never have a picture from another address than the homeserver', async () => {
+      const items = await rows([sticker('$1', { url: 'https://evil.example/track.png' }), sticker('$2', { url: 7, info: 'x', body: null })]);
+      expect(items.map(({ media }) => media)).toEqual([undefined, undefined]);
+      expect(items[1]!.body).toBe('');
+    });
+
+    it('show when deleted, and are not changed by an edit', async () => {
+      const items = await rows([sticker('$1', {}, { isRedacted: true, content: {} }), sticker('$2'), edit('$3', '$2', 'text')]);
+      expect(items).toMatchObject([{ body: 'Message deleted', isRedacted: true }, { body: 'Happy cat', isEdited: false }]);
+    });
+
+    it('have a name in a reply unless it is a generated one', async () => {
+      const reply = (id: string, target: string) => event(id, { content: { msgtype: 'm.text', body: 'x', 'm.relates_to': { 'm.in_reply_to': { event_id: target } } } });
+      const items = await rows([sticker('$1'), reply('$2', '$1'), sticker('$3', { body: '0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0.png' }), reply('$4', '$3')]);
+      expect(items[1]!.replyPreview!.body).toBe('Sticker: Happy cat');
+      expect(items[3]!.replyPreview!.body).toBe('Sticker');
+      expect(stickerName('defaced.webp')).toBe('defaced');
+    });
+  });
+
+  describe('formatted text', () => {
+    const html = (formatted: unknown, extra: Record<string, unknown> = {}) => ({ msgtype: 'm.text', body: 'plain', format: 'org.matrix.custom.html', formatted_body: formatted, ...extra });
+
+    it('comes from text messages in the standard format', async () => {
+      const items = await rows([
+        event('$1', { content: html('<b>x</b>') }),
+        event('$2', { content: html('<b>x</b>', { msgtype: 'm.notice' }) }),
+        event('$3', { content: html('<b>x</b>', { format: 'text/html' }) }),
+        event('$4', { content: html({ evil: true }) }),
+        event('$5', { content: html('<b>x</b>', { msgtype: 'm.image' }) }),
+        event('$6', { content: html('<b>x</b>'), isDecryptionFailure: true }),
+      ]);
+      expect(items.map(({ formattedBody }) => formattedBody)).toEqual(['<b>x</b>', '<b>x</b>', undefined, undefined, undefined, undefined]);
+    });
+
+    it('is the one of the newest edit, never that of the text before it', async () => {
+      const changed = edit('$2', '$1', 'new');
+      const [plain] = await rows([event('$1', { content: html('<b>old</b>') }), changed]);
+      expect(plain).toMatchObject({ body: 'new', formattedBody: undefined });
+      changed.content['m.new_content'] = html('<i>new</i>');
+      expect((await rows([event('$1'), changed]))[0]!.formattedBody).toBe('<i>new</i>');
+    });
+  });
+
+  it('reads a shared place, and shows one it cannot read as text', async () => {
+    const place = (id: string, geo_uri: unknown, body: string) => event(id, { content: { msgtype: 'm.location', body, geo_uri } });
+    const items = await rows([place('$1', 'geo:48.137154,11.576124;u=12', 'Location: 48.137154, 11.576124'), place('$2', 'geo:999,0', 'Moon'), place('$3', undefined, '')]);
+    expect(items[0]!.location).toEqual({ latitude: 48.137154, longitude: 11.576124, title: 'Current Location' });
+    expect(items[1]).toMatchObject({ location: undefined, body: 'Moon' });
+    expect(items[2]).toMatchObject({ location: undefined, body: 'Shared location' });
+  });
+
+  describe('threads', () => {
+    const inThread = (id: string, root: unknown, patch: Partial<TimelineEvent> = {}, relation: Record<string, unknown> = {}) =>
+      event(id, { ...patch, content: { msgtype: 'm.text', body: id, ...patch.content, 'm.relates_to': { rel_type: 'm.thread', event_id: root, ...relation } } });
+    const repliesTo = async (events: TimelineEvent[]) => Object.fromEntries((await rows(events)).map(({ eventId, threadReplies }) => [eventId, threadReplies]));
+
+    it('mark their replies and count them under the first message', async () => {
+      const items = await rows([event('$a'), event('$b'), inThread('$a1', '$a'), inThread('$b1', '$b'), inThread('$a2', '$a'), event('$c')]);
+      expect(items.map(({ threadRoot }) => threadRoot)).toEqual([undefined, undefined, '$a', '$b', '$a', undefined]);
+      expect(items.map(({ threadReplies }) => threadReplies)).toEqual([2, 1, 0, 0, 0, 0]);
+    });
+
+    it('count stickers and polls, but nothing unsent, deleted or without a row', async () => {
+      expect(await repliesTo([
+        event('$a'),
+        inThread('$sticker', '$a', { type: 'm.sticker' }),
+        inThread('$sending', '$a', { sendStatus: 'sending' }),
+        inThread('$failed', '$a', { sendStatus: 'failed' }),
+        inThread('$deleted', '$a', { isRedacted: true }),
+        inThread('$update', '$a', { type: 'one.mbm.halo.interactive.update' }),
+        inThread('$coin', '$a', { type: 'one.mbm.halo.coin.transfer' }),
+        inThread('$reaction', '$a', { type: 'm.reaction' }),
+      ])).toMatchObject({ $a: 1 });
+    });
+
+    it('ignore a malformed relation', async () => {
+      const [root, reply] = await rows([event('$a'), inThread('$1', { id: '$a' })]);
+      expect(root!.threadReplies).toBe(0);
+      expect(reply!.threadRoot).toBeUndefined();
+    });
+
+    it('quote only a message someone chose to reply to', async () => {
+      const target = { 'm.in_reply_to': { event_id: '$a' } };
+      const [, fallback, chosen] = await rows([event('$a'), inThread('$1', '$a', {}, { ...target, is_falling_back: true }), inThread('$2', '$a', {}, target)]);
+      expect(fallback).toMatchObject({ replyToEventId: undefined, replyPreview: undefined, threadRoot: '$a' });
+      expect(chosen!.replyPreview!.body).toBe('text of $a');
+    });
+  });
+
   it('says what it cannot show', async () => {
     const [undecryptable, noText] = await rows([event('$1', { isDecryptionFailure: true }), event('$2', { content: {} })]);
     expect(undecryptable!.body).toBe('Unable to decrypt message — waiting for keys');
@@ -230,6 +337,10 @@ describe('previewOf', () => {
     expect(previewOf(events)).toEqual({ ts: 7, body: 'hello', sender: BOB });
     events.push(message('$4', { 'm.poll': { question: { 'm.text': 'Lunch?' } } }, 'm.poll.start'));
     expect(previewOf(events)?.body).toBe('📊 Lunch?');
+    events.push(message('$5', { body: 'cat.png', url: 'mxc://halo.test/cat' }, 'm.sticker'));
+    expect(previewOf(events)?.body).toBe('Sticker: cat');
+    events.push(message('$6', { msgtype: 'm.location', body: 'Location: 1, 2', geo_uri: 'geo:1,2' }));
+    expect(previewOf(events)?.body).toBe('📍 Location');
     expect(previewOf([])).toBeNull();
   });
 });
