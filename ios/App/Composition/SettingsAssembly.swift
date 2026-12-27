@@ -48,6 +48,7 @@ extension AppRoot {
             onOpenStickers: onOpenStickers,
             devices: deviceSettings(),
             changePassword: changePasswordActions(),
+            inviteBlocking: inviteBlockingPort,
             verifyDevice: VerifyDeviceAction(
                 isNeeded: { [weak self] in self?.recovery.needsRecovery ?? false },
                 makeView: { [weak self] in

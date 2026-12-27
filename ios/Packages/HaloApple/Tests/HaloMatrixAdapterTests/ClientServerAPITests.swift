@@ -118,5 +118,7 @@ struct ClientServerAPITests {
         #expect(try url("https://hs.example/") == "https://hs.example/_matrix/client/v1/a%2Fb?from=x")
         #expect(try url("http://localhost:8008/matrix/") == "http://localhost:8008/matrix/_matrix/client/v1/a%2Fb?from=x")
         #expect(throws: URLError.self) { try url("file:///etc") }
+        #expect(try ClientServerAPI.url(homeserver: "https://hs.example", version: nil, path: "versions", query: []).absoluteString
+            == "https://hs.example/_matrix/client/versions")
     }
 }

@@ -223,6 +223,16 @@
         }
       }
     },
+    "Another app set its own rule for invitations, which Halo can't show. Turning this on replaces it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app set its own rule for invitations, which Halo can't show. Turning this on replaces it."
+          }
+        }
+      }
+    },
     "App Lock" : {
       "localizations" : {
         "en" : {
@@ -293,12 +303,32 @@
         }
       }
     },
+    "Asking your server…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asking your server…"
+          }
+        }
+      }
+    },
     "Balanced" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Balanced"
+          }
+        }
+      }
+    },
+    "Block new invitations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block new invitations"
           }
         }
       }
@@ -1113,6 +1143,16 @@
         }
       }
     },
+    "Invitations" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitations"
+          }
+        }
+      }
+    },
     "Keep a keyword to %lld characters or fewer." : {
       "localizations" : {
         "en" : {
@@ -1399,6 +1439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "None"
+          }
+        }
+      }
+    },
+    "Not available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available"
           }
         }
       }
@@ -2473,6 +2523,16 @@
         }
       }
     },
+    "Unknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
+          }
+        }
+      }
+    },
     "Unread counts and badge refreshed." : {
       "localizations" : {
         "en" : {
@@ -2663,6 +2723,16 @@
         }
       }
     },
+    "When this is on, your server turns away every new invitation, so nobody can start a chat with you or add you to a room. You can still start chats and join rooms yourself. Applies to all your devices." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this is on, your server turns away every new invitation, so nobody can start a chat with you or add you to a room. You can still start chats and join rooms yourself. Applies to all your devices."
+          }
+        }
+      }
+    },
     "Widgets" : {
       "localizations" : {
         "en" : {
@@ -2779,6 +2849,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your recovery key"
+          }
+        }
+      }
+    },
+    "Your server couldn't be reached, so Halo can't tell whether invitations are blocked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server couldn't be reached, so Halo can't tell whether invitations are blocked."
+          }
+        }
+      }
+    },
+    "Your server doesn't offer this, so anyone can still invite you. You can decline an invitation or block the person who sent it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server doesn't offer this, so anyone can still invite you. You can decline an invitation or block the person who sent it."
           }
         }
       }

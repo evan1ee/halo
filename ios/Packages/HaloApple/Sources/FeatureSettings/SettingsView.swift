@@ -45,6 +45,8 @@ public struct SettingsConfiguration {
     public let onOpenStickers: (@MainActor () -> Void)?
     public let devices: DevicesSettingsActions?
     public let changePassword: ChangePasswordActions?
+    /// Blocking invitations in Settings → Privacy; `nil` hides it.
+    public let inviteBlocking: (any InviteBlockingPort)?
     public let verifyDevice: VerifyDeviceAction?
     public let diagnostics: (@Sendable () async -> String)?
     public let exportDiagnosticsZip: (@Sendable () async -> URL?)?
@@ -85,6 +87,7 @@ public struct SettingsConfiguration {
         onOpenStickers: (@MainActor () -> Void)? = nil,
         devices: DevicesSettingsActions? = nil,
         changePassword: ChangePasswordActions? = nil,
+        inviteBlocking: (any InviteBlockingPort)? = nil,
         verifyDevice: VerifyDeviceAction? = nil,
         diagnostics: (@Sendable () async -> String)? = nil,
         exportDiagnosticsZip: (@Sendable () async -> URL?)? = nil,
@@ -120,6 +123,7 @@ public struct SettingsConfiguration {
         self.onOpenStickers = onOpenStickers
         self.devices = devices
         self.changePassword = changePassword
+        self.inviteBlocking = inviteBlocking
         self.verifyDevice = verifyDevice
         self.diagnostics = diagnostics
         self.exportDiagnosticsZip = exportDiagnosticsZip
@@ -395,6 +399,7 @@ public struct SettingsView: View {
                 NavigationLink {
                     PrivacySettingsView(
                         preferences: preferences,
+                        inviteBlocking: config.inviteBlocking.map(InviteBlockingModel.init),
                         onPrivateReceiptsChange: onPrivateReceiptsChange,
                         privateReceipts: $privateReceipts,
                         sendTypingNotices: $sendTypingNotices,

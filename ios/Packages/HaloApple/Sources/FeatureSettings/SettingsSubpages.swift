@@ -431,6 +431,7 @@ struct NotificationsSettingsView: View {
 
 struct PrivacySettingsView: View {
     let preferences: PreferencesStore
+    @State var inviteBlocking: InviteBlockingModel?
     let onPrivateReceiptsChange: (Bool) -> Void
     @Binding var privateReceipts: Bool
     @Binding var sendTypingNotices: Bool
@@ -469,6 +470,10 @@ struct PrivacySettingsView: View {
                 Text("Private read receipts hide that you read messages from others while keeping your devices in sync (applies from now on). Typing notices let others see when you're writing. App-switcher blur hides your chats when switching apps. Chats in Siri and Spotlight lets you open a chat by name; the chat names (not messages) are shared with the system and removed when you turn it off or sign out.", bundle: .module)
             }
 
+            if let inviteBlocking {
+                InviteBlockingSection(model: inviteBlocking)
+            }
+
             Section {
                 Toggle(String(localized: "To-dos in widgets", bundle: .module), isOn: Binding(get: { preferences.todosInWidgets }, set: { preferences.todosInWidgets = $0 }))
                     .accessibilityIdentifier("todos-in-widgets")
@@ -497,6 +502,7 @@ struct PrivacySettingsView: View {
             }
         }
         .settingsSubpageChrome(title: String(localized: "Privacy", bundle: .module))
+        .task { await inviteBlocking?.follow() }
     }
 }
 

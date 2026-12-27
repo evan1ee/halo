@@ -920,6 +920,41 @@ struct AdapterContractTests {
         #expect(try await waitFor(original) == original)
     }
 
+    /// On the throwaway encryption account, which no other test invites: while it runs the account accepts no invitation.
+    @Test("Blocking invitations: a peer's invitation is refused by the server, allowing lets it through, and a change by another device arrives (restored)",
+          .enabled(if: env["HALO_DEV_E2EE_USER"] != nil && env["HALO_DEV_PEER_USER"] != nil), .timeLimit(.minutes(3)))
+    func inviteBlocking() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? "", user = env["HALO_DEV_E2EE_USER"] ?? ""
+        let session = port()
+        let details = try await session.loginDetails(server: server)
+        _ = try await session.loginPassword(PasswordCredentials(username: user, password: env["HALO_DEV_E2EE_PASSWORD"] ?? "", deviceDisplayName: "contract"), on: details)
+        let client = try await session.signedInClient()
+        _ = try await restoring([InviteBlockingAccount.type], of: client, .current)
+        let peer = PeerInviter(server: server)
+        try await peer.login(env["HALO_DEV_PEER_USER"] ?? "", env["HALO_DEV_PEER_PASSWORD"] ?? "")
+        let room = try await peer.createRoom(name: "Invite blocking fixture", invite: nil)
+        Cleanup.current.leave(room, as: client)
+
+        let blocking = MatrixInviteBlockingPort(session: session)
+        #expect(try await blocking.setBlocked(true) == .on)
+        #expect(try await peer.invite(try client.userId(), to: room) == "M_INVITE_BLOCKED")
+        #expect(try await blocking.setBlocked(false) == .off)
+
+        // What another device does: straight to the server, past this client.
+        try await MatrixSyncPort(session: session).start()
+        var changedElsewhere = false
+        for await _ in blocking.changes() {
+            if try await blocking.state() == .on { break }
+            if !changedElsewhere {
+                changedElsewhere = true
+                try await Self.accountData(client, InviteBlockingAccount.type, put: Data(#"{"default_action":"block"}"#.utf8))
+            }
+        }
+        #expect(try await blocking.state() == .on)
+        #expect(try await blocking.setBlocked(false) == .off)
+        #expect(try await peer.invite(try client.userId(), to: room) == nil)
+    }
+
     @Test("Notification defaults per chat type and the mention rules round-trip through push rules and are restored (changes the account's defaults while it runs)")
     func notificationDefaults() async throws {
         let session = port()
@@ -2098,11 +2133,17 @@ private final class PeerInviter: @unchecked Sendable {
         Cleanup.current.logout(server: server, token: token)
     }
 
-    func createRoom(name: String, invite: String) async throws -> String {
-        let reply = try await call("POST", "/createRoom", body: ["name": name, "preset": "private_chat", "invite": [invite]])
+    func createRoom(name: String, invite: String?) async throws -> String {
+        let reply = try await call("POST", "/createRoom", body: ["name": name, "preset": "private_chat", "invite": invite.map { [$0] } ?? []])
         let room = try #require(reply["room_id"] as? String)
         leaveAtEnd(room)
         return room
+    }
+
+    /// Invites `user`; the server's error code when it refuses.
+    func invite(_ user: String, to room: String) async throws -> String? {
+        let id = room.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room
+        return try await call("POST", "/rooms/\(id)/invite", body: ["user_id": user])["errcode"] as? String
     }
 
     func leaveAtEnd(_ room: String) { Cleanup.current.leave(room, server: server, token: token) }
