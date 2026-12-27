@@ -1,5 +1,6 @@
 import Foundation
 import HaloDesignSystem
+import HaloDomain
 import Observation
 import SwiftUI
 
@@ -29,11 +30,16 @@ public struct DevicesSettingsActions: Sendable {
 
     public enum SignOutFailure: Sendable, Equatable { case wrongPassword, failed }
 
+    /// The account's website, where devices are signed out when Halo can't do it.
+    public let accountPage: AccountPageActions?
+
     public init(
         load: @escaping @Sendable () async -> [Row]?,
         canSignOut: @escaping @Sendable () async -> Bool = { false },
-        signOut: @escaping @Sendable (_ ids: [String], _ password: String) async -> SignOutFailure? = { _, _ in .failed }
+        signOut: @escaping @Sendable (_ ids: [String], _ password: String) async -> SignOutFailure? = { _, _ in .failed },
+        accountPage: AccountPageActions? = nil
     ) {
+        self.accountPage = accountPage
         self.load = load
         self.canSignOut = canSignOut
         self.signOut = signOut
@@ -49,9 +55,23 @@ public final class DevicesSettingsModel {
     /// The sessions the person is about to sign out, until they confirm with the password or cancel.
     public var pendingSignOut: [String]?
     public private(set) var isSigningOut = false
+    /// The page that lists the account's devices.
+    let accountPage: AccountPageModel?
     private let actions: DevicesSettingsActions
 
-    public init(actions: DevicesSettingsActions) { self.actions = actions }
+    public init(actions: DevicesSettingsActions) {
+        self.actions = actions
+        accountPage = actions.accountPage.map { AccountPageModel(page: .devices, actions: $0) }
+    }
+
+    /// Whether devices are signed out on the account's website, and the server says where that is.
+    var offersAccountPage: Bool { !canSignOut && accountPage?.isAvailable == true }
+
+    /// Shows the website's list of devices, or one device's page, and reads the list again once the person is back.
+    func openAccountPage(device id: String? = nil) async {
+        guard let accountPage, await accountPage.open(id.map(AccountPage.device)) else { return }
+        await load()
+    }
 
     public var others: [DevicesSettingsActions.Row] { rows.filter { !$0.isCurrent } }
 
@@ -81,6 +101,7 @@ public final class DevicesSettingsModel {
             error = String(localized: "Devices couldn't be loaded. Check your connection and try again.", bundle: .module)
         }
         canSignOut = await actions.canSignOut()
+        if !canSignOut { await accountPage?.load() }
         loaded = true
     }
 
@@ -139,6 +160,10 @@ struct DevicesSettingsView: View {
                                 if model.canSignOut, !row.isCurrent {
                                     Button(String(localized: "Sign out", bundle: .module), role: .destructive) { model.pendingSignOut = [row.id] }
                                         .disabled(model.isSigningOut)
+                                } else if model.offersAccountPage {
+                                    Button(String(localized: "Manage", bundle: .module)) { Task { await model.openAccountPage(device: row.id) } }
+                                        .disabled(model.accountPage?.isOpen == true)
+                                        .tint(HaloColor.accent)
                                 }
                             }
                             .contextMenu {
@@ -147,6 +172,11 @@ struct DevicesSettingsView: View {
                                         model.pendingSignOut = [row.id]
                                     }
                                     .disabled(model.isSigningOut)
+                                } else if model.offersAccountPage {
+                                    Button(String(localized: "Manage on account page", bundle: .module), systemImage: "arrow.up.right") {
+                                        Task { await model.openAccountPage(device: row.id) }
+                                    }
+                                    .disabled(model.accountPage?.isOpen == true)
                                 }
                             }
                             .accessibilityAction(named: String(localized: "Sign out", bundle: .module)) {
@@ -159,6 +189,14 @@ struct DevicesSettingsView: View {
                         Text(model.canSignOut
                              ? String(localized: "Every place this account is signed in. Swipe a device to sign it out.", bundle: .module)
                              : String(localized: "Every place this account is signed in. To sign a device out, use your account page.", bundle: .module))
+                    }
+                    if model.offersAccountPage, let accountPage = model.accountPage {
+                        Section {
+                            AccountPageButton(title: String(localized: "Manage devices", bundle: .module), model: accountPage) {
+                                await model.openAccountPage()
+                            }
+                            .accessibilityIdentifier("manage-devices")
+                        }
                     }
                     if model.canSignOut, !model.others.isEmpty {
                         Section {

@@ -47,6 +47,7 @@ extension AppRoot {
             stickerPacks: stickerPackSettings(),
             onOpenStickers: onOpenStickers,
             devices: deviceSettings(),
+            accountPage: accountPageActions(),
             changePassword: changePasswordActions(),
             inviteBlocking: inviteBlockingPort,
             verifyDevice: VerifyDeviceAction(
@@ -312,7 +313,20 @@ extension AppRoot {
                 return error == .invalidInput("CURRENT_PASSWORD") ? .wrongPassword : .failed
             }
             return nil
-        })
+        }, accountPage: accountPageActions())
+    }
+
+    /// Shown like the sign-in page, in the same browser session, so a person who signed in there usually needn't do it again.
+    /// The account page never calls back: the sheet ends when it is closed.
+    func accountPageActions() -> AccountPageActions {
+        let webAuth = webAuth
+        return AccountPageActions(port: accountPagePort, show: { url in _ = await webAuth.authenticate(url: url, callbackScheme: "one.mbm.halo") })
+    }
+
+    /// Whether this build may talk plain `http` to a development server: only Info-Debug.plist says so (`scripts/check-tls.sh`).
+    static var allowsLocalNetworking: Bool {
+        let transport = Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Any]
+        return transport?["NSAllowsLocalNetworking"] as? Bool == true
     }
 
     func makeStickerLibrary() -> StickerLibraryViewModel {

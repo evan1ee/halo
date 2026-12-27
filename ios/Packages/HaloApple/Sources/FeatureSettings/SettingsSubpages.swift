@@ -524,6 +524,7 @@ struct SecuritySettingsView: View {
     let onLostRecoveryKey: () -> Void
     let settingUpRecovery: Bool
     let changingRecoveryKey: Bool
+    @State var accountPage: AccountPageModel?
 
     var body: some View {
         List {
@@ -599,14 +600,26 @@ struct SecuritySettingsView: View {
             }
 
             Section {
-                Text("To manage or delete your account, visit your Matrix server provider's website.", bundle: .module)
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textSecondary)
+                if let accountPage, accountPage.isAvailable {
+                    AccountPageButton(title: String(localized: "Manage account", bundle: .module), model: accountPage) {
+                        await accountPage.open()
+                    }
+                    .accessibilityIdentifier("manage-account")
+                } else {
+                    Text("To manage or delete your account, visit your Matrix server provider's website.", bundle: .module)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
             } header: {
                 Text("Account management", bundle: .module)
+            } footer: {
+                if accountPage?.isAvailable == true {
+                    Text("Opens your server provider's website, where you change or delete your account.", bundle: .module)
+                }
             }
         }
         .settingsSubpageChrome(title: String(localized: "Security", bundle: .module))
+        .task { await accountPage?.load() }
     }
 }
 

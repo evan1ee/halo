@@ -34,6 +34,24 @@ struct OIDCContractTests {
 
     // MARK: Tests
 
+    @Test("The account's web pages come from MAS's metadata; a build without local http offers none on this plain-http stack", .timeLimit(.minutes(2)))
+    func accountPages() async throws {
+        let app = try await signIn()
+        let pages = MatrixAccountPagePort(session: app.port, allowsLocalHTTP: true)
+        func query(_ page: AccountPage) async throws -> [String: String] {
+            let url = try #require(try await pages.address(of: page))
+            #expect(url.path.hasPrefix("/account"))
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            return Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { $1 })
+        }
+        #expect(try await query(.profile) == ["action": "org.matrix.profile"])
+        #expect(try await query(.devices) == ["action": "org.matrix.devices_list"])
+        #expect(try await query(.device("ABC")) == ["action": "org.matrix.device_view", "device_id": "ABC"])
+        if server.hasPrefix("http://") {
+            #expect(try await MatrixAccountPagePort(session: app.port, allowsLocalHTTP: false).address(of: .profile) == nil)
+        }
+    }
+
     @Test("Sign-in through MAS's own login page completes through the app's coordinator and sync starts", .timeLimit(.minutes(2)))
     func signInThenSync() async throws {
         let app = try await signIn()
