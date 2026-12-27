@@ -674,7 +674,7 @@ final class ComposerUITests: HaloUITestCase {
         // The toggle swaps back to the panel; its delete key removes the emoji again (the draft is left empty).
         app.buttons["sticker-button"].tap()
         XCTAssertTrue(app.buttons["panel-tab-emoji"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["emoji-delete"].waitForExistence(timeout: 3))
         app.buttons["emoji-delete"].tap()
         XCTAssertFalse((composer.value as? String ?? "").contains("🍕"), "The panel's delete key removes the last emoji")

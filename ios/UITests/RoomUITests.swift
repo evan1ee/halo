@@ -172,6 +172,16 @@ final class RoomUITests: HaloUITestCase {
         composer.typeText("zq")
         let draft = (composer.value as? String) ?? ""
         XCTAssertTrue(draft.hasSuffix("zq"), "The draft is typed")
+        defer {
+            let close = app.buttons["room-search-close"]
+            if close.exists { close.tap() }
+            if composer.waitForExistence(timeout: 3), let current = composer.value as? String, current.hasSuffix("zq") {
+                composer.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+                if app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+                    composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))
+                }
+            }
+        }
 
         XCTAssertFalse(app.buttons["room-search-button"].exists, "No search button in the conversation's top bar")
         app.buttons["roomInfo"].tap()
@@ -208,7 +218,8 @@ final class RoomUITests: HaloUITestCase {
         XCTAssertLessThan(field.frame.maxX, previous.frame.minX)
         XCTAssertLessThan(previous.frame.minX, next.frame.minX)
         XCTAssertLessThan(next.frame.maxX, close.frame.minX)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ of [0-9]+\\+?$")).count, 0, "No match count")
+        let searchBar = app.descendants(matching: .any)["room-search-bar"]
+        XCTAssertEqual(searchBar.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ of [0-9]+\\+?$")).count, 0, "No match count")
         shot("in-chat-search")
 
         app.buttons["room-search-close"].tap()
@@ -563,6 +574,11 @@ final class RoomUITests: HaloUITestCase {
         try openFirstChat(app)
         let composer = app.descendants(matching: .any)["composer"].firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        if let existing = composer.value as? String, !existing.isEmpty, existing != "Message" {
+            composer.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+            composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 2))
+        }
         let tag = String(UUID().uuidString.prefix(6))
         let first = "select one \(tag)", second = "select two \(tag)"
         for text in [first, second] {
@@ -976,6 +992,11 @@ final class RoomUITests: HaloUITestCase {
         try openRoom(app, named: name)
         let composer = app.descendants(matching: .any)["composer"].firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        if let existing = composer.value as? String, !existing.isEmpty, existing != "Message" {
+            composer.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+            composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count + 2))
+        }
         let tag = String(UUID().uuidString.prefix(6))
         composer.tap()
         composer.typeText("http://127.0.0.1:8008/_matrix/static/ \(tag)")

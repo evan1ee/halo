@@ -131,6 +131,7 @@ public final class ComposerInputController {
     private func resignKeyboard() {
         #if canImport(UIKit)
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        Self.keyWindow?.endEditing(true)
         #endif
     }
 

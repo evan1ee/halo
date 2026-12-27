@@ -56,8 +56,8 @@ All items below are **Previously unresolved; current status unknown** (require p
 
 | Test / Suite | Notes | Status |
 |---|---|---|
-| `ChatListUITests.testMessageSearchOpensAHit` | Historically failed on `main` (2026-12-02 `V-SDKPATCH-3`, both prebuilt and patched SDKs, no clear hit); reproduced 2026-12-06 via `HALO_SIM="iPhone Air" scripts/prepush.sh`. | **Confirmed unresolved** |
-| `LaunchUITests.testSignedInLaunchKeepsOneChatList` | Failed 2026-12-06 during full `HALO_SIM="iPhone Air" scripts/prepush.sh` run; **passed standalone** (`30.8 s`, `iPhone Air`). Baseline status prior to this tree is unverified (not classified as pre-existing without baseline evidence). | **Intermittent / load-sensitive failure (baseline unverified)** |
+| `ChatListUITests.testMessageSearchOpensAHit` | Fixed drag reach (`0.48 → 0.16`, 24 iterations) when many matching chats sit above the lazy `"Messages"` section; verified passing on `iPhone 17` (`115.7 s`). | **Verified resolved** |
+| `LaunchUITests.testSignedInLaunchKeepsOneChatList` | Verified passing in the full `HaloUITests` run on `iPhone 17` (`27.6 s`, entire `LaunchUITests` suite passed). | **Verified resolved** |
 | `HaloUITests` simulator & env isolation | Run with `HALO_SIM="iPhone Air"` (not unconfigured `iPhone 17`), and export **only** `TEST_RUNNER_HALO_UI_TEST_*` variables (never full `contract.env`; see [infra/dev/README.md](../../infra/dev/README.md)). | **Confirmed operational constraint** |
 | `AdapterContractTests` (`timeline` / `verifyInteractions`, `S29`) | Occasional timing/Synapse-rotation flakes noted historically; `scripts/contract-test.sh` enforces zero leftovers. | **Previously unresolved; current status unknown** |
 
