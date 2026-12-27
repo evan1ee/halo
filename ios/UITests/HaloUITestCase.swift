@@ -288,7 +288,7 @@ class HaloUITestCase: XCTestCase {
     /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
     static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false, encrypted: Bool = false,
-                                    location: Bool = false) async throws {
+                                    location: Bool = false, threadReplies: Int = 0) async throws {
         let env = ProcessInfo.processInfo.environment
         // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
         if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
@@ -331,10 +331,19 @@ class HaloUITestCase: XCTestCase {
         }
         let created = try await call("POST", "/_matrix/client/v3/createRoom", token: token, body: creation)
         guard let room = created["room_id"] as? String else { throw XCTSkip("The test account can't create the room.") }
+        var first: String?
         for index in stride(from: 1, through: count, by: 1) {  // none for 0
             if count <= 5 { try await Task.sleep(for: .milliseconds(500)) }  // a burst right after the join was once missing from the app
+            let sent = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
+                                      body: ["msgtype": "m.text", "body": "\(name) \(index)"])
+            first = first ?? sent["event_id"] as? String
+        }
+        // Replies in a thread that the first message starts.
+        for index in stride(from: 1, through: threadReplies, by: 1) {
+            guard let first else { break }
+            let relation: [String: Any] = ["rel_type": "m.thread", "event_id": first, "is_falling_back": true, "m.in_reply_to": ["event_id": first]]
             _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
-                               body: ["msgtype": "m.text", "body": "\(name) \(index)"])
+                               body: ["msgtype": "m.text", "body": "\(name) reply \(index)", "m.relates_to": relation])
         }
         if location {
             _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,

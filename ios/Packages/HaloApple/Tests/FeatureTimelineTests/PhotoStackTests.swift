@@ -52,6 +52,18 @@ struct PhotoStackTests {
         #expect(ids([try photo("a"), try photo("b", isSticker: true), try photo("c")]) == [["a"], ["b"], ["c"]])
     }
 
+    @Test("photos stack only with others of the same thread, and one that started a thread stays alone")
+    func threads() throws {
+        let root = try EventID("$root")
+        var b = try photo("b"), c = try photo("c"), e = try photo("e")
+        b.threadRoot = root
+        b.startsThreadStretch = true
+        c.threadRoot = root
+        e.threadReplies = 2
+        #expect(ids([try photo("a"), b, c, try photo("d"), e]) == [["a"], ["b", "c"], ["d"], ["e"]])
+        #expect(c.shown(in: [b, c]).startsThreadStretch, "the open photo carries the stack's thread link")
+    }
+
     // MARK: Which photo is open
 
     @Test("the first photo is open until another is chosen; the choice survives the stack growing at both ends")

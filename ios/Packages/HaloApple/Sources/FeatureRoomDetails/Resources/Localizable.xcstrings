@@ -167,6 +167,28 @@
         }
       }
     },
+    "%lld replies" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reply"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld replies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "1 message encrypted into %@." : {
       "localizations" : {
         "en" : {
@@ -473,6 +495,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load the chat"
+          }
+        }
+      }
+    },
+    "Couldn't load threads" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load threads"
           }
         }
       }
@@ -947,6 +979,16 @@
         }
       }
     },
+    "Loading more threads" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading more threads"
+          }
+        }
+      }
+    },
     "Loading polls" : {
       "localizations" : {
         "en" : {
@@ -1013,6 +1055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mentions and keywords"
+          }
+        }
+      }
+    },
+    "Message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
           }
         }
       }
@@ -1103,6 +1155,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No photos or videos yet"
+          }
+        }
+      }
+    },
+    "No threads yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No threads yet"
           }
         }
       }
@@ -1647,6 +1709,16 @@
         }
       }
     },
+    "Threads" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threads"
+          }
+        }
+      }
+    },
     "To-dos" : {
       "localizations" : {
         "en" : {
@@ -1683,6 +1755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total %@"
+          }
+        }
+      }
+    },
+    "Touch and hold a message and choose Reply in thread to start one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a message and choose Reply in thread to start one."
           }
         }
       }

@@ -59,6 +59,7 @@ PLURALS: dict[str, tuple[str, str]] = {
     "%lld minutes": ("%lld minute", "%lld minutes"),
     "%lld new messages, jump to bottom": ("%lld new message, jump to bottom", "%lld new messages, jump to bottom"),
     "%lld packs you added are unavailable.": ("%lld pack you added is unavailable.", "%lld packs you added are unavailable."),
+    "%lld replies": ("%lld reply", "%lld replies"),
     "%lld scheduled messages": ("%lld scheduled message", "%lld scheduled messages"),
     "%lld scheduled messages not sent": ("%lld scheduled message not sent", "%lld scheduled messages not sent"),
     "%lld scheduled messages will be cancelled. If your server can't be reached now, it will still send them.": (

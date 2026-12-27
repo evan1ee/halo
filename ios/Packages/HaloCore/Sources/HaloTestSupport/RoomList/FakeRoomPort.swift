@@ -31,6 +31,7 @@ public final class FakeRoomPort: RoomPort {
         var declined: [RoomID] = []
         var gallery: [RoomMediaItem] = []
         var exportedMessages: [RoomExportMessage] = []
+        var threadPages: [RoomThreadPage] = []
     }
     private let state: Mutex<State>
 
@@ -46,6 +47,8 @@ public final class FakeRoomPort: RoomPort {
 
     /// Makes every following call throw (nil: stop failing).
     public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
+    /// What each `openThreads` session gives, page by page.
+    public func setThreadPages(_ pages: [RoomThreadPage]) { state.withLock { $0.threadPages = pages } }
     public func setDetails(_ details: RoomDetails) { state.withLock { $0.details = details } }
     public var modeChanges: [RoomNotificationChoice] { state.withLock { $0.modes } }
     public var leftRooms: [RoomID] { state.withLock { $0.left } }
@@ -258,6 +261,14 @@ public final class FakeRoomPort: RoomPort {
         })
     }
 
+    public func openThreads(in room: RoomID) async throws(HaloError) -> any RoomThreadSession {
+        let (pages, error) = state.withLock { ($0.threadPages, $0.error) }
+        if let error { throw error }
+        return FakeRoomThreadSession(pages: pages, errorProvider: { [weak self] in
+            self?.state.withLock { $0.error }
+        })
+    }
+
     public func exportMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] {
         let (items, error) = state.withLock { ($0.exportedMessages, $0.error) }
         if let error { throw error }
@@ -342,4 +353,21 @@ private actor FakeRoomMediaGallerySession: RoomMediaGallerySession {
     func close() async {
         isClosed = true
     }
+}
+
+private actor FakeRoomThreadSession: RoomThreadSession {
+    private var pages: [RoomThreadPage]
+    private let errorProvider: @Sendable () -> HaloError?
+
+    init(pages: [RoomThreadPage], errorProvider: @escaping @Sendable () -> HaloError?) {
+        self.pages = pages
+        self.errorProvider = errorProvider
+    }
+
+    func nextPage() async throws(HaloError) -> RoomThreadPage {
+        if let error = errorProvider() { throw error }
+        return pages.isEmpty ? RoomThreadPage(threads: [], hasMore: false) : pages.removeFirst()
+    }
+
+    func close() async { pages = [] }
 }

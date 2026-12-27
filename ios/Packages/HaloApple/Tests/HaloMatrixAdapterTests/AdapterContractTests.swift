@@ -1938,6 +1938,8 @@ final class TimelineMirror: Sendable {
 
     deinit { task.withLock { $0?.cancel() } }
 
+    func all() -> [HaloDomain.TimelineItem] { items.withLock { $0 } }
+
     func event(_ id: String) -> HaloDomain.TimelineEvent? {
         items.withLock { items in
             for item in items { if case .event(let event) = item.content, event.eventID?.rawValue == id { return event } }

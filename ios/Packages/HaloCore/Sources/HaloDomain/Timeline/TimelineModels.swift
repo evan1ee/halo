@@ -60,15 +60,23 @@ public struct TimelineEvent: Sendable, Equatable {
     public let badgeNotice: HaloBadgeNoticeRef?
     /// Read for events with an `interactive` object or a `life` snapshot; `.proven` for everything else, whose sender nothing asks about.
     public private(set) var origin: EventOrigin
+    /// The first message of the thread this event is a reply in; `nil` outside threads, and for a deleted or undecryptable reply,
+    /// whose relation the SDK doesn't give.
+    public let threadRoot: EventID?
+    /// How many replies the SDK's summary gives the thread this event starts. It can be too low (`ThreadMarkers`).
+    public let threadReplies: Int
 
     public init(
         eventID: EventID?, sender: UserID?, senderName: String?, timestamp: Date, isOwn: Bool, kind: TimelineEventKind,
         sendState: SendState = .sent, reactions: [ReactionSummary] = [], replyTo: ReplyPreview? = nil, formattedBody: String? = nil,
         localID: String? = nil, senderAvatar: MediaRef? = nil, readBy: [UserID] = [], readReceipts: [ReadReceiptEntry] = [],
         eventType: String? = nil, sendFailure: SendFailure? = nil, interactive: InteractiveEnvelope? = nil,
-        life: LifeTimelineContent? = nil, badgeNotice: HaloBadgeNoticeRef? = nil, origin: EventOrigin = .proven
+        life: LifeTimelineContent? = nil, badgeNotice: HaloBadgeNoticeRef? = nil, origin: EventOrigin = .proven,
+        threadRoot: EventID? = nil, threadReplies: Int = 0
     ) {
         self.origin = origin
+        self.threadRoot = threadRoot
+        self.threadReplies = threadReplies
         self.interactive = interactive
         self.life = life
         self.badgeNotice = badgeNotice

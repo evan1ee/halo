@@ -365,6 +365,10 @@ public final class MatrixRoomPort: RoomPort {
         } catch { throw ErrorMapper.map(error) }
     }
 
+    public func openThreads(in id: RoomID) async throws(HaloError) -> any RoomThreadSession {
+        MatrixRoomThreadSession(service: try await session.room(id).threadListService())
+    }
+
     public func exportMessages(in id: RoomID, limit: Int) async throws(HaloError) -> [RoomExportMessage] {
         let room = try await session.room(id)
         let own = try await session.ownUserID()
