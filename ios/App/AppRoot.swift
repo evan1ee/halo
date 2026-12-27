@@ -98,6 +98,8 @@ final class AppRoot {
     let notificationKeywordsPort: MatrixNotificationKeywordsPort
     let devicesPort: MatrixDevicesPort
     let passwordPort: MatrixAccountPasswordPort
+    let inviteBlockingPort: MatrixInviteBlockingPort
+    let accountPagePort: MatrixAccountPagePort
     let storage: StorageCoordinator
     let search: MessageSearchEngine
     let roomCoordinator: RoomListCoordinator
@@ -196,6 +198,8 @@ final class AppRoot {
         self.notificationKeywordsPort = MatrixNotificationKeywordsPort(session: session)
         self.devicesPort = MatrixDevicesPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
+        self.inviteBlockingPort = MatrixInviteBlockingPort(session: session)
+        self.accountPagePort = MatrixAccountPagePort(session: session, allowsLocalHTTP: Self.allowsLocalNetworking)
 
         let recordsBox = activeRecords
         let roomListPort = MatrixRoomListPort(
