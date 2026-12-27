@@ -15,6 +15,14 @@ export interface StoredSession {
   accessToken: string;
   deviceId: string;
   createdAt: number;
+  refreshToken?: string;
+  oidc?: {
+    clientId: string;
+    issuer: string;
+    tokenEndpoint: string;
+    revocationEndpoint: string;
+    accountManagementUri?: string;
+  };
 }
 
 export interface ReadIntentRecord {

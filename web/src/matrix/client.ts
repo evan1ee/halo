@@ -12,14 +12,16 @@ import {
 } from '@/domain/coin/protocol';
 import { buildFormattedMessageFields, formatOutgoingMessage } from '@/domain/outgoingRichText';
 import { NOT_VERIFIED_TEXT } from '@/domain/origin';
-import type { StoredSession } from '@/storage/haloDb';
+import { HaloStorage, type StoredSession } from '@/storage/haloDb';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
+import { listManagedDevices, renameDevice, signOutDevice, type ManagedDevice } from './devices';
 import { createRecoveryKey, identityState, IdentityError, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
 import { isThisDeviceVerified } from './identityChanges';
 import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 import { recover, RecoveryError, RecoveryKeyHolder, type RecoveryResult } from './recovery';
 import { countsAsEncrypted } from './senderOrigin';
 import { needsProof } from './timeline';
+import { useVerificationStore } from './verification';
 
 /** What this device sent would count for nobody, because it isn't verified. */
 export class DeviceNotVerifiedError extends Error {
@@ -153,6 +155,20 @@ export class HaloMatrixService {
       sdk.createClient({
         baseUrl: session.homeserverUrl,
         accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        oauthClientId: session.oidc?.clientId,
+        onTokenRefresh: session.refreshToken
+          ? (tokens) => {
+              if (!this.session || this.session.userId !== session.userId) return;
+              const updated: StoredSession = {
+                ...this.session,
+                accessToken: tokens.accessToken,
+                refreshToken: tokens.refreshToken ?? this.session.refreshToken,
+              };
+              this.session = updated;
+              void HaloStorage.saveSession(updated);
+            }
+          : undefined,
         userId: session.userId,
         deviceId: session.deviceId,
         store,
@@ -555,10 +571,23 @@ export class HaloMatrixService {
   }
 
   async requestSelfVerification(): Promise<void> {
-    const client = this.requireClient();
-    const crypto = client.getCrypto();
-    if (!crypto) throw new Error('E2EE crypto is not initialized on this session.');
-    await crypto.requestOwnUserVerification();
+    await useVerificationStore.getState().startSelfVerification(this.requireClient());
+  }
+
+  async requestDeviceVerification(userId: string, deviceId: string): Promise<void> {
+    await useVerificationStore.getState().startDeviceVerification(this.requireClient(), userId, deviceId);
+  }
+
+  async listDevices(): Promise<ManagedDevice[]> {
+    return listManagedDevices(this.requireClient());
+  }
+
+  async renameDevice(deviceId: string, displayName: string): Promise<void> {
+    return renameDevice(this.requireClient(), deviceId, displayName);
+  }
+
+  async signOutDevice(deviceId: string, password?: string): Promise<{ needsPassword: boolean }> {
+    return signOutDevice(this.requireClient(), deviceId, password);
   }
 
   /** Verifies this browser and restores older messages with the account's recovery key or passphrase. */

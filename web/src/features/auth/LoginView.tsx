@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, Moon, Server, ShieldCheck, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { beginOidcLogin } from '@/matrix/oidc';
 import { useAuthStore } from '@/stores/authStore';
 
 export function LoginView() {
@@ -11,8 +12,26 @@ export function LoginView() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [oidcBusy, setOidcBusy] = useState(false);
 
-  const isConnecting = syncState === 'connecting';
+  const isConnecting = syncState === 'connecting' || oidcBusy;
+
+  async function handleOidcLogin() {
+    setLocalError(null);
+    if (!homeserverUrl.trim()) {
+      setLocalError('Please enter your homeserver URL first.');
+      return;
+    }
+    setOidcBusy(true);
+    try {
+      const redirectUri = `${window.location.origin}/auth/callback`;
+      const { authorizationUrl } = await beginOidcLogin(homeserverUrl.trim(), redirectUri);
+      window.location.assign(authorizationUrl);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Unable to start SSO / OIDC sign-in.');
+      setOidcBusy(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -145,7 +164,23 @@ export function LoginView() {
           )}
 
           <Button type="submit" variant="accent" className="w-full" disabled={isConnecting}>
-            {isConnecting ? 'Connecting & initializing E2EE…' : 'Sign in'}
+            {syncState === 'connecting' ? 'Connecting & initializing E2EE…' : 'Sign in'}
+          </Button>
+
+          <div className="flex items-center gap-2 text-[11px] text-[var(--halo-text-secondary)]">
+            <div className="h-px flex-1 bg-[var(--halo-border)]" />
+            <span>or</span>
+            <div className="h-px flex-1 bg-[var(--halo-border)]" />
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            disabled={isConnecting}
+            onClick={() => void handleOidcLogin()}
+          >
+            {oidcBusy ? 'Redirecting to SSO / OIDC…' : 'Sign in with SSO / OIDC'}
           </Button>
         </form>
 

@@ -22,6 +22,7 @@ interface AuthState {
 
   bootstrap: () => Promise<void>;
   login: (creds: LoginCredentials) => Promise<void>;
+  completeSession: (session: StoredSession) => Promise<void>;
   switchAccount: (userId: string) => Promise<void>;
   logout: () => Promise<void>;
   setSyncState: (state: SyncConnectionState, error?: string | null) => void;
@@ -120,6 +121,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ syncState: 'connecting', error: null });
     try {
       const session = await loginWithPassword(creds);
+      await get().completeSession(session);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in failed';
+      set({ syncState: 'error', error: msg });
+      throw err;
+    }
+  },
+
+  async completeSession(session: StoredSession) {
+    set({ syncState: 'connecting', error: null });
+    try {
       await HaloStorage.saveSession(session);
       const sessions = await HaloStorage.listSessions();
       await haloMatrix.startSession(session);

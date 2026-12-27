@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { LoginView } from '@/features/auth/LoginView';
+import { OidcCallbackView } from '@/features/auth/OidcCallbackView';
 import { RoomSidebar } from '@/features/rooms/RoomSidebar';
 import { TimelineView } from '@/features/timeline/TimelineView';
 import { EffectPlayer } from '@/features/effects/EffectPlayer';
@@ -9,8 +10,10 @@ import { GlobalSearchModal } from '@/features/search/GlobalSearchModal';
 import { CardsCollectionModal } from '@/features/cards/CardsCollectionModal';
 import { IdentityBanner } from '@/features/identity/IdentityBanner';
 import { IdentitySetupDialog } from '@/features/identity/IdentitySetupDialog';
+import { VerificationDialog } from '@/features/identity/VerificationDialog';
 import { SettingsModal } from '@/features/settings/SettingsModal';
 import { haloMatrix } from '@/matrix/client';
+import { useVerificationStore } from '@/matrix/verification';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
 
@@ -29,7 +32,12 @@ function WorkspaceShell() {
   useEffect(() => {
     const client = haloMatrix.getClient();
     if (!client || !session) return;
-    return bindClient(client);
+    const unbindRooms = bindClient(client);
+    const unbindVerification = useVerificationStore.getState().bindClient(client);
+    return () => {
+      unbindVerification();
+      unbindRooms();
+    };
   }, [session, bindClient]);
 
   useEffect(() => {
@@ -121,6 +129,7 @@ function WorkspaceShell() {
         onOpenChange={setIdentityOpen}
         onChanged={() => setIdentityChanges((count) => count + 1)}
       />
+      <VerificationDialog />
       {playingEffect && (
         <EffectPlayer
           key={playingEffect.eventId}
@@ -158,12 +167,14 @@ export function App() {
         {!session ? (
           <>
             <Route path="/login" element={<LoginView />} />
+            <Route path="/auth/callback" element={<OidcCallbackView />} />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </>
         ) : (
           <>
             <Route path="/" element={<WorkspaceShell />} />
             <Route path="/room/:roomId" element={<WorkspaceShell />} />
+            <Route path="/auth/callback" element={<OidcCallbackView />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
         )}

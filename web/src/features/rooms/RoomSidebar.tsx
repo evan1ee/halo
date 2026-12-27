@@ -47,9 +47,10 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
   } = useMatrixStore();
 
   const [showNewRoom, setShowNewRoom] = useState(false);
+  const [newRoomMode, setNewRoomMode] = useState<'group' | 'dm' | 'join'>('group');
   const [newRoomName, setNewRoomName] = useState('');
   const [newRoomInvite, setNewRoomInvite] = useState('');
-  const [newRoomIsDm, setNewRoomIsDm] = useState(false);
+  const [joinAddress, setJoinAddress] = useState('');
   const [newRoomEncrypted, setNewRoomEncrypted] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -81,23 +82,35 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
     setCreateError(null);
     setCreating(true);
     try {
-      const invites = newRoomInvite
-        .split(/[,\s]+/)
-        .map((s) => s.trim())
-        .filter((s) => s.startsWith('@'));
-      const roomId = await haloMatrix.createRoom({
-        name: newRoomIsDm ? undefined : newRoomName.trim() || 'New Room',
-        invite: invites.length > 0 ? invites : undefined,
-        isDirect: newRoomIsDm,
-        encrypted: newRoomEncrypted,
-      });
+      let roomId: string;
+      if (newRoomMode === 'join') {
+        const address = joinAddress.trim();
+        if (!address || (!address.startsWith('#') && !address.startsWith('!'))) {
+          setCreateError('Enter a room alias (#room:server) or room ID (!id:server).');
+          return;
+        }
+        roomId = await haloMatrix.joinRoom(address);
+        setJoinAddress('');
+      } else {
+        const invites = newRoomInvite
+          .split(/[,\s]+/)
+          .map((s) => s.trim())
+          .filter((s) => s.startsWith('@'));
+        const isDirect = newRoomMode === 'dm';
+        roomId = await haloMatrix.createRoom({
+          name: isDirect ? undefined : newRoomName.trim() || 'New Room',
+          invite: invites.length > 0 ? invites : undefined,
+          isDirect,
+          encrypted: newRoomEncrypted,
+        });
+        setNewRoomName('');
+        setNewRoomInvite('');
+      }
       setShowNewRoom(false);
-      setNewRoomName('');
-      setNewRoomInvite('');
       await refreshRooms();
       await selectRoom(roomId);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create room');
+      setCreateError(err instanceof Error ? err.message : newRoomMode === 'join' ? 'Failed to join room' : 'Failed to create room');
     } finally {
       setCreating(false);
     }
@@ -251,65 +264,91 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
       <Dialog open={showNewRoom} onOpenChange={setShowNewRoom}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Conversation</DialogTitle>
+            <DialogTitle>{newRoomMode === 'join' ? 'Join Room' : 'New Conversation'}</DialogTitle>
             <DialogDescription>
-              Create an encrypted direct message or group room on your Matrix homeserver.
+              {newRoomMode === 'join'
+                ? 'Join a public or invited room by alias (#room:server) or room ID (!id:server).'
+                : 'Create an encrypted direct message or group room on your Matrix homeserver.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="compact"
-                variant={!newRoomIsDm ? 'accent' : 'secondary'}
-                onClick={() => setNewRoomIsDm(false)}
+                variant={newRoomMode === 'group' ? 'accent' : 'secondary'}
+                onClick={() => setNewRoomMode('group')}
               >
                 Group Room
               </Button>
               <Button
                 type="button"
                 size="compact"
-                variant={newRoomIsDm ? 'accent' : 'secondary'}
-                onClick={() => setNewRoomIsDm(true)}
+                variant={newRoomMode === 'dm' ? 'accent' : 'secondary'}
+                onClick={() => setNewRoomMode('dm')}
               >
                 Direct Message
               </Button>
+              <Button
+                type="button"
+                size="compact"
+                variant={newRoomMode === 'join' ? 'accent' : 'secondary'}
+                onClick={() => setNewRoomMode('join')}
+              >
+                Join Room
+              </Button>
             </div>
 
-            {!newRoomIsDm && (
+            {newRoomMode === 'join' ? (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--halo-text-secondary)]">Room Name</label>
+                <label className="text-xs font-medium text-[var(--halo-text-secondary)]">
+                  Room Alias or ID
+                </label>
                 <Input
-                  value={newRoomName}
-                  onChange={(e) => setNewRoomName(e.target.value)}
-                  placeholder="Design Team, Weekend Trip…"
+                  value={joinAddress}
+                  onChange={(e) => setJoinAddress(e.target.value)}
+                  placeholder="#general:matrix.org or !roomid:server"
+                  aria-label="Room alias or ID"
                 />
               </div>
+            ) : (
+              <>
+                {newRoomMode === 'group' && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[var(--halo-text-secondary)]">Room Name</label>
+                    <Input
+                      value={newRoomName}
+                      onChange={(e) => setNewRoomName(e.target.value)}
+                      placeholder="Design Team, Weekend Trip…"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[var(--halo-text-secondary)]">
+                    Invite Matrix IDs (comma or space separated)
+                  </label>
+                  <Input
+                    value={newRoomInvite}
+                    onChange={(e) => setNewRoomInvite(e.target.value)}
+                    placeholder="@bob:halo.localhost"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-[var(--halo-text-primary)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newRoomEncrypted}
+                    onChange={(e) => setNewRoomEncrypted(e.target.checked)}
+                    className="rounded accent-[var(--halo-accent)]"
+                  />
+                  Enable End-to-End Encryption (required for Halo Coin)
+                </label>
+              </>
             )}
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--halo-text-secondary)]">
-                Invite Matrix IDs (comma or space separated)
-              </label>
-              <Input
-                value={newRoomInvite}
-                onChange={(e) => setNewRoomInvite(e.target.value)}
-                placeholder="@bob:halo.localhost"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 text-xs text-[var(--halo-text-primary)] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={newRoomEncrypted}
-                onChange={(e) => setNewRoomEncrypted(e.target.checked)}
-                className="rounded accent-[var(--halo-accent)]"
-              />
-              Enable End-to-End Encryption (required for Halo Coin)
-            </label>
-
             {createError && (
-              <p className="text-xs text-[var(--halo-danger)]">{createError}</p>
+              <p role="alert" className="text-xs text-[var(--halo-danger)]">{createError}</p>
             )}
 
             <div className="flex justify-end gap-2 pt-2">
@@ -317,7 +356,9 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
                 Cancel
               </Button>
               <Button variant="accent" size="compact" onClick={() => void handleCreateRoom()} disabled={creating}>
-                {creating ? 'Creating…' : 'Create'}
+                {creating
+                  ? (newRoomMode === 'join' ? 'Joining…' : 'Creating…')
+                  : (newRoomMode === 'join' ? 'Join' : 'Create')}
               </Button>
             </div>
           </div>
