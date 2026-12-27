@@ -9,6 +9,7 @@ import { haloMatrix } from '@/matrix/client';
 import type { ManagedDevice } from '@/matrix/devices';
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
+import { ChangePasswordSection } from './ChangePasswordSection';
 import { RecoveryKeySection } from './RecoveryKeySection';
 
 interface SettingsModalProps {
@@ -359,6 +360,8 @@ export function SettingsModal({ open, onOpenChange, onSetUpIdentity }: SettingsM
               </div>
             )}
           </section>
+
+          <ChangePasswordSection />
 
           {statusMsg && (
             <div

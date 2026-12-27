@@ -13,6 +13,7 @@ import {
 import { buildFormattedMessageFields, formatOutgoingMessage } from '@/domain/outgoingRichText';
 import { NOT_VERIFIED_TEXT } from '@/domain/origin';
 import { HaloStorage, type StoredSession } from '@/storage/haloDb';
+import { canChangePassword, changePassword } from './accountPassword';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
 import { listManagedDevices, renameDevice, signOutDevice, type ManagedDevice } from './devices';
 import { createRecoveryKey, identityState, IdentityError, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
@@ -620,6 +621,15 @@ export class HaloMatrixService {
     } finally {
       if (this.recovering === client) this.recovering = null;
     }
+  }
+
+  canChangePassword(): Promise<boolean> {
+    return canChangePassword(this.requireClient());
+  }
+
+  /** Changes the account's password. Every device, this one included, stays signed in. */
+  changePassword(current: string, next: string): Promise<void> {
+    return changePassword(this.requireClient(), current, next);
   }
 
   private requireClient(): MatrixClient {
