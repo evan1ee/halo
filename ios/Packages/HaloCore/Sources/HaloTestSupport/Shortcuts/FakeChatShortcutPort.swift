@@ -25,10 +25,11 @@ public final class FakeChatShortcutPort: ChatShortcutPort {
         }
     }
 
-    public func clear() async {
+    public func startClearing() -> Task<Void, Never> {
         state.withLock {
             $0.stored = []
             $0.clearCalls += 1
         }
+        return Task {}
     }
 }

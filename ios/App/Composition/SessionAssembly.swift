@@ -150,10 +150,9 @@ extension AppRoot {
     /// Removes what the account left on the device: stores, staged shares, search index, shortcuts, database key. With other
     /// accounts kept, only what is this account's.
     func eraseAccountData(for user: UserID?, keeping others: [AccountProfile] = []) async {
-        let shortcuts = SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile())
         // A kept account whose store isn't known yet keeps a placeholder name: no SDK store folder is called that.
         let kept = others.map { KeptAccount(userID: $0.id, storeID: $0.storeID ?? "-") }
-        await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: shortcuts)
+        await AccountDataEraser.erase(.standard(), account: user, keeping: kept, keychain: HaloShared.keychain(), shortcuts: services.chatShortcutStore)
         TodayWidgetStore(directory: TodayWidgetStore.defaultDirectory()).reload()  // what it drew must not outlive the account
     }
 

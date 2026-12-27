@@ -24,7 +24,9 @@ final class AppServices {
     /// Translates messages, on this device.
     let translation: any MessageTranslationPort
     /// Chats offered to Siri, Shortcuts and Spotlight while the person allows it.
-    let chatShortcuts = ChatShortcutPublisher(port: SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile()))
+    let chatShortcuts: ChatShortcutPublisher
+    /// The one store behind `chatShortcuts`; a sign-out clears it here too, in the same queue.
+    let chatShortcutStore: SystemChatShortcutStore
     /// What the Today widget shows.
     let todayWidget = TodayWidgetPublisher(port: TodayWidgetStore(directory: TodayWidgetStore.defaultDirectory()))
     /// An outside request (Siri, Shortcuts, Spotlight, a widget) to open a chat or the Today page; the root view consumes it.
@@ -50,6 +52,9 @@ final class AppServices {
     init() {
         let suite = "group.\(HaloShared.namespace())"
         self.suite = suite
+        let chatShortcutStore = SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile())
+        self.chatShortcutStore = chatShortcutStore
+        chatShortcuts = ChatShortcutPublisher(port: chatShortcutStore)
         let appLockFlag = AppLockSharedFlag(suiteName: suite)
         reminderScheduler = ReminderScheduler(hidesContent: { appLockFlag.isEnabled })
         #if DEBUG

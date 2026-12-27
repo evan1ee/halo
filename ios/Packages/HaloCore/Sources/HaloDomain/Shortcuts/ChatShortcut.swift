@@ -20,6 +20,13 @@ public protocol ChatShortcutPort: Sendable {
     func load() -> [ChatShortcut]
     /// Makes `shortcuts` the whole set, removing chats that are no longer in it from the system.
     func replace(with shortcuts: [ChatShortcut]) async
-    /// Removes every chat from the system (switched off, or signed out).
-    func clear() async
+    /// Removes every chat from the system (switched off, or signed out). The stored list is gone when this returns, and the
+    /// system index is cleared before anything a later `replace` adds; the task ends when the index has answered.
+    @discardableResult
+    func startClearing() -> Task<Void, Never>
+}
+
+extension ChatShortcutPort {
+    /// `startClearing`, waiting for the system index.
+    public func clear() async { await startClearing().value }
 }

@@ -73,13 +73,13 @@ public enum AccountDataEraser {
     public static func erase(
         _ locations: AccountDataLocations, account: UserID?, keeping: [KeptAccount] = [], keychain: any KeychainPort,
         shortcuts: (any ChatShortcutPort)? = nil, defaults: UserDefaults = .standard
-    ) async -> Task<Void, Never> {
+    ) async -> Task<Void, Never>? {
         if keeping.isEmpty {
             for url in locations.all { try? FileManager.default.removeItem(at: url) }
         } else {
             for url in accountFiles(locations, keeping: keeping) { try? FileManager.default.removeItem(at: url) }
         }
-        let systemIndex = Task { if let shortcuts { await shortcuts.clear() } }
+        let systemIndex = shortcuts?.startClearing()
         if let account, !keeping.contains(where: { $0.userID == account }) {
             try? await keychain.delete(.haloDatabaseKey(account))  // best-effort: a key that is already gone is the goal; the rest of the erase must still run
             KlipyShelfStore(account: account, defaults: defaults).erase()

@@ -68,7 +68,7 @@ struct AccountDataEraserTests {
         #expect(try await keychain.read(.haloDatabaseKey(user)) == nil)
         #expect(!shortcuts.isCleared.withLock { $0 }, "it still waits for its answer")
         shortcuts.answer.finish()
-        await systemIndex.value
+        await systemIndex?.value
         #expect(shortcuts.isCleared.withLock { $0 }, "the chats still leave Spotlight")
     }
 
@@ -167,8 +167,10 @@ private final class SilentShortcuts: ChatShortcutPort {
 
     func load() -> [ChatShortcut] { [] }
     func replace(with shortcuts: [ChatShortcut]) async {}
-    func clear() async {
-        for await _ in answered {}
-        isCleared.withLock { $0 = true }
+    func startClearing() -> Task<Void, Never> {
+        Task {
+            for await _ in answered {}
+            isCleared.withLock { $0 = true }
+        }
     }
 }
