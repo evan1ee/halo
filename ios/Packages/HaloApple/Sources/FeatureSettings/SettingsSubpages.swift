@@ -518,6 +518,8 @@ struct SecuritySettingsView: View {
     let devices: DevicesSettingsActions?
     let changePassword: ChangePasswordActions?
     let canChangePassword: Bool
+    let deactivateAccount: DeactivateAccountActions?
+    let canDeactivateInApp: Bool
     let onVerifyTap: () -> Void
     let onSetUpRecovery: () -> Void
     let onChangeRecoveryKey: () -> Void
@@ -605,6 +607,22 @@ struct SecuritySettingsView: View {
                         await accountPage.open()
                     }
                     .accessibilityIdentifier("manage-account")
+                    AccountPageButton(title: String(localized: "Deactivate account", bundle: .module), model: accountPage) {
+                        await accountPage.open(.deactivate, fallback: .profile)
+                    }
+                    .foregroundStyle(HaloColor.danger)
+                    .accessibilityIdentifier("deactivate-account-oidc")
+                } else if let deactivateAccount, canDeactivateInApp {
+                    NavigationLink {
+                        DeactivateAccountView(actions: deactivateAccount)
+                    } label: {
+                        SettingsHubRow(
+                            systemImage: "person.crop.circle.badge.xmark",
+                            tone: .rose,
+                            title: String(localized: "Deactivate account", bundle: .module)
+                        )
+                    }
+                    .accessibilityIdentifier("deactivate-account")
                 } else {
                     Text("To manage or delete your account, visit your Matrix server provider's website.", bundle: .module)
                         .font(HaloTypography.meta)

@@ -194,7 +194,11 @@ public actor MatrixSessionPort: SessionPort {
     }
 
     public func oauthURL(on server: ServerDetails) async throws(HaloError) -> URL {
-        guard server.supportsOIDC else { throw .unsupported("NO_OIDC_LOGIN") }
+        try await oauthURL(on: server, createAccount: false)
+    }
+
+    public func oauthURL(on server: ServerDetails, createAccount: Bool) async throws(HaloError) -> URL {
+        guard server.supportsOIDC else { throw .unsupported(createAccount ? "NO_OIDC_REGISTRATION" : "NO_OIDC_LOGIN") }
         try initialisePlatform(lightweightRuntime)
         await abortOAuth()
         let newStoreID = UUID().uuidString
@@ -212,7 +216,7 @@ public actor MatrixSessionPort: SessionPort {
                 staticRegistrations: [:])
             let authData = try await client.urlForOauth(
                 oauthConfiguration: config,
-                prompt: nil,
+                prompt: createAccount ? .create : nil,
                 loginHint: nil,
                 deviceId: nil,
                 additionalScopes: nil)
@@ -297,6 +301,16 @@ public actor MatrixSessionPort: SessionPort {
         }
         if let storeID { Self.removeStore(baseDirectory, storeID) }
         if let failure { throw failure }
+    }
+
+    public func purgeLocalSession() async {
+        sessionGeneration &+= 1
+        inFlightRestore = nil
+        await abortOAuth()
+        let storeID = self.storeID
+        await stopSync()
+        clearClientState()
+        if let storeID { Self.removeStore(baseDirectory, storeID) }
     }
 
     /// Lets go of the client without signing out: the sync loop stops, the client is dropped, the store and the Keychain stay,
@@ -735,6 +749,25 @@ public actor MatrixSessionPort: SessionPort {
         let data: Data
         do { data = try JSONEncoder().encode(payload) } catch { throw .internal(code: "SESSION_ENCODE") }
         return StoredSession(userID: try UserID(session.userId), deviceID: try DeviceID(session.deviceId), payload: data)
+    }
+
+    static func makeRegisteredSession(
+        accessToken: String,
+        refreshToken: String?,
+        userID: String,
+        deviceID: String,
+        homeserverURL: URL
+    ) throws(HaloError) -> StoredSession {
+        let sdkSession = Session(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            userId: userID,
+            deviceId: deviceID,
+            homeserverUrl: homeserverURL.absoluteString,
+            oauthData: nil,
+            slidingSyncVersion: .none
+        )
+        return try stored(from: sdkSession, storeID: UUID().uuidString, passphrase: randomPassphrase())
     }
 
     private static func randomPassphrase() -> String {

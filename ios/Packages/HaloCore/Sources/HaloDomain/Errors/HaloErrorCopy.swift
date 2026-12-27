@@ -51,6 +51,8 @@ public enum HaloErrorCopy {
     public static func message(for error: HaloError, during activity: Activity) -> String {
         switch activity {
         case .findServer, .signIn: account(error, signingIn: activity == .signIn)
+        case .register: registration(error)
+        case .deactivateAccount: deactivation(error)
         case .verifyWithRecoveryKey, .setUpRecovery, .resetIdentity: encryption(error, activity)
         case .startChat, .viewProfile, .changeRoom, .changeRoomPhoto, .loadMedia, .searchMessages, .shareToHalo, .browsePublicRooms:
             browsing(error, activity)

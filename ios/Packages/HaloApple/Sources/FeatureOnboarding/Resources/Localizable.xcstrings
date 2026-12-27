@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ creates new accounts on its website. Create one there, then return to Halo to sign in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ creates new accounts on its website. Create one there, then return to Halo to sign in."
+          }
+        }
+      }
+    },
+    "%@ isn't accepting new accounts right now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn't accepting new accounts right now."
+          }
+        }
+      }
+    },
+    "%@ requires a registration token." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ requires a registration token."
+          }
+        }
+      }
+    },
     "%@ wants to verify with this device." : {
       "localizations" : {
         "en" : {
@@ -71,6 +101,16 @@
         }
       }
     },
+    "Check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
     "Check that the same 7 emojis appear in the same order on your other device." : {
       "localizations" : {
         "en" : {
@@ -87,6 +127,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the same numbers appear on your other device."
+          }
+        }
+      }
+    },
+    "Checking availability…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking availability…"
+          }
+        }
+      }
+    },
+    "Checking what %@ supports…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking what %@ supports…"
           }
         }
       }
@@ -131,6 +191,16 @@
         }
       }
     },
+    "Confirm password" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm password"
+          }
+        }
+      }
+    },
     "Confirm that the emojis match on your other device as well." : {
       "localizations" : {
         "en" : {
@@ -147,6 +217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue"
+          }
+        }
+      }
+    },
+    "Continue in browser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue in browser"
           }
         }
       }
@@ -177,6 +257,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't verify"
+          }
+        }
+      }
+    },
+    "Create account" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create account"
+          }
+        }
+      }
+    },
+    "Create an account on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account on %@"
+          }
+        }
+      }
+    },
+    "Create an account on %@ in the browser." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account on %@ in the browser."
+          }
+        }
+      }
+    },
+    "Creating your account…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating your account…"
           }
         }
       }
@@ -251,6 +371,16 @@
         }
       }
     },
+    "Email address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email address"
+          }
+        }
+      }
+    },
     "Encrypted history is unlocked." : {
       "localizations" : {
         "en" : {
@@ -311,6 +441,16 @@
         }
       }
     },
+    "Halo can't finish sign-up on %@ directly." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can't finish sign-up on %@ directly."
+          }
+        }
+      }
+    },
     "Halo only alerts you for the rooms and mentions you care about." : {
       "localizations" : {
         "en" : {
@@ -351,12 +491,32 @@
         }
       }
     },
+    "I accept these terms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I accept these terms"
+          }
+        }
+      }
+    },
     "I don't have an account" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "I don't have an account"
+          }
+        }
+      }
+    },
+    "I've confirmed my email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I've confirmed my email"
           }
         }
       }
@@ -471,6 +631,26 @@
         }
       }
     },
+    "Open the link in your email, then tap the button below." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the link in your email, then tap the button below."
+          }
+        }
+      }
+    },
+    "Open website" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open website"
+          }
+        }
+      }
+    },
     "Or just your server, like example.org." : {
       "localizations" : {
         "en" : {
@@ -521,12 +701,32 @@
         }
       }
     },
+    "Registration token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registration token"
+          }
+        }
+      }
+    },
     "Requesting…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Requesting…"
+          }
+        }
+      }
+    },
+    "Resend verification email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resend verification email"
           }
         }
       }
@@ -541,12 +741,32 @@
         }
       }
     },
+    "Review and accept the server terms to continue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review and accept the server terms to continue."
+          }
+        }
+      }
+    },
     "See public providers" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "See public providers"
+          }
+        }
+      }
+    },
+    "Send verification email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send verification email"
           }
         }
       }
@@ -691,6 +911,16 @@
         }
       }
     },
+    "That username is already taken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That username is already taken."
+          }
+        }
+      }
+    },
     "The list is a community website that Halo doesn't run." : {
       "localizations" : {
         "en" : {
@@ -727,6 +957,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "They match"
+          }
+        }
+      }
+    },
+    "This server requires a human-verification check (CAPTCHA) that Halo doesn't perform in the app. Create your account on the server's website, then sign in here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server requires a human-verification check (CAPTCHA) that Halo doesn't perform in the app. Create your account on the server's website, then sign in here."
+          }
+        }
+      }
+    },
+    "This server requires a sign-up step that Halo doesn't support in the app. Create your account on the server's website, then sign in here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server requires a sign-up step that Halo doesn't support in the app. Create your account on the server's website, then sign in here."
+          }
+        }
+      }
+    },
+    "Token accepted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token accepted."
           }
         }
       }
@@ -771,12 +1031,42 @@
         }
       }
     },
+    "Use at least %lld characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use at least %lld characters."
+          }
+        }
+      }
+    },
     "Username" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Username"
+          }
+        }
+      }
+    },
+    "Username is available." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username is available."
+          }
+        }
+      }
+    },
+    "Usernames can use lowercase letters, numbers, dots, underscores, hyphens, equals, slashes, and plus signs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usernames can use lowercase letters, numbers, dots, underscores, hyphens, equals, slashes, and plus signs."
           }
         }
       }
@@ -841,6 +1131,16 @@
         }
       }
     },
+    "Verify an email address to finish creating your account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify an email address to finish creating your account."
+          }
+        }
+      }
+    },
     "Verify this device" : {
       "localizations" : {
         "en" : {
@@ -857,6 +1157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verify this device to read older encrypted messages"
+          }
+        }
+      }
+    },
+    "Verify token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify token"
           }
         }
       }
@@ -921,12 +1231,12 @@
         }
       }
     },
-    "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter the address you get here. Halo doesn't create accounts." : {
+    "You get a Matrix account from a provider, much like an email address. Enter a server above to create an account if that server supports it, or choose a provider from the list below." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter the address you get here. Halo doesn't create accounts."
+            "value" : "You get a Matrix account from a provider, much like an email address. Enter a server above to create an account if that server supports it, or choose a provider from the list below."
           }
         }
       }

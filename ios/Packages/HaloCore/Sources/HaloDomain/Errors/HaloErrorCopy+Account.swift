@@ -24,6 +24,50 @@ extension HaloErrorCopy {
         }
     }
 
+    static func registration(_ error: HaloError) -> String {
+        switch error {
+        case .invalidInput("USERNAME_TAKEN"):
+            coreString("That username is already taken. Try a different one.")
+        case .invalidInput("USERNAME_INVALID"):
+            coreString("Usernames can use lowercase letters, numbers, dots, underscores, hyphens, equals, slashes, and plus signs.")
+        case .invalidInput("NEW_PASSWORD"):
+            coreString("The server didn't accept that password. Choose a longer or less common one.")
+        case .invalidInput("REGISTRATION_TOKEN"):
+            coreString("That registration token isn't valid. Check it and try again.")
+        case .invalidInput("EMAIL_IN_USE"):
+            coreString("That email address is already linked to an account.")
+        case .invalidInput("EMAIL_INVALID"):
+            coreString("Enter a valid email address and try again.")
+        case .invalidInput("EMAIL_NOT_VERIFIED"):
+            coreString("Confirm the link in your email before continuing.")
+        case .forbidden:
+            coreString("This server isn't accepting new accounts right now.")
+        case .unsupported("NO_OIDC_REGISTRATION"):
+            coreString("This server doesn't support creating an account through the browser from Halo.")
+        case .unsupported("NO_REGISTRATION_TOKEN"):
+            coreString("This server can't verify registration tokens.")
+        case .unsupported("ACCOUNT_ALREADY_ADDED"):
+            coreString("This account is already on this device. Choose it in the account list.")
+        case .unsupported:
+            coreString("This server requires a sign-up step Halo doesn't support.")
+        default:
+            message(for: error)
+        }
+    }
+
+    static func deactivation(_ error: HaloError) -> String {
+        switch error {
+        case .invalidInput("CURRENT_PASSWORD"):
+            coreString("That password is wrong. Your account was not deactivated.")
+        case .unsupported("ACCOUNT_MANAGED_EXTERNALLY"):
+            coreString("Manage and deactivate this account on your server provider's website.")
+        case .network:
+            coreString("Can't reach the server. Your account was not deactivated; try again.")
+        default:
+            coreString("Your account couldn't be deactivated. Try again.")
+        }
+    }
+
     static func encryption(_ error: HaloError, _ activity: Activity) -> String {
         switch activity {
         case .verifyWithRecoveryKey:

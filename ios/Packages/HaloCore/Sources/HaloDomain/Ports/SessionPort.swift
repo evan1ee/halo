@@ -16,6 +16,10 @@ public protocol SessionPort: Sendable {
     /// `ASWebAuthenticationSession`.
     func oauthURL(on server: ServerDetails) async throws(HaloError) -> URL
 
+    /// Starts an OIDC / OAuth 2.0 login or account-creation flow on `server` and returns the authorization URL to open in
+    /// `ASWebAuthenticationSession`.
+    func oauthURL(on server: ServerDetails, createAccount: Bool) async throws(HaloError) -> URL
+
     /// Completes an OIDC / OAuth 2.0 login flow with the redirect callback URL returned by `ASWebAuthenticationSession`.
     /// The returned session must be persisted by the caller.
     func completeOAuth(callbackURL: URL) async throws(HaloError) -> StoredSession
@@ -31,6 +35,10 @@ public protocol SessionPort: Sendable {
     /// Local data is removed even if the server can't be reached; that case still throws `.network`.
     func logout() async throws(HaloError)
 
+    /// Drops the client and deletes the adapter's per-account stores without calling server logout
+    /// (for example after the server has already deactivated the account).
+    func purgeLocalSession() async
+
     /// SDK-originated session changes. Snapshot semantics are not needed: every event matters, so
     /// the stream is lossless.
     func sessionUpdates() -> AsyncStream<SessionEvent>
@@ -41,9 +49,20 @@ extension SessionPort {
         throw .unsupported("NO_OIDC_LOGIN")
     }
 
+    public func oauthURL(on server: ServerDetails, createAccount: Bool) async throws(HaloError) -> URL {
+        if createAccount {
+            throw .unsupported("NO_OIDC_REGISTRATION")
+        }
+        return try await oauthURL(on: server)
+    }
+
     public func completeOAuth(callbackURL: URL) async throws(HaloError) -> StoredSession {
         throw .unsupported("NO_OIDC_LOGIN")
     }
 
     public func abortOAuth() async {}
+
+    public func purgeLocalSession() async {
+        try? await logout()  // best-effort: removes local store when session already invalidated
+    }
 }

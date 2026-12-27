@@ -27,6 +27,7 @@ public final class MatrixAccountPagePort: AccountPagePort {
         case .profile: .profile
         case .devices: .devicesList
         case .device(let id): .deviceView(deviceId: id)
+        case .deactivate: .accountDeactivate
         }
     }
 }

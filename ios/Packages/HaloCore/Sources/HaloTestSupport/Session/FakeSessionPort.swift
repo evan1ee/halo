@@ -113,10 +113,15 @@ public final class FakeSessionPort: SessionPort {
     }
 
     public func oauthURL(on server: ServerDetails) async throws(HaloError) -> URL {
-        try begin("oauthURL")
-        guard server.supportsOIDC else { throw .unsupported("NO_OIDC_LOGIN") }
+        try await oauthURL(on: server, createAccount: false)
+    }
+
+    public func oauthURL(on server: ServerDetails, createAccount: Bool) async throws(HaloError) -> URL {
+        try begin(createAccount ? "oauthRegistrationURL" : "oauthURL")
+        guard server.supportsOIDC else { throw .unsupported(createAccount ? "NO_OIDC_REGISTRATION" : "NO_OIDC_LOGIN") }
         state.withLock { $0.pendingOAuthServer = server }
-        guard let url = URL(string: "\(server.homeserverURL.absoluteString)/oauth/authorize?client_id=halo") else {
+        let prompt = createAccount ? "&prompt=create" : ""
+        guard let url = URL(string: "\(server.homeserverURL.absoluteString)/oauth/authorize?client_id=halo\(prompt)") else {
             throw .internal(code: "OAUTH_URL")
         }
         return url
@@ -173,6 +178,10 @@ public final class FakeSessionPort: SessionPort {
         if let delay = state.withLock({ $0.logoutDelay }) {
             await Task { try? await Task.sleep(for: delay) }.value  // like the SDK's request, cancelling the caller doesn't end it
         }
+    }
+
+    public func purgeLocalSession() async {
+        state.withLock { $0.calls.append("purgeLocalSession") }
     }
 
     public func sessionUpdates() -> AsyncStream<SessionEvent> {

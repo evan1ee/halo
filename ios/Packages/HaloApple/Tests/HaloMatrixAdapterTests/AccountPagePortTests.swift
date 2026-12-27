@@ -10,5 +10,6 @@ struct AccountPagePortTests {
         #expect(MatrixAccountPagePort.action(.profile) == .profile)
         #expect(MatrixAccountPagePort.action(.devices) == .devicesList)
         #expect(MatrixAccountPagePort.action(.device("ABC")) == .deviceView(deviceId: "ABC"))
+        #expect(MatrixAccountPagePort.action(.deactivate) == .accountDeactivate)
     }
 }
