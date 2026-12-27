@@ -26,6 +26,25 @@ struct ServerRoomState: Sendable {
 
     func path(_ rest: String) -> String { "rooms/\(ClientServerAPI.escape(room.rawValue))/\(rest)" }
 
+    // MARK: Public directory listing
+
+    func directoryVisibility() async throws(HaloError) -> RoomDirectoryVisibility {
+        let response = try await api.send(.get, access, "directory/list/room/\(ClientServerAPI.escape(room.rawValue))")
+        guard response.status == 200 else { throw ClientServerAPI.error(status: response.status, code: "ROOM_DIRECTORY_READ") }
+        guard let raw = response.json?["visibility"] as? String,
+              let visibility = RoomDirectoryVisibility(rawValue: raw)
+        else { throw .internal(code: "ROOM_DIRECTORY_MALFORMED") }
+        return visibility
+    }
+
+    func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility) async throws(HaloError) {
+        let response = try await api.send(
+            .put, access, "directory/list/room/\(ClientServerAPI.escape(room.rawValue))",
+            body: ["visibility": visibility.rawValue]
+        )
+        guard response.status == 200 else { throw ClientServerAPI.error(status: response.status, code: "ROOM_DIRECTORY_WRITE") }
+    }
+
     // MARK: Power levels
 
     func setPowerLevel(_ level: Int64, for user: UserID, replacing old: Int64) async throws(HaloError) {

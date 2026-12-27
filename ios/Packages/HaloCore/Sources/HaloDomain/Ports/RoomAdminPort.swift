@@ -1,6 +1,12 @@
 import Foundation
 import HaloFoundation
 
+/// Whether a room appears in the homeserver's public room directory (`/_matrix/client/v3/directory/list/room/{roomId}`).
+public enum RoomDirectoryVisibility: String, Sendable, Equatable, Hashable {
+    case listed = "public"
+    case unlisted = "private"
+}
+
 /// Administration of one room. Implemented by `HaloMatrixAdapter`; faked in `HaloTestSupport`.
 public protocol RoomAdminPort: Sendable {
     /// What the signed-in user may change right now; `.none` when the power levels can't be read.
@@ -37,4 +43,23 @@ public protocol RoomAdminPort: Sendable {
     func removeAddress(_ alias: RoomAlias, from room: RoomID) async throws(HaloError)
 
     func setMainAddress(_ alias: RoomAlias, of room: RoomID) async throws(HaloError)
+
+    /// Permanently enables end-to-end encryption (`m.room.encryption`) in an unencrypted room.
+    func enableEncryption(in room: RoomID) async throws(HaloError)
+
+    /// Whether the room is published in the user's homeserver public room directory.
+    func directoryVisibility(of room: RoomID) async throws(HaloError) -> RoomDirectoryVisibility
+
+    /// Publishes or removes the room from the user's homeserver public room directory.
+    func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in room: RoomID) async throws(HaloError)
+}
+
+extension RoomAdminPort {
+    public func enableEncryption(in room: RoomID) async throws(HaloError) { throw .unsupported("ENABLE_ENCRYPTION") }
+    public func directoryVisibility(of room: RoomID) async throws(HaloError) -> RoomDirectoryVisibility {
+        throw .unsupported("ROOM_DIRECTORY_LISTING")
+    }
+    public func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in room: RoomID) async throws(HaloError) {
+        throw .unsupported("ROOM_DIRECTORY_LISTING")
+    }
 }

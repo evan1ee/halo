@@ -22,6 +22,10 @@ extension HaloErrorCopy {
         case (.changeRoomAddress, .invalidInput): coreString("That can't be an address. Leave out spaces, # and :, and keep it short.")
         case (.changeRoomAddress, .forbidden): coreString("Your server didn't allow this change to the addresses.")
         case (.changeRoomAddress, _): coreString("Couldn't load or change the addresses. Try again.")
+        case (.enableEncryption, .forbidden): coreString("You aren't allowed to turn on encryption in this chat.")
+        case (.enableEncryption, _): coreString("Couldn't turn on encryption. Try again.")
+        case (.changeRoomDirectory, .forbidden): coreString("Your server didn't allow changing the directory listing.")
+        case (.changeRoomDirectory, _): coreString("Couldn't update the directory listing. Try again.")
         default: didNotWork
         }
     }

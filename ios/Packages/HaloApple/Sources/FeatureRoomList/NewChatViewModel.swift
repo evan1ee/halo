@@ -27,11 +27,16 @@ public final class NewChatViewModel: Identifiable {
     public var roomName = ""
     /// Room alias (`#room:server`) or room ID (`!id:server`) for joining an existing room.
     public var roomAddress = ""
+    public var roomVisibility: RoomCreationVisibility = .privateRoom
+    public var roomIsEncrypted = true
+    public var roomLocalAlias = ""
     public private(set) var invited: [UserSummary] = []
     /// The people the user already has a direct chat with, offered before anything is typed.
     public private(set) var people: [UserSummary] = []
 
     private let port: any ChatCreationPort
+    private let publicRooms: (any PublicRoomsPort)?
+    private let onPreviewPublicRoom: (@MainActor (String) -> Void)?
     private let onCreated: @MainActor (RoomID) -> Void
     /// The signed-in user: never offered as someone to chat with.
     private let ownUserID: UserID?
@@ -43,13 +48,45 @@ public final class NewChatViewModel: Identifiable {
     private var searchFailed = false
 
     public init(
-        port: any ChatCreationPort, ownUserID: UserID? = nil, avatar: (@MainActor (MediaRef) async -> Data?)? = nil,
+        port: any ChatCreationPort,
+        publicRooms: (any PublicRoomsPort)? = nil,
+        ownUserID: UserID? = nil,
+        avatar: (@MainActor (MediaRef) async -> Data?)? = nil,
+        onPreviewPublicRoom: (@MainActor (String) -> Void)? = nil,
         onCreated: @escaping @MainActor (RoomID) -> Void
     ) {
+        self.publicRooms = publicRooms
+        self.onPreviewPublicRoom = onPreviewPublicRoom
         loadAvatar = avatar
         self.ownUserID = ownUserID
         self.port = port
         self.onCreated = onCreated
+    }
+
+    public var ownServerName: String? { ownUserID?.serverName }
+    public var canExplorePublicRooms: Bool { publicRooms != nil && onPreviewPublicRoom != nil }
+
+    public func makeExplorePublicRoomsModel() -> ExplorePublicRoomsViewModel? {
+        guard let publicRooms, let onPreviewPublicRoom else { return nil }
+        return ExplorePublicRoomsViewModel(
+            port: publicRooms,
+            ownServerName: ownUserID?.serverName,
+            avatar: loadAvatar,
+            onSelectRoom: { onPreviewPublicRoom($0.previewAddress) }
+        )
+    }
+
+    public func selectRoomVisibility(_ visibility: RoomCreationVisibility) {
+        roomVisibility = visibility
+        roomIsEncrypted = (visibility == .privateRoom)
+        if visibility == .privateRoom {
+            roomLocalAlias = ""
+        }
+    }
+
+    public var isLocalAliasValid: Bool {
+        guard roomVisibility == .publicRoom else { return true }
+        return (try? RoomCreationOptions.validatedLocalAlias(roomLocalAlias)) != nil
     }
 
     isolated deinit { searchTask?.cancel() }
@@ -130,13 +167,33 @@ public final class NewChatViewModel: Identifiable {
         if let index = invited.firstIndex(where: { $0.id == user.id }) { invited.remove(at: index) } else { invited.append(user) }
     }
 
-    public var canCreateRoom: Bool { !roomName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWorking }
+    public var canCreateRoom: Bool {
+        !roomName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isLocalAliasValid && !isWorking
+    }
 
     public func createRoom() async {
         let name = roomName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
+        let localAlias: String?
+        if roomVisibility == .publicRoom {
+            do throws(HaloError) {
+                localAlias = try RoomCreationOptions.validatedLocalAlias(roomLocalAlias)
+            } catch {
+                errorText = HaloErrorCopy.message(for: error, during: .changeRoomAddress)
+                return
+            }
+        } else {
+            localAlias = nil
+        }
         let ids = invited.map(\.id)
-        await run { () async throws(HaloError) -> RoomID in try await port.createRoom(name: name, invite: ids) }
+        let options = RoomCreationOptions(
+            name: name,
+            invite: ids,
+            visibility: roomVisibility,
+            isEncrypted: roomIsEncrypted,
+            localAlias: localAlias
+        )
+        await run { () async throws(HaloError) -> RoomID in try await port.createRoom(options) }
     }
 
     /// Opens the user's private encrypted Saved Messages room, creating it once if needed.

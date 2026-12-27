@@ -11,6 +11,7 @@ public final class FakeChatCreationPort: ChatCreationPort {
         var existing: [UserID: RoomID]
         var error: HaloError?
         var created: [(name: String, invite: [UserID])] = []
+        var createdOptions: [RoomCreationOptions] = []
         var joined: [String] = []
         var started: [UserID] = []
         var savedRoom: RoomID?
@@ -24,6 +25,7 @@ public final class FakeChatCreationPort: ChatCreationPort {
 
     public func fail(with error: HaloError?) { state.withLock { $0.error = error } }
     public var createdRooms: [(name: String, invite: [UserID])] { state.withLock { $0.created } }
+    public var createdRoomOptions: [RoomCreationOptions] { state.withLock { $0.createdOptions } }
     public var joinedAddresses: [String] { state.withLock { $0.joined } }
     /// The people `startDirectChat` was called for, in order.
     public var startedChats: [UserID] { state.withLock { $0.started } }
@@ -53,8 +55,24 @@ public final class FakeChatCreationPort: ChatCreationPort {
     }
 
     public func createRoom(name: String, invite: [UserID]) async throws(HaloError) -> RoomID {
+        try await createRoom(RoomCreationOptions(name: name, invite: invite))
+    }
+
+    public func createRoom(_ options: RoomCreationOptions) async throws(HaloError) -> RoomID {
         if let error = state.withLock({ $0.error }) { throw error }
-        state.withLock { $0.created.append((name, invite)) }
+        let alias = options.visibility == .publicRoom ? try RoomCreationOptions.validatedLocalAlias(options.localAlias) : nil
+        let normalized = RoomCreationOptions(
+            name: options.name,
+            topic: options.topic,
+            invite: options.invite,
+            visibility: options.visibility,
+            isEncrypted: options.isEncrypted,
+            localAlias: alias
+        )
+        state.withLock {
+            $0.created.append((normalized.name, normalized.invite))
+            $0.createdOptions.append(normalized)
+        }
         return try nextRoom()
     }
 

@@ -6,7 +6,7 @@ import SwiftUI
 /// The "New chat" sheet: the people you already write to first, a search for everyone else, and a page each for a new group
 /// and for joining with an address. All logic lives in `NewChatViewModel`.
 public struct NewChatView: View {
-    enum Page: Hashable { case group, groupName, address }
+    enum Page: Hashable { case group, groupName, address, explorePublicRooms }
 
     @State private var model: NewChatViewModel
     @State private var path: [Page] = []
@@ -24,6 +24,16 @@ public struct NewChatView: View {
                             .accessibilityIdentifier("newGroup")
                         pageRow(.address, title: String(localized: "Join with an address", bundle: .module), detail: String(localized: "#name:server", bundle: .module), symbol: "number", tone: .indigo)
                             .accessibilityIdentifier("joinWithAddress")
+                        if model.canExplorePublicRooms {
+                            pageRow(
+                                .explorePublicRooms,
+                                title: String(localized: "Explore public rooms", bundle: .module),
+                                detail: String(localized: "Browse rooms on your server", bundle: .module),
+                                symbol: "globe",
+                                tone: .blue
+                            )
+                            .accessibilityIdentifier("explorePublicRooms")
+                        }
                     }
                 }
                 NewChatErrorSection(message: model.errorText)
@@ -46,6 +56,10 @@ public struct NewChatView: View {
                 case .group: NewGroupPeoplePage(model: model) { path.append(.groupName) }
                 case .groupName: NewGroupNamePage(model: model)
                 case .address: JoinAddressPage(model: model)
+                case .explorePublicRooms:
+                    if let exploreModel = model.makeExplorePublicRoomsModel() {
+                        ExplorePublicRoomsView(model: exploreModel)
+                    }
                 }
             }
         }
@@ -155,8 +169,48 @@ private struct NewGroupNamePage: View {
                     .submitLabel(.done)
                     .onSubmit { create() }
                     .accessibilityIdentifier("newRoomName")
+            }
+
+            Section {
+                Picker(
+                    String(localized: "Visibility", bundle: .module),
+                    selection: Binding(
+                        get: { model.roomVisibility },
+                        set: { model.selectRoomVisibility($0) }
+                    )
+                ) {
+                    Text("Private", bundle: .module).tag(RoomCreationVisibility.privateRoom)
+                    Text("Public", bundle: .module).tag(RoomCreationVisibility.publicRoom)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("newRoomVisibility")
+
+                Toggle(String(localized: "Encrypt messages", bundle: .module), isOn: $model.roomIsEncrypted)
+                    .accessibilityIdentifier("newRoomEncryption")
             } footer: {
-                Text("Only people who are invited can join. Messages are encrypted.", bundle: .module)
+                Text(visibilityFooter)
+            }
+
+            if model.roomVisibility == .publicRoom {
+                Section {
+                    TextField(String(localized: "local-alias (optional)", bundle: .module), text: $model.roomLocalAlias)
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("newRoomAlias")
+                } header: {
+                    Text("Room address", bundle: .module)
+                } footer: {
+                    if !model.isLocalAliasValid {
+                        Text("That can't be an address. Leave out spaces, # and :.", bundle: .module)
+                            .foregroundStyle(HaloColor.danger)
+                    } else if let preview = aliasPreview {
+                        Text(preview)
+                    } else {
+                        Text("Give this public room an optional address on your server.", bundle: .module)
+                    }
+                }
             }
             NewChatErrorSection(message: model.errorText)
             if !model.invited.isEmpty {
@@ -177,6 +231,26 @@ private struct NewGroupNamePage: View {
             model.pageAppeared()
             nameFocused = true
         }
+    }
+
+    private var visibilityFooter: String {
+        switch (model.roomVisibility, model.roomIsEncrypted) {
+        case (.privateRoom, true):
+            String(localized: "Only people who are invited can join. Messages are encrypted, and encryption can't be turned off later.", bundle: .module)
+        case (.privateRoom, false):
+            String(localized: "Only people who are invited can join. Messages won't be encrypted; you can turn encryption on later.", bundle: .module)
+        case (.publicRoom, true):
+            String(localized: "Anyone can find and join this room. Messages are encrypted, and encryption can't be turned off later.", bundle: .module)
+        case (.publicRoom, false):
+            String(localized: "Anyone can find and join this room. Messages won't be encrypted; you can turn encryption on later.", bundle: .module)
+        }
+    }
+
+    private var aliasPreview: String? {
+        guard let server = model.ownServerName,
+              let clean = try? RoomCreationOptions.validatedLocalAlias(model.roomLocalAlias)
+        else { return nil }
+        return "#\(clean):\(server)"
     }
 
     private func create() {

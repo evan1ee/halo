@@ -443,4 +443,30 @@ extension RoomDetailsViewModelTests {
         #expect(await invite.sendInvites())
         #expect(sent.last?.map(\.rawValue) == ["@new:x.org"])
     }
+
+    @Test("enableEncryption respects admin permission, refreshes state on success, and reports failures")
+    func enableEncryptionFlow() async throws {
+        let room = try RoomID("!plain:x.org")
+        let rooms = FakeRoomPort(
+            details: RoomDetails(id: room, name: "Plain", topic: nil, isDirect: false, isEncrypted: false, joinedMemberCount: 2, notificationMode: .allMessages),
+            members: [RoomMemberInfo(userID: "@a:x.org", displayName: "Ann", role: .administrator, isMe: true)]
+        )
+        let admin = FakeRoomAdminPort(RoomAdminState(ownPowerLevel: .level(100), canEnableEncryption: true, isEncrypted: false))
+        let model = RoomDetailsViewModel(port: rooms, room: room, admin: admin)
+        await model.load()
+        #expect(model.adminState.canEnableEncryption)
+
+        admin.failWrites(with: .forbidden)
+        let failed = await model.enableEncryption()
+        #expect(!failed && model.actionError == "You aren't allowed to turn on encryption in this chat.")
+        #expect(model.adminState.canEnableEncryption)
+
+        admin.failWrites(with: nil)
+        let ok = await model.enableEncryption()
+        #expect(ok && model.actionError == nil && admin.enabledEncryptionRooms == [room])
+        #expect(!model.adminState.canEnableEncryption && model.adminState.isEncrypted)
+
+        let second = await model.enableEncryption()
+        #expect(!second && admin.enabledEncryptionRooms.count == 1)
+    }
 }

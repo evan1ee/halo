@@ -71,11 +71,46 @@ public final class MatrixChatCreationPort: ChatCreationPort {
     public static let savedRoomAccountDataType = "one.mbm.halo.saved_room"
 
     public func createRoom(name: String, invite: [UserID]) async throws(HaloError) -> RoomID {
+        try await createRoom(RoomCreationOptions(name: name, invite: invite))
+    }
+
+    public func createRoom(_ options: RoomCreationOptions) async throws(HaloError) -> RoomID {
+        let params = try Self.parameters(for: options)
         let client = try await session.signedInClient()
         do {
-            let id = try await client.createRoom(request: CreateRoomParameters(name: name, isEncrypted: true, visibility: .private, preset: .privateChat, invite: invite.map(\.rawValue)))
+            let id = try await client.createRoom(request: params)
             return try RoomID(id)
         } catch let error as HaloError { throw error } catch { throw ErrorMapper.map(error) }
+    }
+
+    static func parameters(for options: RoomCreationOptions) throws(HaloError) -> CreateRoomParameters {
+        let name = options.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw .invalidInput("ROOM_NAME") }
+        let topic = options.topic?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTopic = topic?.isEmpty == false ? topic : nil
+        let localAlias: String?
+        let visibility: RoomVisibility
+        let preset: RoomPreset
+        switch options.visibility {
+        case .privateRoom:
+            localAlias = nil
+            visibility = .private
+            preset = .privateChat
+        case .publicRoom:
+            localAlias = try RoomCreationOptions.validatedLocalAlias(options.localAlias)
+            visibility = .public
+            preset = .publicChat
+        }
+        return CreateRoomParameters(
+            name: name,
+            topic: cleanTopic,
+            isEncrypted: options.isEncrypted,
+            isDirect: false,
+            visibility: visibility,
+            preset: preset,
+            invite: options.invite.map(\.rawValue),
+            canonicalAlias: localAlias
+        )
     }
 
     public func openOrCreateSavedRoom() async throws(HaloError) -> RoomID {

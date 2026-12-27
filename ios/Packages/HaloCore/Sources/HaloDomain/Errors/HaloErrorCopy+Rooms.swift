@@ -15,6 +15,9 @@ extension HaloErrorCopy {
         case (.changeRoom, .forbidden): message(for: error)
         case (.loadMedia, .forbidden): coreString("You don't have permission to view media in these rooms.")
         case (.loadMedia, .notFound): coreString("That media couldn't be found.")
+        case (.browsePublicRooms, .invalidInput("SERVER_NAME")): coreString("Enter a valid server name, like matrix.org.")
+        case (.browsePublicRooms, .forbidden): coreString("That server doesn't allow browsing its public rooms.")
+        case (.browsePublicRooms, _): coreString("Couldn't load public rooms. Try again.")
         default: didNotWork
         }
     }

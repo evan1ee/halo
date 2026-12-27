@@ -32,6 +32,7 @@ public final class RoomDetailsViewModel: Identifiable {
     /// `true` once the user has left; the screen closes.
     public private(set) var hasLeft = false
     public private(set) var isLeaving = false
+    public private(set) var isEnablingEncryption = false
     public var confirmsLeave = false
     /// Bytes of a photo just uploaded during this sheet visit, shown immediately before the next sync delivers a new `MediaRef`.
     public private(set) var localAvatar: Data?
@@ -611,6 +612,23 @@ public final class RoomDetailsViewModel: Identifiable {
             hasLeft = true
             actionError = nil
         } catch { actionError = HaloErrorCopy.message(for: error, during: .changeRoom) }
+    }
+
+    /// Permanently turns on encryption in an unencrypted room when allowed by power levels.
+    @discardableResult
+    public func enableEncryption() async -> Bool {
+        guard let admin, adminState.canEnableEncryption, !isEnablingEncryption else { return false }
+        isEnablingEncryption = true
+        defer { isEnablingEncryption = false }
+        do throws(HaloError) {
+            try await admin.enableEncryption(in: room)
+            actionError = nil
+            await refresh()
+            return true
+        } catch {
+            actionError = HaloErrorCopy.message(for: error, during: .enableEncryption)
+            return false
+        }
     }
 
     /// Where reports go; set by the composition root. `nil` hides "Report room…".

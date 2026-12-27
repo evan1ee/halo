@@ -16,6 +16,9 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         var history = RoomHistoryAccess.everything
         var main: RoomAlias?
         var others: [RoomAlias] = []
+        var directoryVisibility = RoomDirectoryVisibility.unlisted
+        var directoryVisibilityChanges: [RoomDirectoryVisibility] = []
+        var enabledEncryptionRooms: [RoomID] = []
         var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
     }
     private let state: Mutex<State>
@@ -95,6 +98,47 @@ public final class FakeRoomAdminPort: RoomAdminPort {
             $0.others.removeAll { $0 == alias }
             if let old = $0.main { $0.others.insert(old, at: 0) }
             $0.main = alias
+        }
+    }
+
+    public var enabledEncryptionRooms: [RoomID] { state.withLock { $0.enabledEncryptionRooms } }
+    public var directoryVisibilityChanges: [RoomDirectoryVisibility] { state.withLock { $0.directoryVisibilityChanges } }
+    public func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility) { state.withLock { $0.directoryVisibility = visibility } }
+
+    public func enableEncryption(in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock { state in
+            state.enabledEncryptionRooms.append(room)
+            let old = state.admin
+            state.admin = RoomAdminState(
+                ownPowerLevel: old.ownPowerLevel,
+                canInvite: old.canInvite,
+                canRemove: old.canRemove,
+                canChangeRoles: old.canChangeRoles,
+                canChangeJoinRule: old.canChangeJoinRule,
+                canChangeHistory: old.canChangeHistory,
+                canChangeAddresses: old.canChangeAddresses,
+                canEnableEncryption: false,
+                canChangeDirectoryListing: old.canChangeDirectoryListing,
+                supportsJoinRequests: old.supportsJoinRequests,
+                isEncrypted: true,
+                ownServer: old.ownServer,
+                usersDefault: old.usersDefault
+            )
+        }
+    }
+
+    public func directoryVisibility(of room: RoomID) async throws(HaloError) -> RoomDirectoryVisibility {
+        let (visibility, error) = state.withLock { ($0.directoryVisibility, $0.error) }
+        if let error { throw error }
+        return visibility
+    }
+
+    public func setDirectoryVisibility(_ visibility: RoomDirectoryVisibility, in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock {
+            $0.directoryVisibility = visibility
+            $0.directoryVisibilityChanges.append(visibility)
         }
     }
 

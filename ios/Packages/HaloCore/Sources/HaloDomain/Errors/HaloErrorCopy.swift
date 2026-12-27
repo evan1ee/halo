@@ -52,7 +52,7 @@ public enum HaloErrorCopy {
         switch activity {
         case .findServer, .signIn: account(error, signingIn: activity == .signIn)
         case .verifyWithRecoveryKey, .setUpRecovery, .resetIdentity: encryption(error, activity)
-        case .startChat, .viewProfile, .changeRoom, .changeRoomPhoto, .loadMedia, .searchMessages, .shareToHalo:
+        case .startChat, .viewProfile, .changeRoom, .changeRoomPhoto, .loadMedia, .searchMessages, .shareToHalo, .browsePublicRooms:
             browsing(error, activity)
         case .previewRoom, .joinRoom, .rejoinRoom, .acceptInvitation, .declineInvitation, .requestToJoin, .cancelJoinRequest,
              .leaveRoom, .forgetRoom:
@@ -60,7 +60,9 @@ public enum HaloErrorCopy {
         case .openRoomLink, .startLinkedChat: link(error, joining: activity == .openRoomLink)
         case .removeMember, .banMember, .unbanMember: moderation(error, activity)
         case .reportMessage, .reportRoom: report(error, activity)
-        case .approveJoinRequest, .declineJoinRequest, .changeRole, .changeRoomAccess, .changeRoomAddress: roomAdmin(error, activity)
+        case .approveJoinRequest, .declineJoinRequest, .changeRole, .changeRoomAccess, .changeRoomAddress,
+             .enableEncryption, .changeRoomDirectory:
+            roomAdmin(error, activity)
         case .openTimeline, .loadEditHistory, .changeMessage, .deleteMessages, .openFile, .openVideo, .playAudio, .pinMessage, .unpinMessage:
             reading(error, activity)
         case .sendMessage, .scheduleMessage, .changeScheduledMessage, .sendArticle, .readPicture, .sendPicture, .prepareVideo, .sendVideo, .sendFile, .sendPoll, .votePoll,

@@ -172,4 +172,33 @@ extension NewChatViewModelTests {
         model.pageAppeared()
         #expect(model.isQueryEmpty && model.isPicked(ann) && model.invited == [ann])
     }
+
+    @Test("room creation toggles visibility, encryption defaults, and validates optional public local alias")
+    func publicRoomCreationOptions() async throws {
+        let port = FakeChatCreationPort()
+        var opened: [RoomID] = []
+        let model = NewChatViewModel(port: port, ownUserID: try UserID("@me:x.org"), onCreated: { opened.append($0) })
+        #expect(model.roomVisibility == .privateRoom && model.roomIsEncrypted)
+
+        model.selectRoomVisibility(.publicRoom)
+        #expect(model.roomVisibility == .publicRoom && !model.roomIsEncrypted)
+
+        model.roomName = "Town Square"
+        model.roomLocalAlias = "bad:alias"
+        #expect(!model.isLocalAliasValid && !model.canCreateRoom)
+        await model.createRoom()
+        #expect(opened.isEmpty && model.errorText != nil)
+
+        model.roomLocalAlias = "#town-square"
+        model.roomIsEncrypted = true
+        #expect(model.isLocalAliasValid && model.canCreateRoom)
+        await model.createRoom()
+        #expect(opened.count == 1)
+        #expect(port.createdRoomOptions.last == RoomCreationOptions(
+            name: "Town Square", invite: [], visibility: .publicRoom, isEncrypted: true, localAlias: "town-square"
+        ))
+
+        model.selectRoomVisibility(.privateRoom)
+        #expect(model.roomIsEncrypted && model.roomLocalAlias.isEmpty)
+    }
 }
