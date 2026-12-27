@@ -10,6 +10,8 @@ import { LEDGER_KIND, reduceLedger, type LedgerState } from '@/domain/interactiv
 import { LIST_KIND, reduceList, type ListState } from '@/domain/interactive/list';
 import { isPollEndEvent, isPollResponseEvent, isPollStartEvent, reducePoll, type PollState } from '@/domain/interactive/poll';
 import { WHEEL_KIND, reduceWheel, type WheelState } from '@/domain/interactive/wheel';
+import { parseLocation, type SharedLocation } from '@/domain/location';
+import { MATRIX_HTML_FORMAT } from '@/domain/richText';
 import { decodeLifeShare, LIFESHARE_CONTENT_KEY, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
 import { mediaSource, type MediaSource } from './attachments';
 
@@ -43,6 +45,8 @@ export interface TimelineItem {
   type: string;
   msgtype?: string;
   body: string;
+  /** The sender's HTML, untouched. Only `parseRichText` may read it. */
+  formattedBody?: string;
   isOwn: boolean;
   isRedacted: boolean;
   isEdited: boolean;
@@ -53,6 +57,12 @@ export interface TimelineItem {
   media?: MediaSource;
   mediaMimetype?: string;
   mediaSize?: number;
+  isSticker: boolean;
+  location?: SharedLocation;
+  /** The first message of the thread this one is a reply in. */
+  threadRoot?: string;
+  /** How many replies the thread this message started has. */
+  threadReplies: number;
   reactions: TimelineReactionGroup[];
   sendStatus: 'confirmed' | 'sending' | 'failed';
   interactive?: InteractiveState;
@@ -132,6 +142,8 @@ function relationOf(event: TimelineEvent): Record<string, unknown> | undefined {
   return asRecord(event.content['m.relates_to']);
 }
 
+const STICKER_TYPE = 'm.sticker';
+
 /** An edit belongs to the message it changes and is never a message of its own. */
 export function isEdit(event: TimelineEvent): boolean {
   return event.type === 'm.room.message' && relationOf(event)?.rel_type === 'm.replace';
@@ -139,7 +151,20 @@ export function isEdit(event: TimelineEvent): boolean {
 
 /** Whether the event is a row of its own; the others change a row, or belong to another screen. */
 export function isShown(event: TimelineEvent): boolean {
-  return (event.type === 'm.room.message' && !isEdit(event)) || isPollStartEvent(event.type);
+  return (event.type === 'm.room.message' && !isEdit(event)) || event.type === STICKER_TYPE || isPollStartEvent(event.type);
+}
+
+function threadRootOf(event: TimelineEvent): string | undefined {
+  const relation = relationOf(event);
+  return relation?.rel_type === 'm.thread' && typeof relation.event_id === 'string' ? relation.event_id : undefined;
+}
+
+/** The message a person chose to reply to. A thread reply also names the message before it, for clients without threads. */
+function repliedToBy(event: TimelineEvent): string | undefined {
+  const relation = relationOf(event);
+  if (relation?.rel_type === 'm.thread' && relation.is_falling_back === true) return undefined;
+  const target = asRecord(relation?.['m.in_reply_to'])?.event_id;
+  return typeof target === 'string' ? target : undefined;
 }
 
 export interface CollectedTimeline {
@@ -149,6 +174,11 @@ export interface CollectedTimeline {
   edits: Map<string, TimelineEvent>;
   /** Message to its reactions, by key. */
   reactions: Map<string, Map<string, TimelineReactionGroup>>;
+  /**
+   * Message to how many replies its thread has: confirmed ones that show as a row, as on iOS. Older messages load from the newest
+   * back, so when a message is loaded, all replies to it are.
+   */
+  threadReplies: Map<string, number>;
   interactive: DecodedInteractiveEvent[];
   polls: TimelineEvent[];
   badges: TimelineEvent[];
@@ -161,6 +191,7 @@ export function collectTimeline(events: TimelineEvent[], myUserId: string): Coll
     byId: new Map(events.map((event) => [event.eventId, event])),
     edits: new Map(),
     reactions: new Map(),
+    threadReplies: new Map(),
     interactive: [],
     polls: [],
     badges: [],
@@ -170,13 +201,17 @@ export function collectTimeline(events: TimelineEvent[], myUserId: string): Coll
     const target = typeof relation?.event_id === 'string' ? relation.event_id : '';
     if (isEdit(event) && target && !event.isRedacted) {
       const original = collected.byId.get(target);
-      // Only the author can change a message, and a deleted one stays deleted.
-      if (original?.sender === event.sender && !original.isRedacted) collected.edits.set(target, event);
+      // Only the author can change a message, and a deleted one stays deleted. A sticker or poll is no message to change.
+      if (original?.sender === event.sender && original.type === event.type && !original.isRedacted) collected.edits.set(target, event);
       continue;
     }
     if (event.type === 'm.reaction' && !event.isRedacted && relation?.rel_type === 'm.annotation') {
       if (target && typeof relation.key === 'string' && relation.key) addReaction(collected.reactions, target, relation.key, event, myUserId);
       continue;
+    }
+    const threadRoot = threadRootOf(event);
+    if (threadRoot && isShown(event) && !event.isRedacted && event.sendStatus === 'confirmed') {
+      collected.threadReplies.set(threadRoot, (collected.threadReplies.get(threadRoot) ?? 0) + 1);
     }
     const interactive = decodeInteractiveEvent(event);
     if (interactive) collected.interactive.push(interactive);
@@ -260,13 +295,16 @@ export interface TimelineContext {
 export function toTimelineItem(event: TimelineEvent, { collected, interactive, myUserId, member }: TimelineContext): TimelineItem {
   const edit = collected.edits.get(event.eventId);
   const content = asRecord(edit?.content['m.new_content']) ?? event.content;
-  const replyToEventId = asRecord(relationOf(event)?.['m.in_reply_to'])?.event_id;
-  const repliedTo = typeof replyToEventId === 'string' ? collected.byId.get(replyToEventId) : undefined;
+  const replyToEventId = repliedToBy(event);
+  const repliedTo = replyToEventId ? collected.byId.get(replyToEventId) : undefined;
   const sender = member(event.sender);
   const info = asRecord(content.info);
   // Never from an edit: a snapshot doesn't change after it was shared (ADR-0029).
   const lifeShare = event.type === 'm.room.message' ? decodeLifeShare(event.content) : null;
   const isUnproven = !counts(event.origin) && (lifeShare !== null || collected.interactive.some(({ eventId, envelope }) => eventId === event.eventId && isProvenKind(envelope.kind)));
+  const isReadable = !event.isRedacted && !event.isDecryptionFailure;
+  const msgtype = typeof content.msgtype === 'string' ? content.msgtype : undefined;
+  const body = bodyOf(event, content);
   return {
     eventId: event.eventId,
     sender: event.sender,
@@ -274,21 +312,26 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
     senderAvatarMxc: sender?.avatarMxc ?? null,
     timestamp: event.originServerTs,
     type: event.type,
-    msgtype: typeof content.msgtype === 'string' ? content.msgtype : undefined,
-    body: bodyOf(event, content),
+    msgtype,
+    body,
+    formattedBody: isReadable ? formattedBodyOf(content) : undefined,
     isOwn: event.sender === myUserId,
     isRedacted: event.isRedacted,
     isEdited: edit !== undefined,
     isEncrypted: event.isEncrypted,
     isDecryptionFailure: event.isDecryptionFailure,
-    replyToEventId: typeof replyToEventId === 'string' ? replyToEventId : undefined,
+    replyToEventId,
     replyPreview: repliedTo && {
       sender: repliedTo.senderName,
-      body: typeof repliedTo.content.body === 'string' ? repliedTo.content.body : 'Message',
+      body: repliedTo.type === STICKER_TYPE ? stickerLabel(repliedTo) : typeof repliedTo.content.body === 'string' ? repliedTo.content.body : 'Message',
     },
     media: mediaSource(content),
     mediaMimetype: typeof info?.mimetype === 'string' ? info.mimetype : undefined,
     mediaSize: typeof info?.size === 'number' ? info.size : undefined,
+    isSticker: event.type === STICKER_TYPE,
+    location: isReadable && event.type === 'm.room.message' && msgtype === 'm.location' ? (parseLocation(content.geo_uri, typeof content.body === 'string' ? content.body : '') ?? undefined) : undefined,
+    threadRoot: threadRootOf(event),
+    threadReplies: collected.threadReplies.get(event.eventId) ?? 0,
     reactions: [...(collected.reactions.get(event.eventId)?.values() ?? [])],
     sendStatus: event.sendStatus,
     interactive: interactive.get(event.eventId),
@@ -301,7 +344,27 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
 function bodyOf(event: TimelineEvent, content: Record<string, unknown>): string {
   if (event.isRedacted) return 'Message deleted';
   if (event.isDecryptionFailure) return 'Unable to decrypt message — waiting for keys';
-  return typeof content.body === 'string' ? content.body : '';
+  const body = typeof content.body === 'string' ? content.body : '';
+  // A place that can't be read still says what was sent.
+  return !body && content.msgtype === 'm.location' ? 'Shared location' : body;
+}
+
+/** Only from messages that are text: a caption has no formatting on iOS either. */
+function formattedBodyOf(content: Record<string, unknown>): string | undefined {
+  if (!['m.text', 'm.notice', 'm.emote'].includes(content.msgtype as string)) return undefined;
+  return content.format === MATRIX_HTML_FORMAT && typeof content.formatted_body === 'string' ? content.formatted_body : undefined;
+}
+
+function stickerLabel(event: TimelineEvent): string {
+  const name = event.isRedacted ? null : stickerName(event.content.body);
+  return name ? `Sticker: ${name}` : 'Sticker';
+}
+
+/** What someone called a sticker, or null for a file name nobody wrote. The same rule as iOS (`StickerName`). */
+export function stickerName(body: unknown): string | null {
+  const name = typeof body === 'string' ? body.trim().replace(/\.(png|webp|gif|jpe?g)$/i, '') : '';
+  const isGenerated = /^[0-9a-f]{16,}$/i.test(name.replace(/[-_]/g, '')) && /\d/.test(name);
+  return name && !isGenerated ? name : null;
 }
 
 /** The newest row's text for the room list, or null when none is loaded. */
@@ -322,5 +385,7 @@ function previewBody(event: TimelineEvent): string {
     return `📊 ${typeof text === 'string' ? text : 'Poll'}`;
   }
   if (event.isRedacted) return 'Message deleted';
+  if (event.type === STICKER_TYPE) return stickerLabel(event);
+  if (event.content.msgtype === 'm.location') return '📍 Location';
   return typeof event.content.body === 'string' ? event.content.body : '';
 }
