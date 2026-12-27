@@ -63,8 +63,8 @@ struct ClientServerAPI: Sendable {
 
     // MARK: Calls
 
-    /// The server's answer, whatever its status. `path` is percent-encoded and starts after the version.
-    func send(_ method: Method, _ access: Access, _ path: String, query: [URLQueryItem] = [], version: String = "v3",
+    /// The server's answer, whatever its status. `path` is percent-encoded and starts after the version (`nil` for a call without one).
+    func send(_ method: Method, _ access: Access, _ path: String, query: [URLQueryItem] = [], version: String? = "v3",
               body: [String: Any]? = nil) async throws(HaloError) -> Response {
         let payload: Data?
         do { payload = try body.map { try JSONSerialization.data(withJSONObject: $0) } } catch { throw .internal(code: "REQUEST_ENCODE") }
@@ -99,7 +99,7 @@ struct ClientServerAPI: Sendable {
         guard second.status == 200 else { throw Self.passwordError(second) }
     }
 
-    private func sendOnce(_ method: Method, _ access: Access, _ path: String, query: [URLQueryItem], version: String, payload: Data?) async throws(HaloError) -> Response {
+    private func sendOnce(_ method: Method, _ access: Access, _ path: String, query: [URLQueryItem], version: String?, payload: Data?) async throws(HaloError) -> Response {
         do {
             let session = try access.session()
             var request = URLRequest(url: try Self.url(homeserver: session.homeserverUrl, version: version, path: path, query: query), timeoutInterval: 20)
@@ -116,11 +116,11 @@ struct ClientServerAPI: Sendable {
         }
     }
 
-    static func url(homeserver: String, version: String, path: String, query: [URLQueryItem]) throws -> URL {
+    static func url(homeserver: String, version: String?, path: String, query: [URLQueryItem]) throws -> URL {
         guard var components = URLComponents(string: homeserver), components.scheme == "https" || components.scheme == "http" else { throw URLError(.badURL) }
         var base = components.percentEncodedPath
         while base.hasSuffix("/") { base.removeLast() }
-        components.percentEncodedPath = base + "/_matrix/client/\(version)/\(path)"
+        components.percentEncodedPath = base + "/_matrix/client/" + (version.map { $0 + "/" } ?? "") + path
         if !query.isEmpty { components.queryItems = query }
         guard let url = components.url else { throw URLError(.badURL) }
         return url

@@ -225,6 +225,45 @@ final class SettingsUITests: HaloUITestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the keyword is gone after Remove")
     }
 
+    /// Settings → Privacy → Invitations: the switch turns on and off as the server confirms it, and says so when the page is
+    /// opened again. Leaves it off: while it is on, nobody can invite the account.
+    @MainActor
+    func testBlockInvitationsIsKeptByTheServer() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        if !chatsRoot(app).waitForExistence(timeout: 4) { returnToChatList(app) }
+        guard chatsRoot(app).waitForExistence(timeout: 10) else { throw XCTSkip("App is signed out.") }
+        chatsRoot(app).tap()
+        let privacy = app.buttons["settings-privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5), "Settings didn't open")
+        let toggle = app.switches["block-invitations"]
+        func open() throws {
+            privacy.tap()
+            guard toggle.waitForExistence(timeout: 20) else { throw XCTSkip("The server doesn't offer blocking invitations.") }
+            for _ in 0..<4 where !toggle.isHittable { app.swipeUp(velocity: .slow) }
+        }
+        func set(_ on: Bool) {
+            guard toggle.value as? String != (on ? "1" : "0") else { return }
+            toggle.switches.firstMatch.tap()
+            let confirmed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@ AND isEnabled == true", on ? "1" : "0"), object: toggle)
+            XCTAssertEqual(XCTWaiter().wait(for: [confirmed], timeout: 20), .completed, "The server confirmed the change")
+        }
+        try open()
+        defer { set(false) }
+        set(false)
+        set(true)
+        try audit(app, screen: "privacy")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5))
+        try open()
+        XCTAssertEqual(toggle.value as? String, "1", "Read again from the server")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "invitations-blocked"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     // MARK: App Lock (M20-15, D147)
 
     /// Forgets App Lock's switch, delay and stamp on the simulator (a debug launch argument), so a test never leaves the

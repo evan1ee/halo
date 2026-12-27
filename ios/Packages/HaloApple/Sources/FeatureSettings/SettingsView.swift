@@ -44,7 +44,11 @@ public struct SettingsConfiguration {
     public let stickerPacks: StickerPackSettingsActions?
     public let onOpenStickers: (@MainActor () -> Void)?
     public let devices: DevicesSettingsActions?
+    /// The account's website in Settings → Security; `nil` leaves only a text about it.
+    public let accountPage: AccountPageActions?
     public let changePassword: ChangePasswordActions?
+    /// Blocking invitations in Settings → Privacy; `nil` hides it.
+    public let inviteBlocking: (any InviteBlockingPort)?
     public let verifyDevice: VerifyDeviceAction?
     public let diagnostics: (@Sendable () async -> String)?
     public let exportDiagnosticsZip: (@Sendable () async -> URL?)?
@@ -84,7 +88,9 @@ public struct SettingsConfiguration {
         stickerPacks: StickerPackSettingsActions? = nil,
         onOpenStickers: (@MainActor () -> Void)? = nil,
         devices: DevicesSettingsActions? = nil,
+        accountPage: AccountPageActions? = nil,
         changePassword: ChangePasswordActions? = nil,
+        inviteBlocking: (any InviteBlockingPort)? = nil,
         verifyDevice: VerifyDeviceAction? = nil,
         diagnostics: (@Sendable () async -> String)? = nil,
         exportDiagnosticsZip: (@Sendable () async -> URL?)? = nil,
@@ -119,7 +125,9 @@ public struct SettingsConfiguration {
         self.stickerPacks = stickerPacks
         self.onOpenStickers = onOpenStickers
         self.devices = devices
+        self.accountPage = accountPage
         self.changePassword = changePassword
+        self.inviteBlocking = inviteBlocking
         self.verifyDevice = verifyDevice
         self.diagnostics = diagnostics
         self.exportDiagnosticsZip = exportDiagnosticsZip
@@ -395,6 +403,7 @@ public struct SettingsView: View {
                 NavigationLink {
                     PrivacySettingsView(
                         preferences: preferences,
+                        inviteBlocking: config.inviteBlocking.map(InviteBlockingModel.init),
                         onPrivateReceiptsChange: onPrivateReceiptsChange,
                         privateReceipts: $privateReceipts,
                         sendTypingNotices: $sendTypingNotices,
@@ -429,7 +438,8 @@ public struct SettingsView: View {
                             onChangeRecoveryKey: { confirmingNewRecoveryKey = true },
                             onLostRecoveryKey: { resettingIdentity = true },
                             settingUpRecovery: settingUpRecovery,
-                            changingRecoveryKey: changingRecoveryKey
+                            changingRecoveryKey: changingRecoveryKey,
+                            accountPage: config.accountPage.map { AccountPageModel(page: .profile, actions: $0) }
                         )
                     } label: {
                         SettingsHubRow(

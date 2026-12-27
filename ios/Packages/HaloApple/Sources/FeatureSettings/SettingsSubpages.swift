@@ -431,6 +431,7 @@ struct NotificationsSettingsView: View {
 
 struct PrivacySettingsView: View {
     let preferences: PreferencesStore
+    @State var inviteBlocking: InviteBlockingModel?
     let onPrivateReceiptsChange: (Bool) -> Void
     @Binding var privateReceipts: Bool
     @Binding var sendTypingNotices: Bool
@@ -469,6 +470,10 @@ struct PrivacySettingsView: View {
                 Text("Private read receipts hide that you read messages from others while keeping your devices in sync (applies from now on). Typing notices let others see when you're writing. App-switcher blur hides your chats when switching apps. Chats in Siri and Spotlight lets you open a chat by name; the chat names (not messages) are shared with the system and removed when you turn it off or sign out.", bundle: .module)
             }
 
+            if let inviteBlocking {
+                InviteBlockingSection(model: inviteBlocking)
+            }
+
             Section {
                 Toggle(String(localized: "To-dos in widgets", bundle: .module), isOn: Binding(get: { preferences.todosInWidgets }, set: { preferences.todosInWidgets = $0 }))
                     .accessibilityIdentifier("todos-in-widgets")
@@ -497,6 +502,7 @@ struct PrivacySettingsView: View {
             }
         }
         .settingsSubpageChrome(title: String(localized: "Privacy", bundle: .module))
+        .task { await inviteBlocking?.follow() }
     }
 }
 
@@ -518,6 +524,7 @@ struct SecuritySettingsView: View {
     let onLostRecoveryKey: () -> Void
     let settingUpRecovery: Bool
     let changingRecoveryKey: Bool
+    @State var accountPage: AccountPageModel?
 
     var body: some View {
         List {
@@ -593,14 +600,26 @@ struct SecuritySettingsView: View {
             }
 
             Section {
-                Text("To manage or delete your account, visit your Matrix server provider's website.", bundle: .module)
-                    .font(HaloTypography.meta)
-                    .foregroundStyle(HaloColor.textSecondary)
+                if let accountPage, accountPage.isAvailable {
+                    AccountPageButton(title: String(localized: "Manage account", bundle: .module), model: accountPage) {
+                        await accountPage.open()
+                    }
+                    .accessibilityIdentifier("manage-account")
+                } else {
+                    Text("To manage or delete your account, visit your Matrix server provider's website.", bundle: .module)
+                        .font(HaloTypography.meta)
+                        .foregroundStyle(HaloColor.textSecondary)
+                }
             } header: {
                 Text("Account management", bundle: .module)
+            } footer: {
+                if accountPage?.isAvailable == true {
+                    Text("Opens your server provider's website, where you change or delete your account.", bundle: .module)
+                }
             }
         }
         .settingsSubpageChrome(title: String(localized: "Security", bundle: .module))
+        .task { await accountPage?.load() }
     }
 }
 
