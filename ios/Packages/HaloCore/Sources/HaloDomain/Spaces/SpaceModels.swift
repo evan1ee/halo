@@ -22,6 +22,31 @@ public enum SpaceJoinRule: String, Sendable, Equatable, Hashable {
     case unknown
 }
 
+/// Truthful permission flags for managing a Matrix Space. Defaults to `.none` so UI never guesses permissions.
+public struct SpaceCapabilities: Sendable, Equatable {
+    public let canEditName: Bool
+    public let canEditTopic: Bool
+    public let canEditAvatar: Bool
+    public let canInvite: Bool
+    public let canManageChildren: Bool
+
+    public init(
+        canEditName: Bool = false,
+        canEditTopic: Bool = false,
+        canEditAvatar: Bool = false,
+        canInvite: Bool = false,
+        canManageChildren: Bool = false
+    ) {
+        self.canEditName = canEditName
+        self.canEditTopic = canEditTopic
+        self.canEditAvatar = canEditAvatar
+        self.canInvite = canInvite
+        self.canManageChildren = canManageChildren
+    }
+
+    public static let none = SpaceCapabilities()
+}
+
 /// Summary of a joined or invited Matrix Space (`m.space`). Spaces are containers, never chat message targets.
 public struct SpaceSummary: Sendable, Equatable, Identifiable {
     public let id: RoomID
@@ -35,6 +60,7 @@ public struct SpaceSummary: Sendable, Equatable, Identifiable {
     public let subSpaceIDs: Set<RoomID>
     public let isTopLevel: Bool
     public let canManageChildren: Bool
+    public let capabilities: SpaceCapabilities
     public let inviter: String?
 
     public init(
@@ -49,6 +75,7 @@ public struct SpaceSummary: Sendable, Equatable, Identifiable {
         subSpaceIDs: Set<RoomID> = [],
         isTopLevel: Bool = true,
         canManageChildren: Bool = false,
+        capabilities: SpaceCapabilities? = nil,
         inviter: String? = nil
     ) {
         self.id = id
@@ -61,7 +88,9 @@ public struct SpaceSummary: Sendable, Equatable, Identifiable {
         self.childRoomIDs = childRoomIDs
         self.subSpaceIDs = subSpaceIDs
         self.isTopLevel = isTopLevel
-        self.canManageChildren = canManageChildren
+        let resolvedCapabilities = capabilities ?? SpaceCapabilities(canManageChildren: canManageChildren)
+        self.capabilities = resolvedCapabilities
+        self.canManageChildren = canManageChildren || resolvedCapabilities.canManageChildren
         self.inviter = inviter
     }
 }

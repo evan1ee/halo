@@ -1167,6 +1167,26 @@
         }
       }
     },
+    "Couldn't update this space. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update this space. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Couldn't update this space. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update this space. Try again."
+          }
+        }
+      }
+    },
     "Couldn't update your profile in this chat. Try again." : {
       "localizations" : {
         "en" : {
@@ -3123,6 +3143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You don't have permission to change this room's photo."
+          }
+        }
+      }
+    },
+    "You don't have permission to change this space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to change this space."
           }
         }
       }

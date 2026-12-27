@@ -483,6 +483,16 @@
         }
       }
     },
+    "New space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New space"
+          }
+        }
+      }
+    },
     "Next Chat" : {
       "localizations" : {
         "en" : {

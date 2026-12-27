@@ -99,6 +99,16 @@
         }
       }
     },
+    "@user:example.org" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@user:example.org"
+          }
+        }
+      }
+    },
     "Accept" : {
       "localizations" : {
         "en" : {
@@ -115,6 +125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accept invitation to %@"
+          }
+        }
+      }
+    },
+    "Add room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add room"
           }
         }
       }
@@ -145,6 +165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All caught up"
+          }
+        }
+      }
+    },
+    "All joined rooms are already in this space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All joined rooms are already in this space."
           }
         }
       }
@@ -265,6 +295,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cards given and received, across chats"
+          }
+        }
+      }
+    },
+    "Change space photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change space photo"
           }
         }
       }
@@ -449,6 +489,16 @@
         }
       }
     },
+    "Create space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create space"
+          }
+        }
+      }
+    },
     "Daylog" : {
       "localizations" : {
         "en" : {
@@ -489,12 +539,62 @@
         }
       }
     },
+    "Description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        }
+      }
+    },
+    "Description (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description (optional)"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
     "Discard" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard"
+          }
+        }
+      }
+    },
+    "Edit details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit details"
+          }
+        }
+      }
+    },
+    "Edit space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit space"
           }
         }
       }
@@ -639,6 +739,36 @@
         }
       }
     },
+    "Invite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite"
+          }
+        }
+      }
+    },
+    "Invite Matrix IDs (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite Matrix IDs (optional)"
+          }
+        }
+      }
+    },
+    "Invite member" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite member"
+          }
+        }
+      }
+    },
     "Invite only" : {
       "localizations" : {
         "en" : {
@@ -749,12 +879,32 @@
         }
       }
     },
+    "Manage space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage space"
+          }
+        }
+      }
+    },
     "Mark as read" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mark as read"
+          }
+        }
+      }
+    },
+    "Mark as suggested" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark as suggested"
           }
         }
       }
@@ -845,6 +995,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New group"
+          }
+        }
+      }
+    },
+    "New space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New space"
           }
         }
       }
@@ -1089,6 +1249,16 @@
         }
       }
     },
+    "Public space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public space"
+          }
+        }
+      }
+    },
     "Read" : {
       "localizations" : {
         "en" : {
@@ -1129,6 +1299,26 @@
         }
       }
     },
+    "Remove from space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from space"
+          }
+        }
+      }
+    },
+    "Remove suggested" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove suggested"
+          }
+        }
+      }
+    },
     "Room address" : {
       "localizations" : {
         "en" : {
@@ -1145,6 +1335,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rooms"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
@@ -1215,6 +1415,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending…"
+          }
+        }
+      }
+    },
+    "Separate multiple addresses with commas or spaces, like @alice:example.org." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separate multiple addresses with commas or spaces, like @alice:example.org."
           }
         }
       }
@@ -1385,6 +1595,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Space members or ask"
+          }
+        }
+      }
+    },
+    "Space name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space name"
+          }
+        }
+      }
+    },
+    "Spaces organize rooms and aren't encrypted themselves. Encryption is set per room inside the space." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces organize rooms and aren't encrypted themselves. Encryption is set per room inside the space."
           }
         }
       }
@@ -1645,6 +1875,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your points and their history, across chats"
+          }
+        }
+      }
+    },
+    "Your rooms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your rooms"
           }
         }
       }

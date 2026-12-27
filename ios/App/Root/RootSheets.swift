@@ -13,6 +13,7 @@ import UserNotifications
 /// The sheets the window itself opens; screens have their own.
 enum RootSheet: QueuedSheet {
     case newChat(NewChatViewModel)
+    case createSpace(CreateSpaceViewModel)
     case roomPreview(RoomPreviewViewModel)
     case inactiveRooms
     case accounts
@@ -20,11 +21,12 @@ enum RootSheet: QueuedSheet {
     case notificationPriming
     case deviceVerification
 
-    enum Kind { case newChat, roomPreview, inactiveRooms, accounts, whatsNew, notificationPriming, deviceVerification }
+    enum Kind { case newChat, createSpace, roomPreview, inactiveRooms, accounts, whatsNew, notificationPriming, deviceVerification }
 
     var kind: Kind {
         switch self {
         case .newChat: .newChat
+        case .createSpace: .createSpace
         case .roomPreview: .roomPreview
         case .inactiveRooms: .inactiveRooms
         case .accounts: .accounts
@@ -38,6 +40,7 @@ enum RootSheet: QueuedSheet {
     var id: AnyHashable {
         switch self {
         case .newChat(let model): AnyHashable(ObjectIdentifier(model))
+        case .createSpace(let model): AnyHashable(ObjectIdentifier(model))
         case .roomPreview(let model): AnyHashable(ObjectIdentifier(model))
         default: AnyHashable(kind)
         }
@@ -120,6 +123,8 @@ struct RootSheetsModifier: ViewModifier {
         switch sheet {
         case .newChat(let model):
             NewChatView(model: model)
+        case .createSpace(let model):
+            CreateSpaceView(model: model)
         case .roomPreview(let model):
             RoomPreviewSheet(
                 model: model,

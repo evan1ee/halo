@@ -1,6 +1,8 @@
 import Foundation
 import HaloDomain
 import HaloFoundation
+import MatrixRustSDK
+import Synchronization
 import Testing
 @testable import HaloMatrixAdapter
 
@@ -85,5 +87,42 @@ struct MatrixSpacePortTests {
         #expect(throws: HaloError.internal(code: "SPACE_HIERARCHY_JSON")) {
             _ = try MatrixSpacePort.parseHierarchy(spaceID: spaceID, data: Data("{}".utf8), memberships: [:])
         }
+    }
+
+    @Test("putSpaceChild writes m.space.child with via, suggested, and optional order")
+    func putSpaceChild() async throws {
+        let recorded = Mutex<[URLRequest]>([])
+        let api = ClientServerAPI { request in
+            recorded.withLock { $0.append(request) }
+            guard let url = request.url,
+                  let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+                throw URLError(.badURL)
+            }
+            return (Data("{}".utf8), response)
+        }
+        let access = ClientServerAPI.Access(
+            session: {
+                MatrixRustSDK.Session(
+                    accessToken: "tok", refreshToken: nil, userId: "@alice:example.org",
+                    deviceId: "DEV", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .native
+                )
+            },
+            refresh: {}
+        )
+        let spaceID = try RoomID("!space:example.org")
+        let childID = try RoomID("!child:example.org")
+
+        try await MatrixSpacePort.putSpaceChild(
+            access: access, api: api, spaceID: spaceID, childID: childID,
+            via: ["example.org"], suggested: true, order: "02"
+        )
+        let requests = recorded.withLock { $0 }
+        #expect(requests.count == 1)
+        #expect(requests[0].httpMethod == "PUT")
+        #expect(requests[0].url?.path == "/_matrix/client/v3/rooms/!space:example.org/state/m.space.child/!child:example.org")
+        let body = try #require(requests[0].httpBody.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect(body["via"] as? [String] == ["example.org"])
+        #expect(body["suggested"] as? Bool == true)
+        #expect(body["order"] as? String == "02")
     }
 }

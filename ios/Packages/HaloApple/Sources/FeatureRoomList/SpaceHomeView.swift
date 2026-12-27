@@ -2,9 +2,12 @@
 import HaloDesignSystem
 import HaloDomain
 import HaloFoundation
+#if canImport(PhotosUI)
+import PhotosUI
+#endif
 import SwiftUI
 
-/// Displays a Matrix Space's description, sub-spaces, and child rooms with join/preview navigation.
+/// Displays a Matrix Space's description, sub-spaces, and child rooms with join/preview navigation and management actions.
 public struct SpaceHomeView: View {
     @Bindable var model: SpaceHomeViewModel
     private let onOpenRoom: (RoomID) -> Void
@@ -12,6 +15,16 @@ public struct SpaceHomeView: View {
     private let onOpenSubSpace: (RoomID) -> Void
     private let onLeft: () -> Void
     @State private var confirmingLeave = false
+    @State private var showingEditDetails = false
+    @State private var editName = ""
+    @State private var editTopic = ""
+    @State private var showingInvite = false
+    @State private var inviteUserID = ""
+    @State private var showingAddRoom = false
+    @State private var addAsSuggested = false
+    #if canImport(PhotosUI)
+    @State private var selectedPhoto: PhotosPickerItem?
+    #endif
 
     public init(
         model: SpaceHomeViewModel,
@@ -112,6 +125,52 @@ public struct SpaceHomeView: View {
         #endif
         .refreshable { await model.refresh() }
         .task { await model.load() }
+        .toolbar {
+            if model.canEditInfo || model.canInvite || model.canManageChildren {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        if model.canEditInfo {
+                            Button {
+                                editName = model.summary?.name ?? ""
+                                editTopic = model.summary?.topic ?? ""
+                                showingEditDetails = true
+                            } label: {
+                                Label(String(localized: "Edit details", bundle: .module), systemImage: "pencil")
+                            }
+                        }
+                        if model.canInvite {
+                            Button {
+                                inviteUserID = ""
+                                showingInvite = true
+                            } label: {
+                                Label(String(localized: "Invite member", bundle: .module), systemImage: "person.badge.plus")
+                            }
+                        }
+                        if model.canManageChildren {
+                            Button {
+                                addAsSuggested = false
+                                showingAddRoom = true
+                            } label: {
+                                Label(String(localized: "Add room", bundle: .module), systemImage: "plus.bubble")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel(String(localized: "Manage space", bundle: .module))
+                    .accessibilityIdentifier("manage-space-menu")
+                }
+            }
+        }
+        .sheet(isPresented: $showingEditDetails) {
+            editDetailsSheet
+        }
+        .sheet(isPresented: $showingInvite) {
+            inviteSheet
+        }
+        .sheet(isPresented: $showingAddRoom) {
+            addRoomSheet
+        }
         .alert(String(localized: "Leave this space?", bundle: .module), isPresented: $confirmingLeave) {
             Button(String(localized: "Leave", bundle: .module), role: .destructive) {
                 Task {
@@ -171,6 +230,146 @@ public struct SpaceHomeView: View {
             .padding(.vertical, HaloSpacing.xxs)
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if model.canManageChildren {
+                Button {
+                    Task { await model.toggleSuggested(item) }
+                } label: {
+                    Label(
+                        item.isSuggested
+                            ? String(localized: "Remove suggested", bundle: .module)
+                            : String(localized: "Mark as suggested", bundle: .module),
+                        systemImage: item.isSuggested ? "star.slash" : "star"
+                    )
+                }
+                Button(role: .destructive) {
+                    Task { await model.removeChild(item) }
+                } label: {
+                    Label(String(localized: "Remove from space", bundle: .module), systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    private var editDetailsSheet: some View {
+        NavigationStack {
+            Form {
+                if model.canEditName {
+                    TextField(String(localized: "Space name", bundle: .module), text: $editName)
+                }
+                if model.canEditTopic {
+                    TextField(String(localized: "Description", bundle: .module), text: $editTopic, axis: .vertical)
+                        .lineLimit(2...4)
+                }
+                #if canImport(PhotosUI)
+                if model.canEditAvatar {
+                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                        Label(String(localized: "Change space photo", bundle: .module), systemImage: "photo")
+                    }
+                    .onChange(of: selectedPhoto) { _, newItem in
+                        guard let newItem else { return }
+                        Task {
+                            if let data = try? await newItem.loadTransferable(type: Data.self) {  // best-effort: picker cancellation or unsupported format leaves avatar unchanged
+                                _ = await model.uploadAvatar(data)
+                            }
+                            selectedPhoto = nil
+                        }
+                    }
+                }
+                #endif
+            }
+            .navigationTitle(String(localized: "Edit space", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { showingEditDetails = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Save", bundle: .module)) {
+                        Task {
+                            if await model.saveDetails(name: editName, topic: editTopic) {
+                                showingEditDetails = false
+                            }
+                        }
+                    }
+                    .disabled(model.isMutating)
+                }
+            }
+        }
+    }
+
+    private var inviteSheet: some View {
+        NavigationStack {
+            Form {
+                TextField(String(localized: "@user:example.org", bundle: .module), text: $inviteUserID)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+            }
+            .navigationTitle(String(localized: "Invite member", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { showingInvite = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Invite", bundle: .module)) {
+                        Task {
+                            if await model.inviteMember(inviteUserID) {
+                                showingInvite = false
+                            }
+                        }
+                    }
+                    .disabled(inviteUserID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isMutating)
+                }
+            }
+        }
+    }
+
+    private var addRoomSheet: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Toggle(String(localized: "Mark as suggested", bundle: .module), isOn: $addAsSuggested)
+                }
+                Section(String(localized: "Your rooms", bundle: .module)) {
+                    if model.addableRooms.isEmpty {
+                        Text("All joined rooms are already in this space.", bundle: .module)
+                            .font(HaloTypography.subheadline)
+                            .foregroundStyle(HaloColor.textSecondary)
+                    } else {
+                        ForEach(model.addableRooms) { room in
+                            Button {
+                                Task {
+                                    if await model.addRoom(room.id, suggested: addAsSuggested) {
+                                        showingAddRoom = false
+                                    }
+                                }
+                            } label: {
+                                Text(room.name)
+                                    .font(HaloTypography.body)
+                                    .foregroundStyle(HaloColor.textPrimary)
+                            }
+                            .disabled(model.isMutating)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(String(localized: "Add room", bundle: .module))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { showingAddRoom = false }
+                }
+            }
+        }
     }
 
     private func actionLabel(_ item: SpaceHierarchyItem) -> String {
