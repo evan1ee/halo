@@ -12,11 +12,13 @@ public struct DevicesSettingsActions: Sendable {
         public let name: String
         public let lastSeen: Date?
         public let isCurrent: Bool
-        public init(id: String, name: String, lastSeen: Date?, isCurrent: Bool) {
+        public let trust: DeviceTrust
+        public init(id: String, name: String, lastSeen: Date?, isCurrent: Bool, trust: DeviceTrust = .unknown) {
             self.id = id
             self.name = name
             self.lastSeen = lastSeen
             self.isCurrent = isCurrent
+            self.trust = trust
         }
     }
 
@@ -27,22 +29,35 @@ public struct DevicesSettingsActions: Sendable {
     public let canSignOut: @Sendable () async -> Bool
     /// Signs these sessions out; `nil` on success, otherwise what went wrong.
     public let signOut: @Sendable (_ ids: [String], _ password: String) async -> SignOutFailure?
+    /// Renames a device; `nil` on success, otherwise what went wrong.
+    public let rename: (@Sendable (_ id: String, _ displayName: String) async -> RenameFailure?)?
 
     public enum SignOutFailure: Sendable, Equatable { case wrongPassword, failed }
+    public enum RenameFailure: Sendable, Equatable { case invalidName, forbidden, failed }
 
     /// The account's website, where devices are signed out when Halo can't do it.
     public let accountPage: AccountPageActions?
+    /// Presents interactive verification (`RecoveryView`).
+    public let makeVerifyView: (@MainActor () -> AnyView)?
+    /// Starts SAS verification when verifying another unverified device from a verified current device.
+    public let startOtherDeviceVerification: (@MainActor () async -> Void)?
 
     public init(
         load: @escaping @Sendable () async -> [Row]?,
         canSignOut: @escaping @Sendable () async -> Bool = { false },
         signOut: @escaping @Sendable (_ ids: [String], _ password: String) async -> SignOutFailure? = { _, _ in .failed },
-        accountPage: AccountPageActions? = nil
+        rename: (@Sendable (_ id: String, _ displayName: String) async -> RenameFailure?)? = nil,
+        accountPage: AccountPageActions? = nil,
+        makeVerifyView: (@MainActor () -> AnyView)? = nil,
+        startOtherDeviceVerification: (@MainActor () async -> Void)? = nil
     ) {
         self.accountPage = accountPage
         self.load = load
         self.canSignOut = canSignOut
         self.signOut = signOut
+        self.rename = rename
+        self.makeVerifyView = makeVerifyView
+        self.startOtherDeviceVerification = startOtherDeviceVerification
     }
 }
 
@@ -55,6 +70,9 @@ public final class DevicesSettingsModel {
     /// The sessions the person is about to sign out, until they confirm with the password or cancel.
     public var pendingSignOut: [String]?
     public private(set) var isSigningOut = false
+    /// The device currently being renamed in the alert.
+    public var pendingRename: DevicesSettingsActions.Row?
+    public private(set) var renamingDeviceID: String?
     /// The page that lists the account's devices.
     let accountPage: AccountPageModel?
     private let actions: DevicesSettingsActions
@@ -62,6 +80,25 @@ public final class DevicesSettingsModel {
     public init(actions: DevicesSettingsActions) {
         self.actions = actions
         accountPage = actions.accountPage.map { AccountPageModel(page: .devices, actions: $0) }
+    }
+
+    public var canRename: Bool { actions.rename != nil }
+    public var currentDeviceIsVerified: Bool { rows.first(where: \.isCurrent)?.trust == .verified }
+
+    /// Whether Halo can start verification for this row directly.
+    public func canVerify(_ row: DevicesSettingsActions.Row) -> Bool {
+        guard row.trust == .unverified, actions.makeVerifyView != nil else { return false }
+        if row.isCurrent { return true }
+        return currentDeviceIsVerified && actions.startOtherDeviceVerification != nil
+    }
+
+    public func makeVerifyView() -> AnyView? { actions.makeVerifyView?() }
+
+    public func startVerification(for row: DevicesSettingsActions.Row) async {
+        guard canVerify(row) else { return }
+        if !row.isCurrent {
+            await actions.startOtherDeviceVerification?()
+        }
     }
 
     /// Whether devices are signed out on the account's website, and the server says where that is.
@@ -74,6 +111,33 @@ public final class DevicesSettingsModel {
     }
 
     public var others: [DevicesSettingsActions.Row] { rows.filter { !$0.isCurrent } }
+
+    /// Renames one device after validating the new name locally.
+    public func confirmRename(_ id: String, displayName: String) async {
+        guard let rename = actions.rename, renamingDeviceID == nil else { return }
+        let validated: String
+        do {
+            validated = try SessionDevice.validatedDisplayName(displayName)
+        } catch {
+            self.error = String(localized: "Enter a device name up to 255 characters.", bundle: .module)
+            return
+        }
+        renamingDeviceID = id
+        defer { renamingDeviceID = nil }
+        switch await rename(id, validated) {
+        case nil:
+            error = nil
+            await load()
+        case .invalidName?:
+            error = String(localized: "Enter a device name up to 255 characters.", bundle: .module)
+        case .forbidden?:
+            error = offersAccountPage
+                ? String(localized: "This device can't be renamed here. Manage it on your account page.", bundle: .module)
+                : String(localized: "You don't have permission to rename this device.", bundle: .module)
+        case .failed?:
+            error = String(localized: "That device couldn't be renamed. Check your connection and try again.", bundle: .module)
+        }
+    }
 
     /// Signs these sessions out (the alert has already closed). A wrong password asks again; success reloads the list.
     public func confirmSignOut(_ ids: [String], password: String) async {
@@ -117,8 +181,17 @@ public final class DevicesSettingsModel {
 struct DevicesSettingsView: View {
     @State private var model: DevicesSettingsModel
     @State private var password = ""
+    @State private var renameText = ""
+    @State private var verifying = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(actions: DevicesSettingsActions) { _model = State(initialValue: DevicesSettingsModel(actions: actions)) }
+
+    private var canSaveRename: Bool {
+        guard let pending = model.pendingRename else { return false }
+        let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (try? SessionDevice.validatedDisplayName(trimmed)) != nil && trimmed != pending.name
+    }
 
     var body: some View {
         Group {
@@ -148,42 +221,77 @@ struct DevicesSettingsView: View {
                     }
                     Section {
                         ForEach(model.rows) { row in
-                            VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
-                                Text(row.name)
-                                    .font(HaloTypography.body)
-                                    .foregroundStyle(HaloColor.textPrimary)
-                                Text(model.detail(row))
-                                    .font(HaloTypography.caption)
-                                    .foregroundStyle(row.isCurrent ? HaloColor.success : HaloColor.textSecondary)
-                            }
-                            .swipeActions {
-                                if model.canSignOut, !row.isCurrent {
-                                    Button(String(localized: "Sign out", bundle: .module), role: .destructive) { model.pendingSignOut = [row.id] }
-                                        .disabled(model.isSigningOut)
-                                } else if model.offersAccountPage {
-                                    Button(String(localized: "Manage", bundle: .module)) { Task { await model.openAccountPage(device: row.id) } }
-                                        .disabled(model.accountPage?.isOpen == true)
-                                        .tint(HaloColor.accent)
+                            deviceRow(row)
+                                .swipeActions(edge: .leading) {
+                                    if model.canVerify(row) {
+                                        Button(String(localized: "Verify", bundle: .module)) {
+                                            verifying = true
+                                            if !row.isCurrent { Task { await model.startVerification(for: row) } }
+                                        }
+                                        .tint(HaloColor.success)
+                                    }
                                 }
-                            }
-                            .contextMenu {
-                                if model.canSignOut, !row.isCurrent {
-                                    Button(String(localized: "Sign out", bundle: .module), systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                .swipeActions {
+                                    if model.canSignOut, !row.isCurrent {
+                                        Button(String(localized: "Sign out", bundle: .module), role: .destructive) { model.pendingSignOut = [row.id] }
+                                            .disabled(model.isSigningOut)
+                                    } else if model.offersAccountPage {
+                                        Button(String(localized: "Manage", bundle: .module)) { Task { await model.openAccountPage(device: row.id) } }
+                                            .disabled(model.accountPage?.isOpen == true)
+                                            .tint(HaloColor.accent)
+                                    }
+                                    if model.canRename {
+                                        Button(String(localized: "Rename", bundle: .module)) {
+                                            renameText = row.name
+                                            model.pendingRename = row
+                                        }
+                                        .disabled(model.renamingDeviceID != nil)
+                                        .tint(HaloColor.accent)
+                                    }
+                                }
+                                .contextMenu {
+                                    if model.canVerify(row) {
+                                        Button(String(localized: "Verify", bundle: .module), systemImage: "checkmark.shield") {
+                                            verifying = true
+                                            if !row.isCurrent { Task { await model.startVerification(for: row) } }
+                                        }
+                                    }
+                                    if model.canRename {
+                                        Button(String(localized: "Rename", bundle: .module), systemImage: "pencil") {
+                                            renameText = row.name
+                                            model.pendingRename = row
+                                        }
+                                        .disabled(model.renamingDeviceID != nil)
+                                    }
+                                    if model.canSignOut, !row.isCurrent {
+                                        Button(String(localized: "Sign out", bundle: .module), systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                            model.pendingSignOut = [row.id]
+                                        }
+                                        .disabled(model.isSigningOut)
+                                    } else if model.offersAccountPage {
+                                        Button(String(localized: "Manage on account page", bundle: .module), systemImage: "arrow.up.right") {
+                                            Task { await model.openAccountPage(device: row.id) }
+                                        }
+                                        .disabled(model.accountPage?.isOpen == true)
+                                    }
+                                }
+                                .accessibilityAction(named: String(localized: "Verify", bundle: .module)) {
+                                    if model.canVerify(row) {
+                                        verifying = true
+                                        if !row.isCurrent { Task { await model.startVerification(for: row) } }
+                                    }
+                                }
+                                .accessibilityAction(named: String(localized: "Rename", bundle: .module)) {
+                                    if model.canRename, model.renamingDeviceID == nil {
+                                        renameText = row.name
+                                        model.pendingRename = row
+                                    }
+                                }
+                                .accessibilityAction(named: String(localized: "Sign out", bundle: .module)) {
+                                    if model.canSignOut, !row.isCurrent, !model.isSigningOut {
                                         model.pendingSignOut = [row.id]
                                     }
-                                    .disabled(model.isSigningOut)
-                                } else if model.offersAccountPage {
-                                    Button(String(localized: "Manage on account page", bundle: .module), systemImage: "arrow.up.right") {
-                                        Task { await model.openAccountPage(device: row.id) }
-                                    }
-                                    .disabled(model.accountPage?.isOpen == true)
                                 }
-                            }
-                            .accessibilityAction(named: String(localized: "Sign out", bundle: .module)) {
-                                if model.canSignOut, !row.isCurrent, !model.isSigningOut {
-                                    model.pendingSignOut = [row.id]
-                                }
-                            }
                         }
                     } footer: {
                         Text(model.canSignOut
@@ -219,6 +327,22 @@ struct DevicesSettingsView: View {
         }
         .haloLoadingFade(!model.loaded)
         .alert(
+            String(localized: "Rename device", bundle: .module),
+            isPresented: Binding(
+                get: { model.pendingRename != nil },
+                set: { if !$0 { model.pendingRename = nil; renameText = "" } })) {
+            TextField(String(localized: "Device name", bundle: .module), text: $renameText)
+            Button(String(localized: "Save", bundle: .module)) {
+                guard let target = model.pendingRename else { return }
+                let submitted = renameText
+                model.pendingRename = nil
+                renameText = ""
+                Task { await model.confirmRename(target.id, displayName: submitted) }
+            }
+            .disabled(!canSaveRename)
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
+        }
+        .alert(
             model.pendingSignOut?.count == 1
                 ? String(localized: "Sign out this device?", bundle: .module)
                 : String(localized: "Sign out these devices?", bundle: .module),
@@ -235,8 +359,54 @@ struct DevicesSettingsView: View {
         } message: {
             Text("They'll be signed out and their encrypted messages stay on this account. Enter your password to confirm.", bundle: .module)
         }
+        .sheet(isPresented: $verifying, onDismiss: { Task { await model.load() } }) {
+            model.makeVerifyView()
+        }
         .settingsSubpageChrome(title: String(localized: "Devices", bundle: .module))
         .refreshable { await model.load() }
         .task { await model.load() }
+    }
+
+    @ViewBuilder
+    private func deviceRow(_ row: DevicesSettingsActions.Row) -> some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(row.name)
+                    .font(HaloTypography.body)
+                    .foregroundStyle(HaloColor.textPrimary)
+                HStack(spacing: HaloSpacing.xs) {
+                    trustPill(for: row.trust)
+                    if model.renamingDeviceID == row.id {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+            } else {
+                HStack(alignment: .center, spacing: HaloSpacing.xs) {
+                    Text(row.name)
+                        .font(HaloTypography.body)
+                        .foregroundStyle(HaloColor.textPrimary)
+                    if model.renamingDeviceID == row.id {
+                        ProgressView().controlSize(.small)
+                    }
+                    Spacer(minLength: HaloSpacing.xs)
+                    trustPill(for: row.trust)
+                }
+            }
+            Text(model.detail(row))
+                .font(HaloTypography.caption)
+                .foregroundStyle(row.isCurrent ? HaloColor.success : HaloColor.textSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private func trustPill(for trust: DeviceTrust) -> some View {
+        switch trust {
+        case .verified:
+            HaloStatusPill(String(localized: "Verified", bundle: .module), systemImage: "checkmark.shield.fill", tone: .teal)
+        case .unverified:
+            HaloStatusPill(String(localized: "Unverified", bundle: .module), systemImage: "exclamationmark.shield", tone: .orange)
+        case .unknown:
+            EmptyView()
+        }
     }
 }

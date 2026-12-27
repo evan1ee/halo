@@ -26,7 +26,10 @@ let package = Package(
             dependencies: ["HaloFoundation", .product(name: "Crypto", package: "swift-crypto")],
             resources: [.process("Resources")]
         ),
-        .testTarget(name: "HaloDomainTests", dependencies: ["HaloDomain", "HaloFoundation"]),
+        .testTarget(
+            name: "HaloDomainTests",
+            dependencies: ["HaloDomain", "HaloFoundation", .product(name: "Crypto", package: "swift-crypto")]
+        ),
 
         .target(name: "HaloTestSupport", dependencies: ["HaloDomain", "HaloFoundation"]),
         .testTarget(name: "HaloTestSupportTests", dependencies: ["HaloTestSupport", "HaloDomain", "HaloFoundation"]),
