@@ -2,7 +2,7 @@
 
 | Feature | Wire Protocol / Event Type | Halo iOS | Halo Web | Notes |
 |---|---|---|---|---|
-| **Matrix Auth & Sessions** | `m.login.password`, `.well-known`, OAuth 2.0 / OIDC | Full | Full | Password + OIDC Authorization Code (PKCE) with token refresh + multi-session IndexedDB metadata |
+| **Matrix Auth & Sessions** | `m.login.password`, `.well-known`, OAuth 2.0 / OIDC | Full | Full | Password + OIDC Authorization Code (PKCE) with token refresh + in-app password change (`logout_devices: false`) + multi-session IndexedDB metadata |
 | **E2EE & Crypto** | Olm/Megolm (Rust `matrix-sdk-crypto`) | Full | Full | Identical Rust crypto core via `@matrix-org/matrix-sdk-crypto-wasm` |
 | **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Full | Interactive SAS emoji/decimal verification (incoming + outgoing), device list/trust/rename/sign-out, recovery key setup & restore |
 | **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |

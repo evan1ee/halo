@@ -1,4 +1,5 @@
-import { MatrixError, type MatrixClient } from 'matrix-js-sdk';
+import type { MatrixClient } from 'matrix-js-sdk';
+import { acceptsPassword, isAuthChallenge, passwordAuth } from './passwordAuth';
 
 export type DeviceTrust = 'verified' | 'unverified' | 'unknown';
 
@@ -63,15 +64,6 @@ export async function renameDevice(
   await client.setDeviceDetails(deviceId, { display_name: trimmed });
 }
 
-function isUiaaChallenge(err: unknown): err is MatrixError {
-  return err instanceof MatrixError && err.httpStatus === 401 && Array.isArray(err.data?.flows);
-}
-
-function acceptsPasswordFlow(err: MatrixError): boolean {
-  const flows = err.data.flows as Array<{ stages?: string[] }>;
-  return flows.some((flow) => Array.isArray(flow.stages) && flow.stages.length === 1 && flow.stages[0] === 'm.login.password');
-}
-
 export async function signOutDevice(
   client: MatrixClient,
   deviceId: string,
@@ -85,20 +77,14 @@ export async function signOutDevice(
     await client.deleteDevice(deviceId);
     return { needsPassword: false };
   } catch (err) {
-    if (!isUiaaChallenge(err)) throw err;
-    if (!acceptsPasswordFlow(err)) {
+    if (!isAuthChallenge(err)) throw err;
+    if (!acceptsPassword(err)) {
       throw new Error('Your homeserver requires re-authentication on its account page to remove devices.', { cause: err });
     }
     if (!password) {
       return { needsPassword: true };
     }
-    const auth = {
-      type: 'm.login.password',
-      session: err.data.session as string,
-      identifier: { type: 'm.id.user', user: client.getSafeUserId() },
-      password,
-    };
-    await client.deleteDevice(deviceId, auth);
+    await client.deleteDevice(deviceId, passwordAuth(client, err, password));
     return { needsPassword: false };
   }
 }

@@ -1,5 +1,6 @@
 import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk';
 import { decodeRecoveryKey, type CryptoApi, type KeyBackupInfo } from 'matrix-js-sdk/lib/crypto-api/index.js';
+import { acceptsPassword, isAuthChallenge, passwordAuth } from './passwordAuth';
 import { CROSS_SIGNING_SECRETS, isOffline, type RecoveryKeyHolder } from './recovery';
 
 /**
@@ -120,32 +121,20 @@ async function authorise(client: MatrixClient, attempt: IdentityAttempt, ensureA
   if (await publishedMasterKey(client)) throw new IdentityError('exists');
   for (let wrong = false; ; wrong = true) {
     ensureActive();
-    const flows = challenge.data.flows as Array<{ stages: string[] }>;
-    if (!flows.some(({ stages }) => stages.length === 1 && stages[0] === 'm.login.password')) {
-      throw new IdentityError('unsupportedAuth');
-    }
+    if (!acceptsPassword(challenge)) throw new IdentityError('unsupportedAuth');
     const password = await attempt.requestPassword(wrong);
     ensureActive();
     if (password === null) throw new IdentityError('cancelled');
     if (await publishedMasterKey(client)) throw new IdentityError('exists');
     ensureActive();
     try {
-      await upload({
-        type: 'm.login.password',
-        identifier: { type: 'm.id.user', user: client.getSafeUserId() },
-        password,
-        session: challenge.data.session,
-      });
+      await upload(passwordAuth(client, challenge, password));
       return;
     } catch (err) {
       if (!isAuthChallenge(err)) throw err;
       challenge = err;
     }
   }
-}
-
-function isAuthChallenge(err: unknown): err is MatrixError {
-  return err instanceof MatrixError && err.httpStatus === 401 && Array.isArray(err.data.flows);
 }
 
 /** Read from the server: this device's own copy can hold keys that were never published, or miss ones made elsewhere. */
