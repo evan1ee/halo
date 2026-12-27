@@ -657,6 +657,16 @@
         }
       }
     },
+    "Can't reach the server. Your account was not deactivated; try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the server. Your account was not deactivated; try again."
+          }
+        }
+      }
+    },
     "Can't reach the server. Your article was kept." : {
       "localizations" : {
         "en" : {
@@ -733,6 +743,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose someone else to give the card to."
+          }
+        }
+      }
+    },
+    "Confirm the link in your email before continuing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the link in your email before continuing."
           }
         }
       }
@@ -1177,6 +1197,16 @@
         }
       }
     },
+    "Enter a valid email address and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid email address and try again."
+          }
+        }
+      }
+    },
     "Enter a valid server name, like matrix.org." : {
       "localizations" : {
         "en" : {
@@ -1463,6 +1493,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Local data couldn't be read. Sign out and sign in again if this keeps happening."
+          }
+        }
+      }
+    },
+    "Manage and deactivate this account on your server provider's website." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage and deactivate this account on your server provider's website."
           }
         }
       }
@@ -1957,6 +1997,16 @@
         }
       }
     },
+    "That email address is already linked to an account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That email address is already linked to an account."
+          }
+        }
+      }
+    },
     "That file can't be sent." : {
       "localizations" : {
         "en" : {
@@ -2047,6 +2097,16 @@
         }
       }
     },
+    "That password is wrong. Your account was not deactivated." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That password is wrong. Your account was not deactivated."
+          }
+        }
+      }
+    },
     "That person isn't banned from this room." : {
       "localizations" : {
         "en" : {
@@ -2117,6 +2177,16 @@
         }
       }
     },
+    "That registration token isn't valid. Check it and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That registration token isn't valid. Check it and try again."
+          }
+        }
+      }
+    },
     "That room wasn't found." : {
       "localizations" : {
         "en" : {
@@ -2143,6 +2213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That text is too long. Shorten it and try again."
+          }
+        }
+      }
+    },
+    "That username is already taken. Try a different one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That username is already taken. Try a different one."
           }
         }
       }
@@ -2397,6 +2477,16 @@
         }
       }
     },
+    "The server didn't accept that password. Choose a longer or less common one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server didn't accept that password. Choose a longer or less common one."
+          }
+        }
+      }
+    },
     "The server didn't allow this. You may not be allowed to approve people, or this person is already in the chat or banned." : {
       "localizations" : {
         "en" : {
@@ -2607,6 +2697,16 @@
         }
       }
     },
+    "This server can't verify registration tokens." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server can't verify registration tokens."
+          }
+        }
+      }
+    },
     "This server doesn't offer a sign-in method Halo supports." : {
       "localizations" : {
         "en" : {
@@ -2617,12 +2717,42 @@
         }
       }
     },
+    "This server doesn't support creating an account through the browser from Halo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn't support creating an account through the browser from Halo."
+          }
+        }
+      }
+    },
     "This server doesn't support the sync Halo needs." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This server doesn't support the sync Halo needs."
+          }
+        }
+      }
+    },
+    "This server isn't accepting new accounts right now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server isn't accepting new accounts right now."
+          }
+        }
+      }
+    },
+    "This server requires a sign-up step Halo doesn't support." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server requires a sign-up step Halo doesn't support."
           }
         }
       }
@@ -2723,6 +2853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unread"
+          }
+        }
+      }
+    },
+    "Usernames can use lowercase letters, numbers, dots, underscores, hyphens, equals, slashes, and plus signs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usernames can use lowercase letters, numbers, dots, underscores, hyphens, equals, slashes, and plus signs."
           }
         }
       }
@@ -3123,6 +3263,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You: "
+          }
+        }
+      }
+    },
+    "Your account couldn't be deactivated. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account couldn't be deactivated. Try again."
           }
         }
       }

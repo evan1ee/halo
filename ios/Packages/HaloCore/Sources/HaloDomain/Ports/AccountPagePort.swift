@@ -8,6 +8,8 @@ public enum AccountPage: Sendable, Hashable {
     case devices
     /// One of them, by device ID.
     case device(String)
+    /// Deactivating the account on the identity provider's website.
+    case deactivate
 }
 
 public protocol AccountPagePort: Sendable {

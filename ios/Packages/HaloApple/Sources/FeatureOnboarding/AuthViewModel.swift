@@ -22,6 +22,7 @@ public final class AuthViewModel {
     }
 
     private var lastMethod: (host: String, supportsPassword: Bool, supportsOIDC: Bool)?
+    private var currentServer: ServerDetails?
     private var pendingLocalpart: String?
 
     /// Where someone without an account can find a provider: a community-run list.
@@ -40,14 +41,21 @@ public final class AuthViewModel {
 
     public var canSubmitServer: Bool { !server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     public var canSubmitCredentials: Bool { !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty }
+    public var canCreateAccount: Bool { registrationPort != nil && currentServer != nil }
 
     private let coordinator: SessionCoordinator
+    private let registrationPort: (any RegistrationPort)?
     /// Presents the OIDC authorization URL in `ASWebAuthenticationSession` and returns the callback URL, or `nil` if cancelled.
     public var runWebAuth: (@MainActor (URL) async -> URL?)?
     private var observation: Task<Void, Never>?
 
-    public init(coordinator: SessionCoordinator, runWebAuth: (@MainActor (URL) async -> URL?)? = nil) {
+    public init(
+        coordinator: SessionCoordinator,
+        registrationPort: (any RegistrationPort)? = nil,
+        runWebAuth: (@MainActor (URL) async -> URL?)? = nil
+    ) {
         self.coordinator = coordinator
+        self.registrationPort = registrationPort
         self.runWebAuth = runWebAuth
     }
 
@@ -81,7 +89,34 @@ public final class AuthViewModel {
         password = ""
         pendingLocalpart = nil
         lastMethod = nil
+        currentServer = nil
         await coordinator.changeServer()
+    }
+
+    public func makeRegistrationViewModel() -> RegistrationViewModel? {
+        guard let registrationPort, let currentServer else { return nil }
+        return RegistrationViewModel(
+            server: currentServer,
+            port: registrationPort,
+            coordinator: coordinator,
+            onCreateWithOIDC: { [weak self] in
+                await self?.createAccountWithOIDC()
+            }
+        )
+    }
+
+    /// Starts OIDC / OAuth 2.0 account creation via the injected `runWebAuth` presenter.
+    public func createAccountWithOIDC() async {
+        guard let url = await coordinator.beginOAuthRegistration() else { return }
+        guard let presenter = runWebAuth else {
+            await coordinator.cancelOAuth()
+            return
+        }
+        if let callback = await presenter(url) {
+            await coordinator.completeOAuth(callbackURL: callback)
+        } else {
+            await coordinator.cancelOAuth()
+        }
     }
 
     public func submitCredentials() async {
@@ -120,6 +155,7 @@ public final class AuthViewModel {
                 pendingLocalpart = nil
             }
             lastMethod = nil
+            currentServer = nil
             errorMessage = failure.map { HaloErrorCopy.message(for: $0, during: .findServer) }
         case .discovering:
             screen = .discovering
@@ -133,6 +169,7 @@ public final class AuthViewModel {
             errorMessage = nil
         case .choosingMethod(let details, let failure):
             let host = details.homeserverURL.host() ?? ""
+            currentServer = details
             lastMethod = (host: host, supportsPassword: details.supportsPassword, supportsOIDC: details.supportsOIDC)
             if let pendingLocalpart {
                 username = pendingLocalpart
@@ -154,6 +191,7 @@ public final class AuthViewModel {
             password = ""
             pendingLocalpart = nil
             lastMethod = nil
+            currentServer = nil
             userLabel = user.rawValue
         case .softLoggedOut:
             screen = .softLoggedOut

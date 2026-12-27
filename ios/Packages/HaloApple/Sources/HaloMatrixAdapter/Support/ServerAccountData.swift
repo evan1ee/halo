@@ -74,6 +74,25 @@ struct ClientServerAPI: Sendable {
         return try await sendOnce(method, access, path, query: query, version: version, payload: payload)
     }
 
+    /// An unauthenticated Client-Server request (used for pre-login registration discovery and flows).
+    func sendUnauthenticated(_ method: Method, homeserver: URL, _ path: String, query: [URLQueryItem] = [], version: String? = "v3",
+                             body: [String: Any]? = nil) async throws(HaloError) -> Response {
+        let payload: Data?
+        do { payload = try body.map { try JSONSerialization.data(withJSONObject: $0) } } catch { throw .internal(code: "REQUEST_ENCODE") }
+        do {
+            var request = URLRequest(url: try Self.url(homeserver: homeserver.absoluteString, version: version, path: path, query: query), timeoutInterval: 20)
+            request.httpMethod = method.rawValue
+            if let payload {
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.httpBody = payload
+            }
+            let (data, response) = try await fetch(request)
+            return Response(status: response.statusCode, data: data)
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
     /// The response body, `nil` for 404 (no such state or account data), an error for anything else that isn't 200.
     func get(_ client: Client, _ path: String, query: [URLQueryItem] = [], version: String = "v3") async throws -> Data? {
         let response = try await send(.get, Access(client), path, query: query, version: version)

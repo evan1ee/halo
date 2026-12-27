@@ -203,6 +203,47 @@ public actor SessionCoordinator {
         }
     }
 
+    /// Starts an OIDC / OAuth 2.0 account-creation flow on the selected server and returns the authorization URL.
+    public func beginOAuthRegistration() async -> URL? {
+        guard case .choosingMethod(let details, _) = state else { return nil }
+        guard details.supportsOIDC else {
+            state = .choosingMethod(details, failure: .unsupported("NO_OIDC_REGISTRATION"))
+            return nil
+        }
+        state = .authenticating(details)
+        do {
+            return try await port.oauthURL(on: details, createAccount: true)
+        } catch {
+            state = .choosingMethod(details, failure: error)
+            return nil
+        }
+    }
+
+    /// Restores and persists a session returned by password UIAA registration, transitioning to `.ready`.
+    public func adoptRegisteredSession(_ session: StoredSession) async -> HaloError? {
+        guard case .choosingMethod(let details, _) = state else { return .internal(code: "INVALID_STATE") }
+        if excludedAccounts.contains(session.userID) {
+            return .unsupported("ACCOUNT_ALREADY_ADDED")
+        }
+        state = .authenticating(details)
+        do {
+            try await port.restore(session)
+        } catch {
+            state = .choosingMethod(details, failure: nil)
+            return error
+        }
+        do {
+            try await persist(session)
+        } catch {
+            try? await port.logout()  // best-effort: cleanup of unpersisted session
+            state = .choosingMethod(details, failure: nil)
+            return error
+        }
+        sessionGeneration &+= 1
+        becomeReady(session.userID)
+        return nil
+    }
+
     public func completeOAuth(callbackURL: URL) async {
         guard case .authenticating(let details) = state else { return }
         let session: StoredSession
@@ -259,6 +300,21 @@ public actor SessionCoordinator {
         var failure = await logoutOnServer()
         do { try await deleteStoredSession() } catch { failure = failure ?? error }
         state = .signedOut(failure: failure)
+    }
+
+    /// Completes local cleanup after the server has already deactivated the account (no server logout request is sent).
+    public func completeDeactivation() async {
+        switch state {
+        case .ready, .softLoggedOut: break
+        default: return
+        }
+        sessionGeneration &+= 1
+        state = .signingOut
+        stopObservingUpdates()
+        if let beforeSignOut { _ = await answer(of: Task { await beforeSignOut() }, within: signOutTimeout) }
+        await port.purgeLocalSession()
+        try? await deleteStoredSession()  // best-effort: removes deactivated session from Keychain
+        state = .signedOut(failure: nil)
     }
 
     // MARK: Private

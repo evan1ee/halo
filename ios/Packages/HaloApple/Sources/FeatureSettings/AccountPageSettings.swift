@@ -36,15 +36,19 @@ public final class AccountPageModel {
         isAvailable = address != nil
     }
 
-    /// Shows `page` (this model's own when `nil`) and returns once it is closed; `false` when it couldn't be shown.
-    /// The address is asked for again: the server may have moved it since `load()`.
+    /// Shows `page` (this model's own when `nil`), falling back to `fallback` when the server returns no address for the
+    /// primary page, and returns once it is closed; `false` when it couldn't be shown.
     @discardableResult
-    public func open(_ other: AccountPage? = nil) async -> Bool {
+    public func open(_ other: AccountPage? = nil, fallback: AccountPage? = nil) async -> Bool {
         guard !isOpen else { return false }
         isOpen = true
         failed = false
         defer { isOpen = false }
-        guard let address = try? await actions.port.address(of: other ?? page) else {  // best-effort: `failed` tells the person
+        var resolved = try? await actions.port.address(of: other ?? page)  // best-effort: `failed` tells the person
+        if resolved == nil, let fallback {
+            resolved = try? await actions.port.address(of: fallback)  // best-effort: `failed` tells the person
+        }
+        guard let address = resolved else {
             failed = true
             return false
         }

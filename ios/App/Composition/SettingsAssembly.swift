@@ -49,6 +49,7 @@ extension AppRoot {
             devices: deviceSettings(),
             accountPage: accountPageActions(),
             changePassword: changePasswordActions(),
+            deactivateAccount: deactivateAccountActions(),
             inviteBlocking: inviteBlockingPort,
             verifyDevice: VerifyDeviceAction(
                 isNeeded: { [weak self] in self?.recovery.needsRecovery ?? false },
@@ -299,6 +300,32 @@ extension AppRoot {
                     }
                 }
                 return .changed
+            }
+        )
+    }
+
+    func deactivateAccountActions() -> DeactivateAccountActions {
+        let port = deactivationPort
+        let session = sessionCoordinator
+        let userID = signedInUser?.rawValue
+        return DeactivateAccountActions(
+            userID: userID,
+            isAvailable: { await port.canDeactivateInApp() },
+            deactivate: { password, erase in
+                do throws(HaloError) {
+                    try await port.deactivate(password: password, erase: erase)
+                } catch {
+                    if error == .unauthorized(soft: false) {
+                        await session.completeDeactivation()
+                        return .deactivated
+                    }
+                    if error == .invalidInput("CURRENT_PASSWORD") {
+                        return .wrongPassword
+                    }
+                    return .failed(HaloErrorCopy.message(for: error, during: .deactivateAccount))
+                }
+                await session.completeDeactivation()
+                return .deactivated
             }
         )
     }

@@ -47,6 +47,7 @@ public struct SettingsConfiguration {
     /// The account's website in Settings → Security; `nil` leaves only a text about it.
     public let accountPage: AccountPageActions?
     public let changePassword: ChangePasswordActions?
+    public let deactivateAccount: DeactivateAccountActions?
     /// Blocking invitations in Settings → Privacy; `nil` hides it.
     public let inviteBlocking: (any InviteBlockingPort)?
     public let verifyDevice: VerifyDeviceAction?
@@ -90,6 +91,7 @@ public struct SettingsConfiguration {
         devices: DevicesSettingsActions? = nil,
         accountPage: AccountPageActions? = nil,
         changePassword: ChangePasswordActions? = nil,
+        deactivateAccount: DeactivateAccountActions? = nil,
         inviteBlocking: (any InviteBlockingPort)? = nil,
         verifyDevice: VerifyDeviceAction? = nil,
         diagnostics: (@Sendable () async -> String)? = nil,
@@ -127,6 +129,7 @@ public struct SettingsConfiguration {
         self.devices = devices
         self.accountPage = accountPage
         self.changePassword = changePassword
+        self.deactivateAccount = deactivateAccount
         self.inviteBlocking = inviteBlocking
         self.verifyDevice = verifyDevice
         self.diagnostics = diagnostics
@@ -187,7 +190,9 @@ public struct SettingsView: View {
     private var stickerPacks: StickerPackSettingsActions? { config.stickerPacks }
     private var devices: DevicesSettingsActions? { config.devices }
     private var changePassword: ChangePasswordActions? { config.changePassword }
+    private var deactivateAccount: DeactivateAccountActions? { config.deactivateAccount }
     @State private var canChangePassword = false
+    @State private var canDeactivateInApp = false
     @State private var confirmingNewRecoveryKey = false
     @State private var changingRecoveryKey = false
     private var verifyDevice: VerifyDeviceAction? { config.verifyDevice }
@@ -254,7 +259,7 @@ public struct SettingsView: View {
     }
 
     private var hasSecuritySection: Bool {
-        security != nil || appLock != nil || (changePassword != nil && canChangePassword)
+        security != nil || appLock != nil || (changePassword != nil && canChangePassword) || (deactivateAccount != nil && canDeactivateInApp)
     }
 
     private var hasStorageSection: Bool {
@@ -433,6 +438,8 @@ public struct SettingsView: View {
                             devices: devices,
                             changePassword: changePassword,
                             canChangePassword: canChangePassword,
+                            deactivateAccount: deactivateAccount,
+                            canDeactivateInApp: canDeactivateInApp,
                             onVerifyTap: { verifying = true },
                             onSetUpRecovery: startRecoverySetup,
                             onChangeRecoveryKey: { confirmingNewRecoveryKey = true },
@@ -630,6 +637,9 @@ public struct SettingsView: View {
         }
         if let changePassword {
             canChangePassword = await changePassword.isAvailable()
+        }
+        if let deactivateAccount {
+            canDeactivateInApp = await deactivateAccount.isAvailable()
         }
         if let notificationStatus {
             notifications = await notificationStatus()

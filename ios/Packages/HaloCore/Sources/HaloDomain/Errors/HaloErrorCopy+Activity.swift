@@ -2,7 +2,7 @@ extension HaloErrorCopy {
     /// What the person was doing when it failed.
     public enum Activity: Sendable, Equatable, CaseIterable {
         // Signing in and encryption. `findServer` also covers what the sign-in screen says before any password was sent.
-        case findServer, signIn, verifyWithRecoveryKey, setUpRecovery, resetIdentity
+        case findServer, signIn, register, deactivateAccount, verifyWithRecoveryKey, setUpRecovery, resetIdentity
         // People, rooms and lists.
         case startChat, viewProfile, changeRoom, changeRoomPhoto, loadMedia, searchMessages, shareToHalo
         case previewRoom, joinRoom, rejoinRoom, acceptInvitation, declineInvitation, requestToJoin, cancelJoinRequest

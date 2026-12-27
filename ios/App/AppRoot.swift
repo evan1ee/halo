@@ -99,6 +99,8 @@ final class AppRoot {
     let notificationKeywordsPort: MatrixNotificationKeywordsPort
     let devicesPort: MatrixDevicesPort
     let passwordPort: MatrixAccountPasswordPort
+    let deactivationPort: MatrixAccountDeactivationPort
+    let registrationPort: MatrixRegistrationPort
     let inviteBlockingPort: MatrixInviteBlockingPort
     let accountPagePort: MatrixAccountPagePort
     let storage: StorageCoordinator
@@ -200,6 +202,8 @@ final class AppRoot {
         self.devicesPort = MatrixDevicesPort(session: session)
         self.publicRoomsPort = MatrixPublicRoomsPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
+        self.deactivationPort = MatrixAccountDeactivationPort(session: session)
+        self.registrationPort = MatrixRegistrationPort(allowsLocalHTTP: Self.allowsLocalNetworking)
         self.inviteBlockingPort = MatrixInviteBlockingPort(session: session)
         self.accountPagePort = MatrixAccountPagePort(session: session, allowsLocalHTTP: Self.allowsLocalNetworking)
 
@@ -299,9 +303,13 @@ final class AppRoot {
         }
 
         let webAuth = services.webAuth
-        auth = AuthViewModel(coordinator: sessionCoordinator, runWebAuth: { url in
-            await webAuth.authenticate(url: url, callbackScheme: "one.mbm.halo")
-        })
+        auth = AuthViewModel(
+            coordinator: sessionCoordinator,
+            registrationPort: registrationPort,
+            runWebAuth: { url in
+                await webAuth.authenticate(url: url, callbackScheme: "one.mbm.halo")
+            }
+        )
         roomList = RoomListViewModel(
             session: sessionCoordinator, rooms: roomCoordinator, readState: readState,
             sync: sync, receipts: receipts, actions: roomPort, media: media

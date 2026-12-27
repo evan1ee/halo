@@ -22,6 +22,7 @@ struct SignInContent: View {
     @Bindable var model: AuthViewModel
     @FocusState private var focus: Field?
     @State private var showingAccountHelp = false
+    @State private var registrationModel: RegistrationViewModel?
     @State private var confirmingRestoreSignOut = false
     @State private var confirmingDamagedSignOut = false
     @State private var showingPassword = false
@@ -122,6 +123,14 @@ struct SignInContent: View {
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
             Text("Drafts and unsent messages on this device will be removed. Your account and messages on the server stay safe.", bundle: .module)
+        }
+        .sheet(isPresented: Binding(get: { registrationModel != nil }, set: { if !$0 { registrationModel = nil } })) {
+            if let registrationModel {
+                RegistrationView(model: registrationModel)
+            }
+        }
+        .onChange(of: model.screen) { _, screen in
+            if screen == .signedIn { registrationModel = nil }
         }
     }
 
@@ -236,6 +245,17 @@ struct SignInContent: View {
             .buttonStyle(.haloPrimary)
             .disabled(!model.canSubmitCredentials || isBusy)
         }
+        if model.canCreateAccount {
+            Button {
+                registrationModel = model.makeRegistrationViewModel()
+            } label: {
+                Text("Create account", bundle: .module)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.haloSecondary)
+            .disabled(isBusy)
+            .accessibilityIdentifier("create-account")
+        }
         Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
             .frame(minHeight: 44)
             .disabled(isBusy)
@@ -254,7 +274,7 @@ struct SignInContent: View {
             .accessibilityValue(showingAccountHelp ? String(localized: "Expanded", bundle: .module) : String(localized: "Collapsed", bundle: .module))
             if showingAccountHelp {
                 VStack(alignment: .leading, spacing: HaloSpacing.s) {
-                    Text("You get a Matrix account from a provider, much like an email address. Create one on a provider's website, then enter the address you get here. Halo doesn't create accounts.", bundle: .module)
+                    Text("You get a Matrix account from a provider, much like an email address. Enter a server above to create an account if that server supports it, or choose a provider from the list below.", bundle: .module)
                         .foregroundStyle(HaloColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let url = AuthViewModel.providerListURL {
