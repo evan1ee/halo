@@ -26,7 +26,6 @@ Status legend:
 | `Q-APPSTORE` | Replace `[https://YOUR_DOMAIN/support]` and `[https://YOUR_DOMAIN/privacy]` placeholders in [APP_STORE_METADATA.md](APP_STORE_METADATA.md) and publish [SUPPORT.md](SUPPORT.md) / [PRIVACY_POLICY.md](PRIVACY_POLICY.md). | **Confirmed unresolved** |
 | `R-14` / `V-PUSH-3` | Request Apple `com.apple.developer.usernotifications.filtering` entitlement; NSE currently falls back to silent empty passive content (`ios/NotificationService/NotificationService.swift:120`). | **Confirmed unresolved** |
 | `R-18` | Classic sync (`SyncSettingsV2`) exposes no sync filter / lazy-load members in pinned SDK `26.11.17-halo.2` (`MatrixSessionPort.swift`); requires upstream `matrix-rust-sdk` change + SDK bump. | **Confirmed unresolved** |
-| `R-21` | `MatrixTimelinePort.sendSticker` (`MatrixTimelinePort.swift:409`) still uses unqueued `room.sendRaw` (no offline retry). Halo's patched SDK now exposes `timeline.sendRawQueued`, so this can be migrated locally; upstreaming the patch is `IMQ-8`. | **Confirmed unresolved** |
 
 ## 3. Legal Approvals
 
@@ -71,5 +70,6 @@ All items below are **Previously unresolved; current status unknown** (require p
 | `V-COIN-E2EE-1` (live MSC4268) | `CoinHistoryShareTests` (`coinInvitedMember`, `coinReinvitedMember`, `coinPartialKeys`) pass against local Synapse; MSC4268 `#if DEBUG` guard verified in Release build + CI. | **Verified resolved** |
 | Acknowledgements UI | `FeatureSettings/Acknowledgements.swift` + `acknowledgements.csv` + unit tests implemented (legal review of notices stays in `V-LEGAL`). | **Verified resolved** |
 | `M20-2` / `M20-4` / `M20-7` | In-app voice playback (`AVAudioPlayerEngine`), poll voting (`MatrixTimelinePort.sendPollResponse`), and content reporting (`MatrixRoomPort.reportContent`) are implemented in code on `main`. | **Verified resolved** |
-| Account lifecycle (Item 9) | In-app account registration (password UIAA dummy/token/terms/email + OIDC `prompt=create`, honest CAPTCHA fallback) and permanent account deactivation (`POST /_matrix/client/v3/account/deactivate` UIAA + OIDC `accountDeactivate` routing with full per-account local cleanup). | **Implemented on `feat/account-lifecycle`** |
+| Account lifecycle (Item 9) | In-app account registration (password UIAA dummy/token/terms/email + OIDC `prompt=create`, honest CAPTCHA fallback) and permanent account deactivation (`POST /_matrix/client/v3/account/deactivate` UIAA + OIDC `accountDeactivate` routing with full per-account local cleanup). | **Verified resolved (merged on `main`, PR #214)** |
+| `R-21` | `MatrixTimelinePort.sendSticker` now sends `m.sticker` via `timeline.sendRawQueued` for offline retry (upstreaming the SDK patch remains `IMQ-8`). | **Verified resolved** |
 | `V-PUSH-2` / `V-RS-7` / `D143` / `D113` | Stock Sygnal count pushes (replaced by `infra/sygnal`), Synapse sliding-sync counts (classic sync used), dedicated review server (replaced by `infra/review`), prebuilt-only SDK (replaced by `ios/SDKVERSION.md`). | **Obsolete** |

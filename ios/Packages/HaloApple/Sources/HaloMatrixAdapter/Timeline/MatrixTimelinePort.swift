@@ -464,8 +464,7 @@ final class MatrixTimelineSession: TimelineSession {
 
     func sendSticker(_ sticker: Sticker) async throws(HaloError) {
         do {
-            // Not through the send queue: `send_raw` sends at once and fails when offline.
-            _ = try await room.sendRaw(eventType: "m.sticker", content: try Self.stickerContent(sticker), requestConfigOverride: nil)
+            _ = try await timeline.sendRawQueued(eventType: "m.sticker", contentJson: try Self.stickerContent(sticker))
         } catch { throw ErrorMapper.map(error) }
     }
 
