@@ -103,6 +103,18 @@ struct RoomJoinRequestsModelTests {
         #expect(rooms.sentInvites.isEmpty)
     }
 
+    @Test("a screen that has gone away writes nothing over what the next one shows")
+    func cancelled() async throws {
+        let ann = try request("ann")
+        admin.setJoinRequests([ann])
+        await read()
+        admin.setState(.none)
+        let leaving = Task { await model.follow() }
+        leaving.cancel()
+        await leaving.value
+        #expect(model.requests == [ann] && model.answers.canApprove)
+    }
+
     @Test("a list that can't be read is an error, not an empty list")
     func failure() async {
         admin.fail(with: .network(retryable: true))

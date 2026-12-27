@@ -32,14 +32,19 @@ public final class RoomJoinRequestsModel {
         self.media = media
     }
 
-    /// Keeps the list up to date until the calling task ends.
+    /// Keeps the list up to date until the calling task ends. Chat info and the page of requests take turns: the one that goes away
+    /// is cancelled while the other starts, and must not write what it was still waiting for over what the other has read since.
     public func follow() async {
         loadError = nil
-        answers = RoomJoinRequestAnswers(await admin.state(of: room))
+        let first = RoomJoinRequestAnswers(await admin.state(of: room))
+        guard !Task.isCancelled else { return }
+        answers = first
         do throws(HaloError) {
             for await current in try await admin.joinRequests(in: room) {
                 // The level can have changed along with the list (the user was made a moderator, or no longer is one).
-                answers = RoomJoinRequestAnswers(await admin.state(of: room))
+                let now = RoomJoinRequestAnswers(await admin.state(of: room))
+                guard !Task.isCancelled else { return }
+                answers = now
                 requests = answers.isEmpty ? [] : current.filter { !answered.contains($0.id) }
                 hasLoaded = true
             }
