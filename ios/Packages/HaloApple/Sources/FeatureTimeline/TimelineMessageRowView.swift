@@ -414,10 +414,15 @@ private struct MessageExternalFooterView: View {
 
 private struct MessageTextBodyView: View {
     let row: TimelineRow
+    let model: TimelineViewModel
 
     var body: some View {
         if let richText = row.richText {
-            RichTextMessageView(document: richText, isOwn: row.style == .ownMessage)
+            RichTextMessageView(
+                document: richText,
+                isOwn: row.style == .ownMessage,
+                loadEmoticon: { mxc in await model.emoticonData(for: mxc) }
+            )
         } else {
             Text(row.styled ?? AttributedString(row.text))
         }
@@ -458,10 +463,10 @@ private struct MessageTextBubbleView: View {
 
     @ViewBuilder private var words: some View {
         if model.translations.state(of: row) == nil {
-            MessageTextBodyView(row: row)
+            MessageTextBodyView(row: row, model: model)
         } else {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
-                MessageTextBodyView(row: row)
+                MessageTextBodyView(row: row, model: model)
                 MessageTranslationView(row: row, model: model)
             }
         }
@@ -1077,7 +1082,11 @@ private struct NoticeRowContent: View {
         VStack(alignment: .leading, spacing: 2) {
             Group {
                 if let richText = row.richText {
-                    RichTextMessageView(document: richText, isOwn: false)
+                    RichTextMessageView(
+                        document: richText,
+                        isOwn: false,
+                        loadEmoticon: { mxc in await model.emoticonData(for: mxc) }
+                    )
                         .font(.callout)
                         .haloBackdropChip()
                         .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
@@ -1131,8 +1140,25 @@ private struct EmoteRowContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(row.text).italic()
-                .haloBackdropChip()
+            Group {
+                if let richText = row.richText {
+                    HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
+                        if let sender = row.sender, !sender.isEmpty {
+                            Text(sender).italic()
+                        }
+                        RichTextMessageView(
+                            document: richText,
+                            isOwn: row.isOwn,
+                            loadEmoticon: { mxc in await model.emoticonData(for: mxc) }
+                        )
+                        .italic()
+                    }
+                    .haloBackdropChip()
+                } else {
+                    Text(row.text).italic()
+                        .haloBackdropChip()
+                }
+            }
                 .modifier(OptionalTextDragModifier(text: TimelineDragExtractor.text(for: row)))
                 .contentShape(.rect)
                 .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: onTriggerActions))

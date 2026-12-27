@@ -153,7 +153,8 @@ extension AppRoot {
             reminders: reminderEnvironment,
             scheduling: schedulingEnvironment(room),
             transcripts: voiceTranscripts,
-            translations: .init(port: services.translation, target: { Locale.preferredLanguages.first ?? "en" })
+            translations: .init(port: services.translation, target: { Locale.preferredLanguages.first ?? "en" }),
+            stickers: stickers
         )
     }
 

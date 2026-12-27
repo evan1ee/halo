@@ -26,6 +26,9 @@ public final class TimelineComposerModel {
     /// People that can be mentioned in this room; loaded the first time the user types `@`.
     public internal(set) var members: [RoomMember] = []
     var membersRequested = false
+    /// MSC2545 custom inline emoji loaded from room / user-enabled / legacy image packs.
+    public internal(set) var availableEmoticons: [CustomEmoticon] = []
+    var emoticonsRequested = false
     /// Users picked from the suggestions for the message being written.
     public internal(set) var pendingMentions: [Mention] = []
 
@@ -96,6 +99,38 @@ public final class TimelineComposerModel {
     /// Up to six native emoji matching a trailing `:shortcode` query in `draft`.
     public var emojiSuggestions: [NativeEmoji.Entry] {
         NativeEmoji.shortcodeSuggestions(forDraft: draft)?.entries ?? []
+    }
+
+    /// Up to six custom inline emoji matching a trailing `:shortcode` query (prefix matches first).
+    public var customEmoticonSuggestions: [CustomEmoticon] {
+        guard let match = NativeEmoji.trailingShortcodeQuery(in: draft) else { return [] }
+        let needle = match.query.lowercased()
+        let matches = availableEmoticons.filter { $0.shortcode.lowercased().contains(needle) }
+        let sorted = matches.sorted { lhs, rhs in
+            let lPrefix = lhs.shortcode.lowercased().hasPrefix(needle)
+            let rPrefix = rhs.shortcode.lowercased().hasPrefix(needle)
+            if lPrefix != rPrefix { return lPrefix }
+            return lhs.shortcode.lowercased() < rhs.shortcode.lowercased()
+        }
+        return Array(sorted.prefix(6))
+    }
+
+    /// Replaces the trailing `:shortcode` in `draft` with the selected custom emoticon token (`:code: `).
+    public func pickCustomEmoticon(_ emoticon: CustomEmoticon) {
+        guard let match = NativeEmoji.trailingShortcodeQuery(in: draft) else { return }
+        draft.replaceSubrange(match.range, with: ":\(emoticon.shortcode): ")
+    }
+
+    /// Wraps the current draft in spoiler markers (`||...||`) or inserts an empty pair.
+    public func insertSpoiler() {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            draft = "||||"
+        } else if draft.hasPrefix("||"), draft.hasSuffix("||") {
+            return
+        } else {
+            draft = "||\(draft)||"
+        }
     }
 
     /// Replaces the trailing `:shortcode` in `draft` with the selected native emoji and records it as recent.

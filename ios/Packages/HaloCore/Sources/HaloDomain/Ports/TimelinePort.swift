@@ -61,6 +61,9 @@ public protocol TimelineSession: Sendable {
     /// `.sent` when the server confirms. Throws `.invalidInput("EMPTY_MESSAGE")` for blank text.
     func send(text: String, mentions: [Mention]) async throws(HaloError)
 
+    /// Sends a message with optional `@mentions` and MSC2545 custom inline emoji (`:shortcode:`).
+    func send(text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError)
+
     /// Who else is typing in the room, as the current set and then every change (latest value wins). Never contains
     /// the signed-in user.
     func typingUsers() -> AsyncStream<[UserID]>
@@ -71,6 +74,9 @@ public protocol TimelineSession: Sendable {
     /// Sends `text` as a reply to the confirmed event `event`. Same local-echo and error rules as `send(text:)`;
     /// an unknown event throws `.notFound`.
     func reply(to event: EventID, text: String, mentions: [Mention]) async throws(HaloError)
+
+    /// Sends a reply with optional `@mentions` and MSC2545 custom inline emoji (`:shortcode:`).
+    func reply(to event: EventID, text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError)
 
     /// Adds the signed-in user's reaction `key` to a confirmed event, or removes it if already there. Events that
     /// are still sending have no event ID yet and can't be reacted to.
@@ -169,7 +175,13 @@ extension TimelineSession {
     public func unprovenSenders() -> AsyncStream<Set<UserID>> { AsyncStream { $0.finish() } }
     public func acceptIdentity(of user: UserID) async throws(HaloError) { throw .unsupported("IDENTITY_NOT_SUPPORTED") }
     public func send(text: String) async throws(HaloError) { try await send(text: text, mentions: []) }
+    public func send(text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
+        try await send(text: text, mentions: mentions)
+    }
     public func reply(to event: EventID, text: String) async throws(HaloError) { try await reply(to: event, text: text, mentions: []) }
+    public func reply(to event: EventID, text: String, mentions: [Mention], emoticons: [CustomEmoticon]) async throws(HaloError) {
+        try await reply(to: event, text: text, mentions: mentions)
+    }
     public func pinnedEventIDs() async -> [EventID] { [] }
     public func pin(event: EventID) async throws(HaloError) { throw .unsupported("PIN_NOT_SUPPORTED") }
     public func unpin(event: EventID) async throws(HaloError) { throw .unsupported("PIN_NOT_SUPPORTED") }

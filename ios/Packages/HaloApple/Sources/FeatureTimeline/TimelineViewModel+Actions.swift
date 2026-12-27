@@ -79,10 +79,12 @@ extension TimelineViewModel {
                 composer.finishEdit()
                 return
             } else if let id = composer.replyingTo?.eventID {
-                try await coordinator.sendingSession().reply(to: id, text: text, mentions: composer.pendingMentions)
+                try await coordinator.sendingSession().reply(
+                    to: id, text: text, mentions: composer.pendingMentions, emoticons: composer.availableEmoticons)
                 composer.replyingTo = nil
             } else {
-                try await coordinator.sendingSession().send(text: text, mentions: composer.pendingMentions)
+                try await coordinator.sendingSession().send(
+                    text: text, mentions: composer.pendingMentions, emoticons: composer.availableEmoticons)
             }
             composer.pendingMentions = []
             composer.draft = ""

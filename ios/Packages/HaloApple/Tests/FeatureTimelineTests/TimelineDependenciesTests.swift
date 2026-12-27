@@ -39,7 +39,8 @@ struct TimelineDependenciesTests {
                 loadForwardTargets: { (sourceIsEncrypted: false, targets: []) },
                 reminders: .init(coordinator: reminders, requestAlerts: { true }, openSettings: {}),
                 scheduling: .init(coordinator: scheduled, isEncryptedGroup: { false }), transcripts: transcripts,
-                translations: .init(port: FakeMessageTranslation(), target: { "en" })))
+                translations: .init(port: FakeMessageTranslation(), target: { "en" }),
+                stickers: nil))
 
         #expect(model.interactive.ownUserID == me)
         #expect(model.interactive.customEffects === effects)

@@ -101,6 +101,7 @@ struct RichTextParserTests {
                     switch $0 {
                     case .styled(let a): return String(a.characters)
                     case .spoiler(_, let a): return String(a.characters)
+                    case .emoticon(let code, _): return code
                     }
                 }.joined()
             }
@@ -144,5 +145,28 @@ struct RichTextParserTests {
         let doc = RichTextParser.parse("Hello <b>world</b> with <a href=\"https://matrix.org\">link</a>")
         #expect(!doc.needsRichRendering)
         #expect(doc.blocks.count == 1)
+    }
+
+    @Test("MSC2545 custom inline emoticon parses mxc:// URIs and rejects remote HTTP/data/javascript URLs")
+    func customEmoticonParsing() {
+        let valid = RichTextParser.parse("hi <img data-mx-emoticon src=\"mxc://hs.example/abc123\" alt=\":party:\" title=\":party:\" height=\"32\">!")
+        #expect(valid.needsRichRendering)
+        guard case .text(let segments) = valid.blocks.first else {
+            Issue.record("expected text block")
+            return
+        }
+        #expect(segments.contains(.emoticon(shortcode: ":party:", mxcURL: "mxc://hs.example/abc123")))
+
+        for badSrc in ["https://evil.example/pixel.png", "http://evil.example/x.png", "javascript:alert(1)", "data:image/png;base64,AAAA"] {
+            let hostile = RichTextParser.parse("<img data-mx-emoticon src=\"\(badSrc)\" alt=\":bad:\" height=\"32\">")
+            #expect(!hostile.needsRichRendering, "rejected \(badSrc)")
+            guard case .text(let segs) = hostile.blocks.first,
+                  case .styled(let attr) = segs.first
+            else {
+                Issue.record("expected fallback styled text for \(badSrc)")
+                continue
+            }
+            #expect(String(attr.characters) == ":bad:")
+        }
     }
 }

@@ -160,4 +160,37 @@ struct StickerLibraryTests {
         #expect(written.favourites.isEmpty)
         #expect(written.recents.map(\.sticker.shortcode) == ["b"])
     }
+
+    @Test("customEmoticons returns emoticon-usage packs, prefers room over userEnabled over legacy, and skips sticker-only packs")
+    func customEmoticonsPriority() async throws {
+        let userRef = PackRef(room: try RoomID("!u:x.org"), stateKey: "user")
+        let roomRef = PackRef(room: try RoomID("!r:x.org"), stateKey: "room")
+        let legacyRef = PackRef(room: try RoomID("!l:x.org"), stateKey: "legacy")
+        let stickerOnly = pack(["stick"], usage: [.sticker])
+        let userPack = StickerPack(
+            ref: userRef, displayName: "User", avatarURL: nil, usage: [.emoticon], attribution: nil,
+            stickers: [
+                Sticker(pack: userRef, shortcode: "party", body: nil, url: "mxc://x.org/user_party", info: nil),
+                Sticker(pack: userRef, shortcode: "wave", body: nil, url: "mxc://x.org/user_wave", info: nil),
+            ], source: .userEnabled
+        )
+        let roomPack = StickerPack(
+            ref: roomRef, displayName: "Room", avatarURL: nil, usage: [.sticker, .emoticon], attribution: nil,
+            stickers: [
+                Sticker(pack: roomRef, shortcode: "party", body: nil, url: "mxc://x.org/room_party", info: nil),
+            ], source: .room
+        )
+        let legacyPack = StickerPack(
+            ref: legacyRef, displayName: "Legacy", avatarURL: nil, usage: [.emoticon], attribution: nil,
+            stickers: [
+                Sticker(pack: legacyRef, shortcode: "party", body: nil, url: "mxc://x.org/legacy_party", info: nil),
+                Sticker(pack: legacyRef, shortcode: "old", body: nil, url: "mxc://x.org/legacy_old", info: nil),
+            ], source: .legacy
+        )
+        let (library, _, _, _) = make(packs: StickerPackLoad(packs: [stickerOnly, userPack, legacyPack, roomPack]))
+        await library.load(currentRoom: room)
+        let emoticons = await library.customEmoticons()
+        #expect(emoticons.map(\.shortcode) == ["party", "wave", "old"])
+        #expect(emoticons.first { $0.shortcode == "party" }?.mxcURL == "mxc://x.org/room_party")
+    }
 }

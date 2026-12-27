@@ -7,12 +7,14 @@ import UIKit
 #endif
 
 /// Renders a structured Matrix HTML message (`RichTextDocument`: fenced code blocks with copy, tap-to-reveal spoilers,
-/// safe bounded tables, nested lists, headings, and blockquotes).
+/// MSC2545 inline custom emoji, safe bounded tables, nested lists, headings, and blockquotes).
 struct RichTextMessageView: View {
     let document: RichTextDocument
     let isOwn: Bool
     /// Optional initial revealed spoiler indices, used by snapshot tests to render both hidden and revealed states.
     var initiallyRevealedSpoilers: Set<String> = []
+    /// Optional loader for authenticated `mxc://` custom inline emoticons.
+    var loadEmoticon: (@MainActor (String) async -> Data?)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
@@ -30,13 +32,15 @@ struct RichTextMessageView: View {
             InlineSegmentsView(
                 segments: segments,
                 idPrefix: "b\(blockIndex)",
-                initiallyRevealed: initiallyRevealedSpoilers
+                initiallyRevealed: initiallyRevealedSpoilers,
+                loadEmoticon: loadEmoticon
             )
         case .heading(let level, let segments):
             InlineSegmentsView(
                 segments: segments,
                 idPrefix: "h\(blockIndex)",
-                initiallyRevealed: initiallyRevealedSpoilers
+                initiallyRevealed: initiallyRevealedSpoilers,
+                loadEmoticon: loadEmoticon
             )
             .font(level <= 2 ? HaloTypography.headline : HaloTypography.bodyEmphasis)
         case .codeBlock(let language, let code):
@@ -49,7 +53,8 @@ struct RichTextMessageView: View {
                 InlineSegmentsView(
                     segments: segments,
                     idPrefix: "q\(blockIndex)",
-                    initiallyRevealed: initiallyRevealedSpoilers
+                    initiallyRevealed: initiallyRevealedSpoilers,
+                    loadEmoticon: loadEmoticon
                 )
                 .foregroundStyle(HaloColor.textSecondary)
             }
@@ -66,7 +71,8 @@ struct RichTextMessageView: View {
                         InlineSegmentsView(
                             segments: item.segments,
                             idPrefix: "l\(blockIndex)-\(itemIndex)",
-                            initiallyRevealed: initiallyRevealedSpoilers
+                            initiallyRevealed: initiallyRevealedSpoilers,
+                            loadEmoticon: loadEmoticon
                         )
                     }
                     .padding(.leading, CGFloat(min(item.depth, 5)) * 14)
@@ -85,11 +91,38 @@ private struct InlineSegmentsView: View {
     let segments: [RichTextDocument.InlineSegment]
     let idPrefix: String
     let initiallyRevealed: Set<String>
+    let loadEmoticon: (@MainActor (String) async -> Data?)?
+
+    private var hasEmoticons: Bool {
+        segments.contains { if case .emoticon = $0 { true } else { false } }
+    }
 
     var body: some View {
         if segments.count == 1, case .styled(let attr) = segments[0] {
             Text(attr)
                 .fixedSize(horizontal: false, vertical: true)
+        } else if hasEmoticons {
+            EmoticonFlowLayout(spacing: HaloSpacing.xxs, lineSpacing: HaloSpacing.xxs) {
+                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                    switch segment {
+                    case .styled(let attr):
+                        let trimmed = Self.trimEdgeWhitespace(attr)
+                        if !trimmed.characters.isEmpty {
+                            Text(trimmed)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    case .emoticon(let shortcode, let mxcURL):
+                        InlineEmoticonView(shortcode: shortcode, mxcURL: mxcURL, size: 24, load: loadEmoticon)
+                    case .spoiler(let reason, let content):
+                        let key = "\(idPrefix)-\(index)"
+                        SpoilerPillView(
+                            reason: reason,
+                            content: content,
+                            initiallyRevealed: initiallyRevealed.contains(key)
+                        )
+                    }
+                }
+            }
         } else {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
@@ -107,6 +140,8 @@ private struct InlineSegmentsView: View {
                             content: content,
                             initiallyRevealed: initiallyRevealed.contains(key)
                         )
+                    case .emoticon(let shortcode, let mxcURL):
+                        InlineEmoticonView(shortcode: shortcode, mxcURL: mxcURL, size: 24, load: loadEmoticon)
                     }
                 }
             }
@@ -122,6 +157,93 @@ private struct InlineSegmentsView: View {
             result.removeSubrange(result.index(beforeCharacter: result.endIndex)..<result.endIndex)
         }
         return result
+    }
+}
+
+/// Renders an authenticated `mxc://` MSC2545 custom inline emoticon, falling back to its `:shortcode:` text.
+struct InlineEmoticonView: View {
+    let shortcode: String
+    let mxcURL: String
+    var size: CGFloat = 24
+    let load: (@MainActor (String) async -> Data?)?
+    @State private var data: Data?
+
+    var body: some View {
+        Group {
+            #if canImport(UIKit)
+            if let data {
+                AnimatedStickerView(data: data)
+                    .frame(width: size, height: size)
+                    .clipped()
+            } else {
+                Text(shortcode)
+                    .font(HaloTypography.caption)
+                    .foregroundStyle(HaloColor.textSecondary)
+            }
+            #else
+            Text(shortcode)
+                .font(HaloTypography.caption)
+                .foregroundStyle(HaloColor.textSecondary)
+            #endif
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(shortcode)
+        .accessibilityIdentifier("inline-emoticon")
+        .task(id: mxcURL) {
+            guard data == nil, let load else { return }
+            data = await load(mxcURL)
+        }
+    }
+}
+
+/// Simple left-aligned horizontal wrapping layout for inline text + custom emoticons.
+private struct EmoticonFlowLayout: Layout {
+    let spacing: CGFloat
+    let lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .greatestFiniteMagnitude
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var maxRowWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(ProposedViewSize(width: maxWidth.isFinite ? maxWidth : nil, height: nil))
+            if x > 0 && x + spacing + size.width > maxWidth {
+                maxRowWidth = max(maxRowWidth, x)
+                x = 0
+                y += rowHeight + lineSpacing
+                rowHeight = 0
+            }
+            x += (x > 0 ? spacing : 0) + size.width
+            rowHeight = max(rowHeight, size.height)
+        }
+        maxRowWidth = max(maxRowWidth, x)
+        return CGSize(width: maxRowWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+            if x > bounds.minX && x + spacing + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + lineSpacing
+                rowHeight = 0
+            }
+            let originX = x > bounds.minX ? x + spacing : x
+            subview.place(
+                at: CGPoint(x: originX, y: y),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height)
+            )
+            x = originX + size.width
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }
 
