@@ -224,14 +224,35 @@ export class HaloMatrixService {
   async sendTextMessage(
     roomId: string,
     body: string,
-    options?: { replyToEventId?: string; mentions?: string[] },
+    options?: {
+      replyToEventId?: string;
+      mentions?: string[];
+      threadRootId?: string;
+      latestThreadEventId?: string;
+    },
   ): Promise<string> {
     const client = this.requireClient();
     const content: Record<string, unknown> = {
       msgtype: 'm.text',
       body,
     };
-    if (options?.replyToEventId) {
+    if (options?.threadRootId) {
+      if (options.replyToEventId) {
+        content['m.relates_to'] = {
+          rel_type: 'm.thread',
+          event_id: options.threadRootId,
+          is_falling_back: false,
+          'm.in_reply_to': { event_id: options.replyToEventId },
+        };
+      } else {
+        content['m.relates_to'] = {
+          rel_type: 'm.thread',
+          event_id: options.threadRootId,
+          is_falling_back: true,
+          'm.in_reply_to': { event_id: options.latestThreadEventId ?? options.threadRootId },
+        };
+      }
+    } else if (options?.replyToEventId) {
       content['m.relates_to'] = {
         'm.in_reply_to': { event_id: options.replyToEventId },
       };

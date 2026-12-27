@@ -8,7 +8,7 @@
 | **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |
 | **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full (plain text) | Never reacts to `organize.list` messages (AGENTS.md §3) |
 | **Formatted Text** | `formatted_body` (`org.matrix.custom.html`) | Shows a safe subset; sends Markdown and mentions | Shows the same subset; sends plain text | Styles, links, lists, quotes, code, tables, spoilers; remote images are never loaded. Editing a formatted message on Web makes it plain |
-| **Threads** | `m.thread` | Shows a thread and replies in it | Marks replies and counts them under the first message | No view of one thread and no replying in one on Web |
+| **Threads** | `m.thread` | Shows a thread and replies in it | Full | Dedicated thread panel, `m.thread` replies with `is_falling_back` fallback, and explicit in-thread replies |
 | **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Partial | Authenticated `mxc://` fetch, encrypted attachments + image lightbox. Web shows a caption only as the picture's description, and sends none |
 | **Stickers** | `m.sticker` | Full | Render | Plain and encrypted pictures; no sticker packs or sending on Web |
 | **Locations** | `m.location` (static) | Full | Render | A card without a map; a click opens OpenStreetMap |

@@ -1,8 +1,10 @@
 import { EventStatus, MatrixEvent } from 'matrix-js-sdk';
 import { describe, expect, it } from 'vitest';
 import {
+  collectThreadItems,
   collectTimeline,
   isShown,
+  latestThreadEventId,
   normaliseEvent,
   previewOf,
   reduceInteractive,
@@ -342,5 +344,25 @@ describe('previewOf', () => {
     events.push(message('$6', { msgtype: 'm.location', body: 'Location: 1, 2', geo_uri: 'geo:1,2' }));
     expect(previewOf(events)?.body).toBe('📍 Location');
     expect(previewOf([])).toBeNull();
+  });
+});
+
+describe('thread helpers', () => {
+  it('collects root and chronological replies and picks latest confirmed event for fallback', async () => {
+    const timeline = await rows([
+      event('$root'),
+      event('$unrelated'),
+      event('$r1', { content: { msgtype: 'm.text', body: 'first', 'm.relates_to': { rel_type: 'm.thread', event_id: '$root' } } }),
+      event('$r2', {
+        sendStatus: 'sending',
+        content: { msgtype: 'm.text', body: 'sending', 'm.relates_to': { rel_type: 'm.thread', event_id: '$root' } },
+      }),
+    ]);
+
+    const { root, replies } = collectThreadItems(timeline, '$root');
+    expect(root?.eventId).toBe('$root');
+    expect(replies.map((r) => r.eventId)).toEqual(['$r1', '$r2']);
+    expect(latestThreadEventId(replies, '$root')).toBe('$r1');
+    expect(latestThreadEventId([], '$root')).toBe('$root');
   });
 });
