@@ -13,6 +13,7 @@ interface MediaAttachmentProps {
   msgtype: string;
   media?: MediaSource;
   body: string;
+  filename?: string;
   mimetype?: string;
   size?: number;
 }
@@ -22,10 +23,12 @@ export function MediaAttachment({ media, ...rest }: MediaAttachmentProps) {
   return <LoadedAttachment media={media} {...rest} />;
 }
 
-function LoadedAttachment({ msgtype, media, body, mimetype, size }: MediaAttachmentProps & { media: MediaSource }) {
+function LoadedAttachment({ msgtype, media, body, filename, mimetype, size }: MediaAttachmentProps & { media: MediaSource }) {
   const { state, load } = useMedia({ source: media, mimetype, size });
   const [lightbox, setLightbox] = useState(false);
 
+  const caption = filename && body && body !== filename ? body : null;
+  const downloadName = filename || body;
   const opened = state && 'opened' in state ? state.opened : null;
   const error = state && 'error' in state ? state.error : null;
   const blobUrl = opened?.url;
@@ -54,6 +57,7 @@ function LoadedAttachment({ msgtype, media, body, mimetype, size }: MediaAttachm
               Loading image…
             </div>
           )}
+          {caption && <p className="mt-1.5 text-sm break-words">{caption}</p>}
         </div>
         <Dialog open={lightbox && Boolean(blobUrl)} onOpenChange={setLightbox}>
           <DialogContent className="max-w-[94vw] w-auto bg-[var(--halo-media-backdrop)] border-[var(--halo-border)] p-2">
@@ -73,16 +77,24 @@ function LoadedAttachment({ msgtype, media, body, mimetype, size }: MediaAttachm
 
   if (shows('video') && blobUrl) {
     return (
-      <video
-        src={blobUrl}
-        controls
-        className="mt-1 max-h-72 max-w-full rounded-[var(--halo-radius-medium)] bg-black"
-      />
+      <div className="mt-1">
+        <video
+          src={blobUrl}
+          controls
+          className="max-h-72 max-w-full rounded-[var(--halo-radius-medium)] bg-black"
+        />
+        {caption && <p className="mt-1.5 text-sm break-words">{caption}</p>}
+      </div>
     );
   }
 
   if (shows('audio') && blobUrl) {
-    return <audio src={blobUrl} controls className="mt-1 max-w-full" />;
+    return (
+      <div className="mt-1">
+        <audio src={blobUrl} controls className="max-w-full" />
+        {caption && <p className="mt-1.5 text-sm break-words">{caption}</p>}
+      </div>
+    );
   }
 
   const sizeLabel = size ? formatSize(size) : mimetype ?? 'File';
@@ -91,38 +103,44 @@ function LoadedAttachment({ msgtype, media, body, mimetype, size }: MediaAttachm
 
   if (blobUrl) {
     return (
-      <a href={blobUrl} download={body} className={cn(card, 'hover:border-[var(--halo-accent)] transition-colors')}>
-        <FileText className="h-4 w-4 shrink-0 text-[var(--halo-accent)]" />
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-medium">{body}</div>
-          <div className="text-[11px] text-[var(--halo-text-secondary)]">{sizeLabel}</div>
-        </div>
-        <Download className="h-3.5 w-3.5 shrink-0 text-[var(--halo-text-secondary)]" />
-      </a>
+      <div>
+        <a href={blobUrl} download={downloadName} className={cn(card, 'hover:border-[var(--halo-accent)] transition-colors')}>
+          <FileText className="h-4 w-4 shrink-0 text-[var(--halo-accent)]" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{downloadName}</div>
+            <div className="text-[11px] text-[var(--halo-text-secondary)]">{sizeLabel}</div>
+          </div>
+          <Download className="h-3.5 w-3.5 shrink-0 text-[var(--halo-text-secondary)]" />
+        </a>
+        {caption && <p className="mt-1.5 text-sm break-words">{caption}</p>}
+      </div>
     );
   }
 
   return (
-    <div className={card}>
-      <FileText className="h-4 w-4 shrink-0 text-[var(--halo-text-secondary)]" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-medium">{body}</div>
-        {error === 'undecryptable' || error === 'unavailable' ? (
-          <div className="text-[11px] text-[var(--halo-danger)]">
-            {error === 'undecryptable' ? "This file couldn't be decrypted." : "This file couldn't be loaded."}
-          </div>
-        ) : (
-          <div className="text-[11px] text-[var(--halo-text-secondary)]">
-            {error ? `Large file · ${sizeLabel}` : `Loading… · ${sizeLabel}`}
-          </div>
+    <div>
+      <div className={card}>
+        <FileText className="h-4 w-4 shrink-0 text-[var(--halo-text-secondary)]" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">{downloadName}</div>
+          {error === 'undecryptable' || error === 'unavailable' ? (
+            <div className="text-[11px] text-[var(--halo-danger)]">
+              {error === 'undecryptable' ? "This file couldn't be decrypted." : "This file couldn't be loaded."}
+            </div>
+          ) : (
+            <div className="text-[11px] text-[var(--halo-text-secondary)]">
+              {error ? `Large file · ${sizeLabel}` : `Loading… · ${sizeLabel}`}
+            </div>
+          )}
+        </div>
+        {error === 'unavailable' && (
+          <Button variant="ghost" size="small" onClick={() => load()}>Retry</Button>
+        )}
+        {error === 'needsConfirmation' && (
+          <Button variant="ghost" size="small" onClick={() => load({ allowLarge: true })}>Load file</Button>
         )}
       </div>
-      {error === 'unavailable' && (
-        <Button variant="ghost" size="small" onClick={() => load()}>Retry</Button>
-      )}
-      {error === 'needsConfirmation' && (
-        <Button variant="ghost" size="small" onClick={() => load({ allowLarge: true })}>Load file</Button>
-      )}
+      {caption && <p className="mt-1.5 text-sm break-words">{caption}</p>}
     </div>
   );
 }

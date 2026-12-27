@@ -61,4 +61,28 @@ describe('MediaAttachment', () => {
     expect(await screen.findByRole('link')).toBeInTheDocument();
     expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ allowLarge: true }));
   });
+
+  it('renders media caption visibly when filename differs from body and uses filename for downloads', async () => {
+    vi.spyOn(haloMatrix, 'openMedia').mockResolvedValue(opened('image/png'));
+    const { unmount } = render(
+      <MediaAttachment msgtype="m.image" media={media} body="Sunset at the pier" filename="sunset.png" mimetype="image/png" />,
+    );
+    expect(await screen.findByText('Sunset at the pier')).toBeInTheDocument();
+    unmount();
+
+    vi.spyOn(haloMatrix, 'openMedia').mockResolvedValue(opened('application/pdf'));
+    render(
+      <MediaAttachment msgtype="m.file" media={media} body="Q4 report" filename="q4.pdf" mimetype="application/pdf" />,
+    );
+    const link = await screen.findByRole('link');
+    expect(link).toHaveAttribute('download', 'q4.pdf');
+    expect(screen.getByText('Q4 report')).toBeInTheDocument();
+  });
+
+  it('omits caption text when filename matches body', async () => {
+    vi.spyOn(haloMatrix, 'openMedia').mockResolvedValue(opened('image/png'));
+    render(<MediaAttachment msgtype="m.image" media={media} body="same.png" filename="same.png" mimetype="image/png" />);
+    expect(await screen.findByRole('img', { name: 'same.png' })).toBeInTheDocument();
+    expect(screen.queryByText('same.png')).not.toBeInTheDocument();
+  });
 });

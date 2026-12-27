@@ -55,6 +55,7 @@ export interface TimelineItem {
   replyToEventId?: string;
   replyPreview?: { sender: string; body: string };
   media?: MediaSource;
+  mediaFilename?: string;
   mediaMimetype?: string;
   mediaSize?: number;
   isSticker: boolean;
@@ -326,6 +327,7 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
       body: repliedTo.type === STICKER_TYPE ? stickerLabel(repliedTo) : typeof repliedTo.content.body === 'string' ? repliedTo.content.body : 'Message',
     },
     media: mediaSource(content),
+    mediaFilename: typeof content.filename === 'string' ? content.filename : undefined,
     mediaMimetype: typeof info?.mimetype === 'string' ? info.mimetype : undefined,
     mediaSize: typeof info?.size === 'number' ? info.size : undefined,
     isSticker: event.type === STICKER_TYPE,

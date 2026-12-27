@@ -33,7 +33,8 @@ export type ComposerModalKind =
   | 'wheel'
   | 'dice'
   | 'effect'
-  | 'card';
+  | 'card'
+  | 'location';
 
 interface HaloComposerModalsProps {
   roomId: string;
@@ -98,6 +99,12 @@ export function HaloComposerModals({
   const [cardCategory, setCardCategory] = useState<CardCategory>('gift');
   const [cardEmoji, setCardEmoji] = useState('☕');
   const [cardRecipientDraft, setCardRecipientDraft] = useState<{ roomId: string; value: string } | null>(null);
+
+  const [locationLat, setLocationLat] = useState('');
+  const [locationLon, setLocationLon] = useState('');
+  const [locationLabel, setLocationLabel] = useState('');
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
   const cardRecipient =
     cardRecipientDraft?.roomId === roomId
       ? cardRecipientDraft.value
@@ -619,6 +626,109 @@ export function HaloComposerModals({
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
                 <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitCard()}>
                   Issue Card
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeModal === 'location' && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Share Location</DialogTitle>
+              <DialogDescription>
+                Send a static Matrix location pin (`m.location`) with optional label.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  type="number"
+                  step="any"
+                  value={locationLat}
+                  onChange={(e) => setLocationLat(e.target.value)}
+                  placeholder="Latitude (-90 to 90)"
+                  aria-label="Latitude"
+                />
+                <Input
+                  type="number"
+                  step="any"
+                  value={locationLon}
+                  onChange={(e) => setLocationLon(e.target.value)}
+                  placeholder="Longitude (-180 to 180)"
+                  aria-label="Longitude"
+                />
+              </div>
+              <Input
+                value={locationLabel}
+                onChange={(e) => setLocationLabel(e.target.value)}
+                placeholder="Description or place name (optional)"
+                aria-label="Location label"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="compact"
+                disabled={locating || busy}
+                onClick={() => {
+                  setLocationError(null);
+                  if (!navigator.geolocation) {
+                    setLocationError('Geolocation is not supported by this browser.');
+                    return;
+                  }
+                  setLocating(true);
+                  navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                      setLocationLat(pos.coords.latitude.toFixed(6));
+                      setLocationLon(pos.coords.longitude.toFixed(6));
+                      setLocating(false);
+                    },
+                    (err) => {
+                      setLocationError(err.message || 'Could not determine your current location.');
+                      setLocating(false);
+                    },
+                    { enableHighAccuracy: false, timeout: 10_000 },
+                  );
+                }}
+              >
+                {locating ? 'Locating…' : 'Use current location'}
+              </Button>
+              {locationError && (
+                <p role="alert" className="text-xs text-[var(--halo-danger)]">
+                  {locationError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
+                <Button
+                  variant="accent"
+                  size="compact"
+                  disabled={busy || !locationLat.trim() || !locationLon.trim()}
+                  onClick={() => {
+                    void (async () => {
+                      setLocationError(null);
+                      const lat = Number(locationLat);
+                      const lon = Number(locationLon);
+                      setBusy(true);
+                      try {
+                        await haloMatrix.sendLocation(roomId, {
+                          latitude: lat,
+                          longitude: lon,
+                          label: locationLabel,
+                        });
+                        setLocationLat('');
+                        setLocationLon('');
+                        setLocationLabel('');
+                        onClose();
+                      } catch (err) {
+                        setLocationError(err instanceof Error ? err.message : 'Failed to send location.');
+                      } finally {
+                        setBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  Send Location
                 </Button>
               </div>
             </div>

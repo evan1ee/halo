@@ -15,7 +15,7 @@ export interface OutgoingAttachment {
 
 interface OutgoingAttachmentsState {
   items: OutgoingAttachment[];
-  add: (roomId: string, file: File) => void;
+  add: (roomId: string, file: File, caption?: string) => void;
   retry: (id: number) => void;
   dismiss: (id: number) => void;
   clear: () => void;
@@ -66,14 +66,14 @@ export const useOutgoingAttachments = create<OutgoingAttachmentsState>((set, get
 
   return {
     items: [],
-    add(roomId, file) {
+    add(roomId, file, caption) {
       const id = nextId++;
       const item: OutgoingAttachment = { id, roomId, name: file.name, error: null, canRetry: true };
       if (file.size > MAX_ATTACHMENT_BYTES) {
         set({ items: [...get().items, { ...item, ...failure(new AttachmentError('tooLarge', MAX_ATTACHMENT_BYTES)) }] });
         return;
       }
-      sends.set(id, haloMatrix.createAttachmentSend(roomId, file));
+      sends.set(id, haloMatrix.createAttachmentSend(roomId, file, caption));
       set({ items: [...get().items, item] });
       enqueue(id);
     },

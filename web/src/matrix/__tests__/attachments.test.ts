@@ -253,3 +253,32 @@ it('installs one crypto engine: a second copy would be a separate, uninitialised
   const copies = Object.keys(lock.packages).filter((path) => path.endsWith('@matrix-org/matrix-sdk-crypto-wasm'));
   expect(copies).toEqual(['node_modules/@matrix-org/matrix-sdk-crypto-wasm']);
 });
+
+describe('media captions', () => {
+  it('sets body to trimmed caption while preserving filename in encrypted and plain rooms', async () => {
+    const encrypted = fakeClient({ encrypted: true });
+    await createAttachmentSend(encrypted.client, ROOM, secretFile(), '  My caption  ').send();
+    expect(encrypted.sendEvent.mock.calls[0]![2]).toMatchObject({
+      body: 'My caption',
+      filename: 'passport.pdf',
+      file: { url: 'mxc://example.org/file' },
+    });
+
+    const plain = fakeClient({ encrypted: false });
+    await createAttachmentSend(plain.client, ROOM, secretFile(), 'Plain caption').send();
+    expect(plain.sendEvent.mock.calls[0]![2]).toMatchObject({
+      body: 'Plain caption',
+      filename: 'passport.pdf',
+      url: 'mxc://example.org/file',
+    });
+  });
+
+  it('falls back to filename when caption is empty or whitespace', async () => {
+    const fake = fakeClient({ encrypted: false });
+    await createAttachmentSend(fake.client, ROOM, secretFile(), '   ').send();
+    expect(fake.sendEvent.mock.calls[0]![2]).toMatchObject({
+      body: 'passport.pdf',
+      filename: 'passport.pdf',
+    });
+  });
+});

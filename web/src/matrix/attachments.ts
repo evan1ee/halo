@@ -85,7 +85,7 @@ async function upload(client: MatrixClient, body: Blob, options: Parameters<Matr
   }
 }
 
-async function prepare(client: MatrixClient, roomId: string, file: File): Promise<PreparedMessage> {
+async function prepare(client: MatrixClient, roomId: string, file: File, caption?: string): Promise<PreparedMessage> {
   const encrypted = await isEncryptedRoom(client, roomId);
   // Before anything leaves the device: without crypto the message couldn't be sent, but the file would already be uploaded.
   if (encrypted && !client.getCrypto()) throw new AttachmentError('cryptoNotReady');
@@ -94,9 +94,10 @@ async function prepare(client: MatrixClient, roomId: string, file: File): Promis
   if (file.size > limit) throw new AttachmentError('tooLarge', limit);
 
   const mimetype = file.type || OPAQUE_TYPE;
+  const trimmedCaption = caption?.trim();
   const message = {
     msgtype: messageType(mimetype),
-    body: file.name,
+    body: trimmedCaption || file.name,
     filename: file.name,
     info: { mimetype, size: file.size },
   };
@@ -115,7 +116,7 @@ async function prepare(client: MatrixClient, roomId: string, file: File): Promis
  * Sends `file` to `roomId`, encrypted on this device when the room is encrypted. Nothing falls back to an unencrypted upload.
  * Design: docs/security/WEB_ENCRYPTED_ATTACHMENTS.md.
  */
-export function createAttachmentSend(client: MatrixClient, roomId: string, file: File): AttachmentSend {
+export function createAttachmentSend(client: MatrixClient, roomId: string, file: File, caption?: string): AttachmentSend {
   let prepared: PreparedMessage | null = null;
   // One transaction ID for every attempt, so a message the server did receive isn't sent twice.
   const txnId = client.makeTxnId();
@@ -123,7 +124,7 @@ export function createAttachmentSend(client: MatrixClient, roomId: string, file:
 
   return {
     async send() {
-      prepared ??= await prepare(client, roomId, file);
+      prepared ??= await prepare(client, roomId, file, caption);
       // Encryption may have been turned on during the upload. Sharing the address of a readable file, or a key in a readable
       // message, would defeat it; the next attempt prepares the file again.
       if ((await isEncryptedRoom(client, roomId)) !== prepared.encrypted) {
