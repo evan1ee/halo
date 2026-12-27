@@ -56,7 +56,8 @@ extension InteropTests {
     @Test("Roles: a change reaches the server and Halo's own list, two quick ones don't undo each other, and the server's limits hold", .timeLimit(.minutes(3)))
     func roles() async throws {
         let stage = try await TestStage()
-        let (room, own, peer, port) = try await ownRoom(stage) { try await $0.makeRoom() }
+        // From version 12 on the creator is above every level, so the limits between equals only show in an older room.
+        let (room, own, peer, port) = try await ownRoom(stage) { try await $0.makeRoom(version: "11") }
         let rooms = MatrixRoomPort(session: stage.session), me = try UserID(await stage.session.ownUserID())
         try await stage.peer.join(room)
         try await stage.wait(30, "the peer joined") { try await rooms.members(room, limit: 10).contains { $0.userID == peer.rawValue && !$0.isInvited } }
@@ -87,6 +88,18 @@ extension InteropTests {
         try await port.setPowerLevel(50, for: me, replacing: 100, in: room)
         #expect(await port.state(of: room).canChangeRoles == false)
         await #expect(throws: HaloError.forbidden) { try await port.setPowerLevel(100, for: me, replacing: 50, in: room) }
+    }
+
+    @Test("Roles in a version 12 room: the creator is above every level and can take back the highest role", .timeLimit(.minutes(3)))
+    func rolesUnderACreator() async throws {
+        let stage = try await TestStage()
+        let (room, own, peer, port) = try await ownRoom(stage) { try await $0.makeRoom(version: "12") }
+        try await stage.peer.join(room)
+        let state = await port.state(of: room)
+        #expect(state.canChangeRoles && state.ownPowerLevel == .infinite)
+        try await port.setPowerLevel(100, for: peer, replacing: 0, in: room)
+        try await port.setPowerLevel(50, for: peer, replacing: 100, in: room)
+        #expect(try await own.state("m.room.power_levels", key: "", in: room)?["users"] as? [String: Int] == [peer.rawValue: 50])
     }
 
     @Test("Who can join: each choice does what it says, and a rule for Spaces is read as such", .timeLimit(.minutes(3)))
