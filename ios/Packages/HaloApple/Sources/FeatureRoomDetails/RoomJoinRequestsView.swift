@@ -46,7 +46,7 @@ struct RoomJoinRequestsView: View {
             }
         }
         .haloFeedback(.failure, trigger: model.answerError)
-        .haloTopFade(.grouped)
+        .haloTopFade(model.requests.isEmpty ? .plain : .grouped)  // an empty list draws the plain background
         .navigationTitle(String(localized: "Requests to join", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)

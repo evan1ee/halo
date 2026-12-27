@@ -162,6 +162,7 @@ extension InteropTests {
         let (room, own, _, port) = try await ownRoom(stage) { try await $0.makeRoom() }
         let other = try await own.makeRoom()
         try await stage.wait(30, "the second room") { await port.state(of: other).canChangeAddresses }
+        #expect(await port.state(of: other).ownServer == "test.halo.localhost")
         func alias(_ name: String) throws -> RoomAlias { try RoomAlias("#\(name)-\(stage.user):test.halo.localhost") }
         func announced() async throws -> [String: Any] { try await own.state("m.room.canonical_alias", key: "", in: room) ?? [:] }
         #expect(try await port.addresses(of: room).entries.isEmpty)

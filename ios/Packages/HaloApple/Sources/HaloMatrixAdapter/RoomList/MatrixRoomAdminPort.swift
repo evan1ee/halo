@@ -19,7 +19,7 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
             canChangeHistory: levels.canOwnUserSendState(stateEvent: .roomHistoryVisibility),
             canChangeAddresses: levels.canOwnUserSendState(stateEvent: .roomCanonicalAlias),
             supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: try? await room.roomInfo().roomVersion),  // best-effort: an unknown version offers no requests
-            isEncrypted: room.countsAsEncrypted, usersDefault: levels.values().usersDefault)
+            isEncrypted: room.countsAsEncrypted, ownServer: try? UserID(own).serverName, usersDefault: levels.values().usersDefault)
     }
 
     public func joinRequests(in id: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {

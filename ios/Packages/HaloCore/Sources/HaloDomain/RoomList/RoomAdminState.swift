@@ -14,6 +14,8 @@ public struct RoomAdminState: Sendable, Equatable {
     public let supportsJoinRequests: Bool
     /// Also when that isn't known: nobody is told that new members can read old messages on a guess.
     public let isEncrypted: Bool
+    /// The user's own server, the only one they can make addresses on.
+    public let ownServer: String?
     /// The level of everybody without one of their own.
     public let usersDefault: Int64
 
@@ -23,7 +25,7 @@ public struct RoomAdminState: Sendable, Equatable {
     public init(
         ownPowerLevel: RoomPowerLevel = .level(0), canInvite: Bool = false, canRemove: Bool = false, canChangeRoles: Bool = false,
         canChangeJoinRule: Bool = false, canChangeHistory: Bool = false, canChangeAddresses: Bool = false,
-        supportsJoinRequests: Bool = false, isEncrypted: Bool = true, usersDefault: Int64 = 0
+        supportsJoinRequests: Bool = false, isEncrypted: Bool = true, ownServer: String? = nil, usersDefault: Int64 = 0
     ) {
         self.ownPowerLevel = ownPowerLevel
         self.canInvite = canInvite
@@ -34,6 +36,7 @@ public struct RoomAdminState: Sendable, Equatable {
         self.canChangeAddresses = canChangeAddresses
         self.supportsJoinRequests = supportsJoinRequests
         self.isEncrypted = isEncrypted
+        self.ownServer = ownServer
         self.usersDefault = usersDefault
     }
 

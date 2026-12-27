@@ -28,7 +28,7 @@ struct RoomManageSection: View {
                     }
                     .accessibilityIdentifier("roomHistoryAccess")
                 }
-                if state.canChangeAddresses, let server = model.ownServer {
+                if state.canChangeAddresses, let server = state.ownServer {
                     NavigationLink {
                         RoomAddressesView(model: RoomAddressesModel(port: port, room: model.room, server: server))
                     } label: {
