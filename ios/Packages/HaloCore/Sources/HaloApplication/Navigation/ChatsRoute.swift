@@ -14,6 +14,8 @@ public enum ChatsRoute: Hashable, Codable, Sendable {
     case roomBadges(RoomID)
     /// The threads of a room, from Room info.
     case roomThreads(RoomID)
+    /// A Matrix Space home / hierarchy screen.
+    case space(RoomID)
     case thread(RoomID, rootEvent: EventID, focus: EventID? = nil)
     case settings
     case stickerLibrary
@@ -108,7 +110,7 @@ public struct ChatsRouter: Sendable, Equatable {
             openRoomInfo(room)
         case .roomDashboard(let room):
             openRoomInfo(room, dashboard: true)
-        case .roomBadges, .roomThreads:
+        case .roomBadges, .roomThreads, .space:
             guard path.last != route else { return }
             path.append(route)
         case .thread(let room, let rootEvent, let focus):
@@ -141,7 +143,7 @@ public struct ChatsRouter: Sendable, Equatable {
     public mutating func removeRoom(_ room: RoomID) {
         path.removeAll { route in
             switch route {
-            case .room(let id, _), .roomInfo(let id), .roomDashboard(let id), .roomBadges(let id), .roomThreads(let id), .thread(let id, _, _):
+            case .room(let id, _), .roomInfo(let id), .roomDashboard(let id), .roomBadges(let id), .roomThreads(let id), .space(let id), .thread(let id, _, _):
                 return id == room
             case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
@@ -156,7 +158,7 @@ public struct ChatsRouter: Sendable, Equatable {
             switch route {
             case .room(let room, _), .roomInfo(let room), .roomDashboard(let room), .roomBadges(let room), .roomThreads(let room), .thread(let room, _, _):
                 return !joinedRoomIDs.contains(room)
-            case .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
+            case .space, .settings, .stickerLibrary, .collections, .globalMediaGallery, .lifeShare, .cards, .today, .todos, .expenses, .badgeCollection, .coin, .coinLedger:
                 return false
             }
         }

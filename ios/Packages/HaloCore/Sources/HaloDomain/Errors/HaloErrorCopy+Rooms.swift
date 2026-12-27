@@ -64,6 +64,9 @@ extension HaloErrorCopy {
         case .leaveRoom:
             (coreString("You don't have permission to leave this room."),
              coreString("Couldn't leave this room. Check your connection and try again."), coreString("Couldn't leave this room. Try again."))
+        case .loadSpace:
+            (coreString("You don't have permission to view this space."),
+             coreString("Couldn't load this space. Check your connection and try again."), coreString("Couldn't load this space. Try again."))
         default:
             (coreString("You don't have permission to forget this room."),
              coreString("Couldn't forget this room. Check your connection and try again."), coreString("Couldn't forget this room. Try again."))

@@ -12,6 +12,7 @@
 | **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch, encrypted attachments + image lightbox, visible media captions, and optional caption when sending |
 | **Stickers** | `m.sticker` | Full | Render | Plain and encrypted pictures; no sticker packs or sending on Web |
 | **Locations** | `m.location` (static) | Full | Full | Card opens OpenStreetMap; sends static coordinates with optional label and browser geolocation |
+| **Spaces** | `m.space`, `m.space.child` | Phase 1 (`SpaceSwitcherStrip`, `SpaceHomeView`) | Filter & exclude | iOS supports Space switcher, invites, hierarchy browse/join/knock, and `BadgeCalculator` unread indicators; Web filters joined Spaces and excludes them from chat lists and badges |
 | **Client-Side Search** | Derived local index (`searchIndex` in IndexedDB) | Full (FTS5) | Full | Indexes decrypted messages locally; `⌘K` / `Ctrl+K` modal |
 | **Polls** | MSC3381 (`m.poll.start` / `response` / `end`) | Full | Full | Disclosed & undisclosed polls, multi-select, end poll |
 | **Shared Todo / Checklist** | IMP v1 `organize.list` | Full | Full | Tombstones, creator/item permissions, close/reopen |
