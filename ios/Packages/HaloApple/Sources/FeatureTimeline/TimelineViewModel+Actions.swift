@@ -396,6 +396,49 @@ extension TimelineViewModel {
         }
     }
 
+    @discardableResult
+    public func startLiveLocation(duration: LiveLocationDuration, initialLocation: OutgoingLocation?) async -> Bool {
+        composer.sendError = nil
+        do {
+            let session = try await coordinator.sendingSession()
+            liveLocationState = try await liveLocationCoordinator.start(
+                duration: duration,
+                initialLocation: initialLocation,
+                session: session
+            )
+            return true
+        } catch {
+            liveLocationState = await liveLocationCoordinator.currentState()
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendLocation)
+            return false
+        }
+    }
+
+    public func publishLiveLocationUpdate(_ location: OutgoingLocation) async {
+        guard let session = try? await coordinator.sendingSession() else { return }  // best-effort: background fix ignored if session unavailable
+        liveLocationState = await liveLocationCoordinator.publishUpdate(location, session: session)
+    }
+
+    public func setLiveLocationPaused(_ paused: Bool) async {
+        liveLocationState = await liveLocationCoordinator.setPaused(paused)
+    }
+
+    public func checkLiveLocationExpiry() async {
+        guard let session = try? await coordinator.sendingSession() else { return }  // best-effort: expiry retries on next tick
+        liveLocationState = await liveLocationCoordinator.checkExpiry(session: session)
+    }
+
+    public func stopLiveLocation() async {
+        composer.sendError = nil
+        do {
+            let session = try await coordinator.sendingSession()
+            liveLocationState = try await liveLocationCoordinator.stop(session: session)
+        } catch {
+            liveLocationState = await liveLocationCoordinator.currentState()
+            composer.sendError = HaloErrorCopy.message(for: error, during: .sendLocation)
+        }
+    }
+
     /// Sends the Article editor's Markdown as one message: the ordinary text path, where the SDK turns the Markdown
     /// into the formatted body (encrypted in encrypted rooms). Replies when a reply is set. Returns `true` when sent; the
     /// draft is kept on failure.

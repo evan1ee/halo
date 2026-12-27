@@ -723,6 +723,18 @@ private struct MessageMediaAndCardStack: View {
                 )
                 .opacity(row.status == nil ? 1 : 0.6)
             }
+            if let live = row.liveLocation {
+                LiveLocationCardView(
+                    live: live,
+                    isOwn: row.style == .ownMessage,
+                    bubbleCorners: bubbleCorners,
+                    senderName: embeddedSenderName,
+                    showsFooter: embedsFooter,
+                    onStop: live.isOwn && live.isActive ? { Task { await model.stopLiveLocation() } } : nil,
+                    footer: { MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders) }
+                )
+                .opacity(row.status == nil ? 1 : 0.6)
+            }
             if let life = row.life, !row.isUnproven {
                 LifeCardView(
                     content: life,
@@ -894,7 +906,7 @@ private struct MessageRowContent: View {
 
     private var hasNonTextContentAbove: Bool {
         row.image != nil || row.file != nil || row.audio != nil || row.video != nil
-            || row.location != nil || row.showsLifeCard
+            || row.location != nil || row.liveLocation != nil || row.showsLifeCard
             || (row.interactive != nil && row.showsInteractiveCard)
             || row.badgeNotice != nil || row.cardStep != nil || row.poll != nil
     }
@@ -911,6 +923,7 @@ private struct MessageRowContent: View {
             || row.audio != nil
             || row.video != nil
             || row.location != nil
+            || row.liveLocation != nil
             || row.showsLifeCard
             || row.poll != nil
             || isInteractiveBubbleObject

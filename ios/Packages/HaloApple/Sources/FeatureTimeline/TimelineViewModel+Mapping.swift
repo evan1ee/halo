@@ -561,6 +561,31 @@ extension TimelineViewModel {
                 return TimelineRow(
                     id: id, style: event.isOwn ? .ownMessage : .message, sender: name, text: text, eventID: event.eventID, isOwn: event.isOwn,
                     reactions: Self.chips(event.reactions), styled: styled, location: locationCard, forwardPayload: locationForward, source: plainSource(event, body))
+            case .liveLocation(let details):
+                let title = details.description?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                    ? (details.description ?? "")
+                    : String(localized: "Live location", bundle: .module)
+                let parsedCoords = details.latestPoint.flatMap { Self.parseCoordinates(geoURI: $0.geoURI) }
+                let mapsURL = details.latestPoint.flatMap { Self.mapsURL(geoURI: $0.geoURI) }
+                let subtitle = parsedCoords.map { Self.formattedCoordinates(latitude: $0.latitude, longitude: $0.longitude) }
+                let active = details.isActive(at: now())
+                let card = TimelineRow.LiveLocation(
+                    isActive: active,
+                    startedAt: details.startedAt,
+                    expiresAt: details.expiresAt,
+                    lastUpdatedAt: details.latestPoint?.timestamp,
+                    updateCount: details.updateCount,
+                    title: title,
+                    subtitle: subtitle,
+                    latitude: parsedCoords?.latitude,
+                    longitude: parsedCoords?.longitude,
+                    mapsURL: mapsURL,
+                    isOwn: event.isOwn
+                )
+                return TimelineRow(
+                    id: id, style: event.isOwn ? .ownMessage : .message, sender: name, text: "📍 \(title)",
+                    eventID: event.eventID, isOwn: event.isOwn, reactions: Self.chips(event.reactions),
+                    liveLocation: card)
             case .poll(let details):
                 let lines = details.options.map { "• \($0.text) — \(String(localized: "\($0.votes) votes", bundle: .module))" }
                 let text = (["📊 \(details.question)"] + lines + (details.ended ? [String(localized: "Poll ended", bundle: .module)] : [])).joined(separator: "\n")

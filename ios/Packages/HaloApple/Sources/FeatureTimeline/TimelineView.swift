@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import CoreLocation
 import HaloApplication
 import HaloDesignSystem
 import HaloDomain
@@ -571,9 +572,56 @@ public struct TimelineView: View {
                 if horizontalSizeClass == .regular || showsPins {
                     dashboardPill.padding(.top, HaloSpacing.xs)
                 }
+                if case .active(let share) = model.liveLocationState {
+                    LiveLocationActiveBanner(
+                        share: share,
+                        isStopping: false,
+                        now: model.now(),
+                        onStop: { Task { await model.stopLiveLocation() } }
+                    )
+                } else if case .stopping(let share) = model.liveLocationState {
+                    LiveLocationActiveBanner(
+                        share: share,
+                        isStopping: true,
+                        now: model.now(),
+                        onStop: {}
+                    )
+                }
             }
         }
         .task(id: landed) { if landed { dashboard?.start() } }
+        .onChange(of: scenePhase) { _, phase in
+            guard model.isSharingLiveLocation else { return }
+            Task { await model.setLiveLocationPaused(phase != .active) }
+        }
+        .task(id: model.isSharingLiveLocation && scenePhase == .active) {
+            guard model.isSharingLiveLocation, scenePhase == .active else { return }
+            #if canImport(UIKit)
+            let session = CLServiceSession(authorization: .whenInUse)
+            defer { session.invalidate() }
+            let expiryTask = Task {
+                while !Task.isCancelled && model.isSharingLiveLocation {
+                    try? await Task.sleep(for: .seconds(15))
+                    guard !Task.isCancelled else { return }
+                    await model.checkLiveLocationExpiry()
+                }
+            }
+            defer { expiryTask.cancel() }
+            do {
+                for try await update in CLLocationUpdate.liveUpdates() {
+                    guard !Task.isCancelled, model.isSharingLiveLocation else { break }
+                    if let location = update.location {
+                        await model.publishLiveLocationUpdate(OutgoingLocation(
+                            latitude: location.coordinate.latitude,
+                            longitude: location.coordinate.longitude,
+                            accuracy: location.horizontalAccuracy,
+                            isOwnLocation: true
+                        ))
+                    }
+                }
+            } catch { /* best-effort: stream ends on cancellation or permission revocation */ }
+            #endif
+        }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 let pins = model.pinnedMessages

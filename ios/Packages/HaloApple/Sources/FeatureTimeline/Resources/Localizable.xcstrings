@@ -2499,6 +2499,16 @@
         }
       }
     },
+    "Ended" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ended"
+          }
+        }
+      }
+    },
     "Ending poll…" : {
       "localizations" : {
         "en" : {
@@ -2735,6 +2745,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fireworks"
+          }
+        }
+      }
+    },
+    "For 1 hour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For 1 hour"
+          }
+        }
+      }
+    },
+    "For 15 minutes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For 15 minutes"
+          }
+        }
+      }
+    },
+    "For 8 hours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For 8 hours"
           }
         }
       }
@@ -3337,6 +3377,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "List"
+          }
+        }
+      }
+    },
+    "Live" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        }
+      }
+    },
+    "Live location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live location"
+          }
+        }
+      }
+    },
+    "Live location paused while Halo is in the background" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live location paused while Halo is in the background"
+          }
+        }
+      }
+    },
+    "Live location update delayed — retrying" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live location update delayed — retrying"
           }
         }
       }
@@ -4317,6 +4397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open file"
+          }
+        }
+      }
+    },
+    "Open in Maps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Maps"
           }
         }
       }
@@ -5863,6 +5953,16 @@
         }
       }
     },
+    "Share live location (while open)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share live location (while open)"
+          }
+        }
+      }
+    },
     "Shared Location" : {
       "localizations" : {
         "en" : {
@@ -5889,6 +5989,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared location"
+          }
+        }
+      }
+    },
+    "Sharing live location while Halo is open · %lld min left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharing live location while Halo is open · %lld min left"
           }
         }
       }
@@ -6149,6 +6259,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sticker: %@"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Stop sharing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sharing"
           }
         }
       }
@@ -6973,6 +7103,16 @@
         }
       }
     },
+    "Updated %@ ago" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated %@ ago"
+          }
+        }
+      }
+    },
     "Updating…" : {
       "localizations" : {
         "en" : {
@@ -7131,6 +7271,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for a chat administrator to accept your request."
+          }
+        }
+      }
+    },
+    "Waiting for location…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for location…"
           }
         }
       }

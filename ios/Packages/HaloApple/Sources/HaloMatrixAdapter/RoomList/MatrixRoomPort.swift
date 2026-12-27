@@ -441,6 +441,10 @@ public final class MatrixRoomPort: RoomPort {
             return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "sticker", body: body)
         case .location(let body, let geoURI):
             return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "location", body: "\(body) (\(geoURI))")
+        case .liveLocation(let details):
+            let label = details.description ?? "Live location"  // l10n:exempt: export fallback label
+            let body = details.latestPoint.map { "\(label) (\($0.geoURI))" } ?? label
+            return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "live_location", body: body)
         case .poll(let details):
             return RoomExportMessage(eventID: eventID.rawValue, senderID: senderID, senderName: senderName, timestamp: event.timestamp, kind: "poll", body: details.question)
         case .redacted:

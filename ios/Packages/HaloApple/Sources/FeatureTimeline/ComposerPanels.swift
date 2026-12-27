@@ -691,6 +691,9 @@ struct LocationTab: View {
                 } else {
                     HStack(spacing: HaloSpacing.s) { currentLocationButton; pinnedPlaceButton }
                 }
+                if access != .denied && access != .restricted {
+                    liveLocationButton
+                }
             }
             .disabled(sending)
             .padding(.horizontal, HaloSpacing.m)
@@ -777,6 +780,47 @@ struct LocationTab: View {
             .disabled(current == nil)
             .accessibilityLabel(current == nil ? Text("Finding your location…", bundle: .module) : Text("Send my current location", bundle: .module))
             .accessibilityIdentifier("send-current-location")
+        }
+    }
+
+    private var liveLocationButton: some View {
+        Menu {
+            ForEach(LiveLocationDuration.allCases) { duration in
+                Button(liveDurationLabel(duration)) {
+                    let initial = current.map {
+                        OutgoingLocation(
+                            latitude: $0.coordinate.latitude,
+                            longitude: $0.coordinate.longitude,
+                            accuracy: $0.horizontalAccuracy,
+                            isOwnLocation: true
+                        )
+                    }
+                    sending = true
+                    Task {
+                        if await model.startLiveLocation(duration: duration, initialLocation: initial) {
+                            input.dismiss()
+                        }
+                        sending = false
+                    }
+                }
+            }
+        } label: {
+            Label(String(localized: "Share live location (while open)", bundle: .module), systemImage: "dot.radiowaves.left.and.right")
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.haloSecondary(.small))
+        .haloGlass(.regular.interactive(), in: .capsule)
+        .disabled(current == nil || model.isSharingLiveLocation)
+        .accessibilityIdentifier("share-live-location")
+    }
+
+    private func liveDurationLabel(_ duration: LiveLocationDuration) -> String {
+        switch duration {
+        case .fifteenMinutes: String(localized: "For 15 minutes", bundle: .module)
+        case .oneHour: String(localized: "For 1 hour", bundle: .module)
+        case .eightHours: String(localized: "For 8 hours", bundle: .module)
         }
     }
 
