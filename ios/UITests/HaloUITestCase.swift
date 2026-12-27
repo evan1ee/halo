@@ -261,8 +261,15 @@ class HaloUITestCase: XCTestCase {
         for index in 0..<min(cells.count, 5) {
             let cell = cells.element(boundBy: index)
             if cell.staticTexts["Services"].exists { continue }
+            closeLateWhatsNew(app)
             cell.tap()
-            if app.buttons["sticker-button"].waitForExistence(timeout: 8) {
+            let composer = app.buttons["sticker-button"]
+            var hasOpened = composer.waitForExistence(timeout: 8)
+            if !hasOpened, closeLateWhatsNew(app) {  // it took the tap
+                cell.tap()
+                hasOpened = composer.waitForExistence(timeout: 8)
+            }
+            if hasOpened {
                 openedChat = true
                 break
             }
