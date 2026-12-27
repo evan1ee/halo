@@ -18,6 +18,16 @@ struct RoomManageSection: View {
                     }
                     .accessibilityIdentifier("roomJoinRule")
                 }
+                if state.canChangeHistory {
+                    NavigationLink {
+                        RoomHistoryAccessView(port: port, room: model.room, isEncrypted: state.isEncrypted)
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", tone: .violet,
+                            title: String(localized: "Earlier messages", bundle: .module))
+                    }
+                    .accessibilityIdentifier("roomHistoryAccess")
+                }
             }
         }
     }

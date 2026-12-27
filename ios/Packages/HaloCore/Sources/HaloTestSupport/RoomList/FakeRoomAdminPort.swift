@@ -13,6 +13,7 @@ public final class FakeRoomAdminPort: RoomAdminPort {
         var writeError: HaloError?
         var joinRule = RoomJoinRule.inviteOnly
         var joinRules: [RoomJoinRule] = []
+        var history = RoomHistoryAccess.everything
         var followers: [UUID: AsyncStream<[RoomJoinRequest]>.Continuation] = [:]
     }
     private let state: Mutex<State>
@@ -54,6 +55,17 @@ public final class FakeRoomAdminPort: RoomAdminPort {
             $0.joinRule = rule
             $0.joinRules.append(rule)
         }
+    }
+
+    public func historyAccess(in room: RoomID) async throws(HaloError) -> RoomHistoryAccess {
+        let (history, error) = state.withLock { ($0.history, $0.error) }
+        if let error { throw error }
+        return history
+    }
+
+    public func setHistoryAccess(_ access: RoomHistoryAccess, in room: RoomID) async throws(HaloError) {
+        try checkWrite()
+        state.withLock { $0.history = access }
     }
 
     /// What sync reports from now on.

@@ -19,4 +19,10 @@ public protocol RoomAdminPort: Sendable {
 
     /// Sets one of `RoomJoinRule.offered`; returns once the server has it. Any other rule throws `.unsupported("JOIN_RULE")`.
     func setJoinRule(_ rule: RoomJoinRule, in room: RoomID) async throws(HaloError)
+
+    /// What new members see of earlier messages, as the server has it now.
+    func historyAccess(in room: RoomID) async throws(HaloError) -> RoomHistoryAccess
+
+    /// Sets one of `RoomHistoryAccess.offered`; returns once the server has it. Any other throws `.unsupported("HISTORY_VISIBILITY")`.
+    func setHistoryAccess(_ access: RoomHistoryAccess, in room: RoomID) async throws(HaloError)
 }

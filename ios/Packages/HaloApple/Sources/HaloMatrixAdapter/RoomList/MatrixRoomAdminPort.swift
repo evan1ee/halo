@@ -16,8 +16,9 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
             ownPowerLevel: await MatrixRoomPort.ownPowerLevel(own, in: room, levels), canInvite: levels.canOwnUserInvite(), canRemove: levels.canOwnUserKick(),
             canChangeRoles: levels.canOwnUserSendState(stateEvent: .roomPowerLevels),
             canChangeJoinRule: levels.canOwnUserSendState(stateEvent: .roomJoinRules),
+            canChangeHistory: levels.canOwnUserSendState(stateEvent: .roomHistoryVisibility),
             supportsJoinRequests: RoomJoinRule.supportsRequests(roomVersion: try? await room.roomInfo().roomVersion),  // best-effort: an unknown version offers no requests
-            usersDefault: levels.values().usersDefault)
+            isEncrypted: room.countsAsEncrypted, usersDefault: levels.values().usersDefault)
     }
 
     public func joinRequests(in id: RoomID) async throws(HaloError) -> AsyncStream<[RoomJoinRequest]> {
@@ -66,6 +67,22 @@ public final class MatrixRoomAdminPort: RoomAdminPort {
         }
         let room = try await session.room(id)
         do { try await room.updateJoinRules(newRule: new) } catch { throw ErrorMapper.map(error) }
+    }
+
+    public func historyAccess(in id: RoomID) async throws(HaloError) -> RoomHistoryAccess {
+        RoomHistoryAccess(content: try await serverState(of: id).content("m.room.history_visibility"))
+    }
+
+    public func setHistoryAccess(_ access: RoomHistoryAccess, in id: RoomID) async throws(HaloError) {
+        let new: RoomHistoryVisibility
+        switch access {
+        case .everything: new = .shared
+        case .sinceInvited: new = .invited
+        case .sinceJoined: new = .joined
+        case .anyoneEvenOutside, .unknown: throw .unsupported("HISTORY_VISIBILITY")
+        }
+        let room = try await session.room(id)
+        do { try await room.updateHistoryVisibility(visibility: new) } catch { throw ErrorMapper.map(error) }
     }
 
     static func joinRequest(_ request: KnockRequest) -> RoomJoinRequest? {

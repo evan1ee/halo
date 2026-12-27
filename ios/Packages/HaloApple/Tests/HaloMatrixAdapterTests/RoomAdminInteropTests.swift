@@ -115,4 +115,31 @@ extension InteropTests {
         #expect(try await own.state("m.room.join_rules", key: "", in: room)?["allow"] != nil)
         await #expect(throws: HaloError.forbidden) { try await port.setJoinRule(.inviteOnly, in: stage.room) }
     }
+
+    @Test("Earlier messages: the setting decides what somebody who joins later is given", .timeLimit(.minutes(3)))
+    func historyAccess() async throws {
+        let stage = try await TestStage()
+        let (room, own, peer, port) = try await ownRoom(stage) { try await $0.makeRoom() }
+        #expect(await port.state(of: room).canChangeHistory)
+        #expect(try await port.historyAccess(in: room) == .everything)
+        try await own.send("while everything is shown", to: room)
+        try await port.setHistoryAccess(.sinceJoined, in: room)
+        #expect(try await port.historyAccess(in: room) == .sinceJoined)
+        try await own.send("before the peer joined", to: room)
+        try await port.setHistoryAccess(.sinceInvited, in: room)
+        #expect(try await own.state("m.room.history_visibility", key: "", in: room)?["history_visibility"] as? String == "invited")
+        try await own.send("before the invitation", to: room)
+        try await MatrixRoomPort(session: stage.session).invite([peer], to: room)
+        try await own.send("after the invitation", to: room)
+        try await stage.peer.join(room)
+
+        // A change doesn't reach back: what was sent while everything was shown still is.
+        let seen = Set(try await stage.peer.events(in: room).compactMap { ($0["content"] as? [String: Any])?["body"] as? String })
+        #expect(seen == ["while everything is shown", "after the invitation"])
+
+        try await own.setState("m.room.history_visibility", key: "", ["history_visibility": "world_readable"], in: room)
+        #expect(try await port.historyAccess(in: room) == .anyoneEvenOutside)
+        await #expect(throws: HaloError.unsupported("HISTORY_VISIBILITY")) { try await port.setHistoryAccess(.anyoneEvenOutside, in: room) }
+        await #expect(throws: HaloError.forbidden) { try await port.setHistoryAccess(.sinceJoined, in: stage.room) }
+    }
 }
