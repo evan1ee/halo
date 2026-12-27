@@ -753,6 +753,16 @@
         }
       }
     },
+    "Device name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device name"
+          }
+        }
+      }
+    },
     "Devices" : {
       "localizations" : {
         "en" : {
@@ -879,6 +889,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encryption keys"
+          }
+        }
+      }
+    },
+    "Enter a device name up to 255 characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a device name up to 255 characters."
           }
         }
       }
@@ -1793,6 +1813,26 @@
         }
       }
     },
+    "Rename" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
+    "Rename device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename device"
+          }
+        }
+      }
+    },
     "Replace backup" : {
       "localizations" : {
         "en" : {
@@ -1869,6 +1909,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rust crates (%lld)"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
@@ -2253,6 +2303,16 @@
         }
       }
     },
+    "That device couldn't be renamed. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That device couldn't be renamed. Check your connection and try again."
+          }
+        }
+      }
+    },
     "That keyword is already in the list." : {
       "localizations" : {
         "en" : {
@@ -2463,6 +2523,16 @@
         }
       }
     },
+    "This device can't be renamed here. Manage it on your account page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can't be renamed here. Manage it on your account page."
+          }
+        }
+      }
+    },
     "This device doesn't support changing the app icon." : {
       "localizations" : {
         "en" : {
@@ -2603,6 +2673,16 @@
         }
       }
     },
+    "Unverified" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unverified"
+          }
+        }
+      }
+    },
     "Use Settings → About & Feedback → Send feedback to reach support or share an optional diagnostics archive." : {
       "localizations" : {
         "en" : {
@@ -2649,6 +2729,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use this only if you have lost your recovery key and have no other device that is signed in to this account."
+          }
+        }
+      }
+    },
+    "Verified" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified"
           }
         }
       }
@@ -2809,6 +2899,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can have up to %lld keywords. Remove one to add another."
+          }
+        }
+      }
+    },
+    "You don't have permission to rename this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to rename this device."
           }
         }
       }

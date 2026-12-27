@@ -304,16 +304,32 @@ extension AppRoot {
     }
 
     func deviceSettings() -> DevicesSettingsActions {
-        let port = devicesPort
+        let coordinator = DevicesCoordinator(port: devicesPort)
         return DevicesSettingsActions(load: {
-            guard let devices = try? await port.devices() else { return nil }  // best-effort: the closure's nil or false is the failure the Settings screen shows
-            return devices.map { .init(id: $0.id, name: $0.displayName ?? $0.id, lastSeen: $0.lastSeen, isCurrent: $0.isCurrent) }
-        }, canSignOut: { await port.canSignOutOthers() }, signOut: { ids, password in
-            do throws(HaloError) { try await port.signOut(devices: ids, password: password) } catch {
+            guard let devices = try? await coordinator.devices() else { return nil }  // best-effort: the closure's nil or false is the failure the Settings screen shows
+            return devices.map {
+                .init(id: $0.id, name: $0.displayName ?? $0.id, lastSeen: $0.lastSeen, isCurrent: $0.isCurrent, trust: $0.trust)
+            }
+        }, canSignOut: { await coordinator.canSignOutOthers() }, signOut: { ids, password in
+            do throws(HaloError) { try await coordinator.signOut(devices: ids, password: password) } catch {
                 return error == .invalidInput("CURRENT_PASSWORD") ? .wrongPassword : .failed
             }
             return nil
-        }, accountPage: accountPageActions())
+        }, rename: { id, name in
+            do throws(HaloError) { try await coordinator.rename(device: id, displayName: name) } catch {
+                switch error {
+                case .invalidInput: return .invalidName
+                case .forbidden, .unsupported: return .forbidden
+                default: return .failed
+                }
+            }
+            return nil
+        }, accountPage: accountPageActions(), makeVerifyView: { [weak self] in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(RecoveryView(model: self.recovery))
+        }, startOtherDeviceVerification: { [weak self] in
+            await self?.recovery.requestDeviceVerification()
+        })
     }
 
     /// Shown like the sign-in page, in the same browser session, so a person who signed in there usually needn't do it again.
