@@ -6,12 +6,12 @@
 | **E2EE & Crypto** | Olm/Megolm (Rust `matrix-sdk-crypto`) | Full | Full | Identical Rust crypto core via `@matrix-org/matrix-sdk-crypto-wasm` |
 | **Device Verification & Backup** | SAS / Cross-Signing / Recovery Key | Full | Supported | Self-verification trigger; recovery key or passphrase verifies the browser and restores the backup |
 | **Read State & Badge Policy** | `ReadStatePolicy` (`E0`–`E6`), `BadgeCalculator`, `m.read` (unthreaded) | Full | Full | Exact deterministic port; `serverZero` never advances `readPosTs` |
-| **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full (plain text) | Never reacts to `organize.list` messages (AGENTS.md §3) |
-| **Formatted Text** | `formatted_body` (`org.matrix.custom.html`) | Shows a safe subset; sends Markdown and mentions | Shows the same subset; sends plain text | Styles, links, lists, quotes, code, tables, spoilers; remote images are never loaded. Editing a formatted message on Web makes it plain |
+| **Core Messaging** | `m.room.message`, replies, `m.replace` edits, `m.reaction`, redactions, typing | Full | Full | Markdown, `/me` emotes, spoilers, mentions; never reacts to `organize.list` messages (AGENTS.md §3) |
+| **Formatted Text** | `formatted_body` (`org.matrix.custom.html`) | Shows a safe subset; sends Markdown and mentions | Shows the same subset; sends Markdown, mentions, spoilers, and `/me` | Styles, links, lists, quotes, code, tables, spoilers; remote images are never loaded. Edits preserve formatting via Markdown reconstruction |
 | **Threads** | `m.thread` | Shows a thread and replies in it | Full | Dedicated thread panel, `m.thread` replies with `is_falling_back` fallback, and explicit in-thread replies |
-| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Partial | Authenticated `mxc://` fetch, encrypted attachments + image lightbox. Web shows a caption only as the picture's description, and sends none |
+| **Media Sharing** | `m.image`, `m.video`, `m.audio`, `m.file` | Full | Full | Authenticated `mxc://` fetch, encrypted attachments + image lightbox, visible media captions, and optional caption when sending |
 | **Stickers** | `m.sticker` | Full | Render | Plain and encrypted pictures; no sticker packs or sending on Web |
-| **Locations** | `m.location` (static) | Full | Render | A card without a map; a click opens OpenStreetMap |
+| **Locations** | `m.location` (static) | Full | Full | Card opens OpenStreetMap; sends static coordinates with optional label and browser geolocation |
 | **Client-Side Search** | Derived local index (`searchIndex` in IndexedDB) | Full (FTS5) | Full | Indexes decrypted messages locally; `⌘K` / `Ctrl+K` modal |
 | **Polls** | MSC3381 (`m.poll.start` / `response` / `end`) | Full | Full | Disclosed & undisclosed polls, multi-select, end poll |
 | **Shared Todo / Checklist** | IMP v1 `organize.list` | Full | Full | Tombstones, creator/item permissions, close/reopen |

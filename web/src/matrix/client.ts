@@ -10,6 +10,7 @@ import {
   buildCoinLedgerMarkerContent,
   COIN_EVENT_TYPES,
 } from '@/domain/coin/protocol';
+import { buildFormattedMessageFields, formatOutgoingMessage } from '@/domain/outgoingRichText';
 import { NOT_VERIFIED_TEXT } from '@/domain/origin';
 import type { StoredSession } from '@/storage/haloDb';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
@@ -232,10 +233,8 @@ export class HaloMatrixService {
     },
   ): Promise<string> {
     const client = this.requireClient();
-    const content: Record<string, unknown> = {
-      msgtype: 'm.text',
-      body,
-    };
+    const formatted = formatOutgoingMessage(body);
+    const content: Record<string, unknown> = buildFormattedMessageFields(formatted);
     if (options?.threadRootId) {
       if (options.replyToEventId) {
         content['m.relates_to'] = {
@@ -257,8 +256,9 @@ export class HaloMatrixService {
         'm.in_reply_to': { event_id: options.replyToEventId },
       };
     }
-    if (options?.mentions && options.mentions.length > 0) {
-      content['m.mentions'] = { user_ids: options.mentions };
+    const mergedMentions = [...new Set([...formatted.mentions, ...(options?.mentions ?? [])])];
+    if (mergedMentions.length > 0) {
+      content['m.mentions'] = { user_ids: mergedMentions };
     }
     const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
     return resp.event_id;
@@ -266,17 +266,42 @@ export class HaloMatrixService {
 
   async editTextMessage(roomId: string, targetEventId: string, newBody: string): Promise<string> {
     const client = this.requireClient();
-    const content = {
-      msgtype: 'm.text',
-      body: `* ${newBody}`,
-      'm.new_content': {
-        msgtype: 'm.text',
-        body: newBody,
-      },
+    const formatted = formatOutgoingMessage(newBody);
+    const newContent = buildFormattedMessageFields(formatted);
+    const content: Record<string, unknown> = {
+      ...newContent,
+      body: `* ${formatted.body}`,
+      'm.new_content': newContent,
       'm.relates_to': {
         rel_type: 'm.replace',
         event_id: targetEventId,
       },
+    };
+    if (formatted.formattedBody !== undefined) {
+      content.formatted_body = `* ${formatted.formattedBody}`;
+    }
+    const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
+    return resp.event_id;
+  }
+
+  async sendLocation(
+    roomId: string,
+    params: { latitude: number; longitude: number; label?: string },
+  ): Promise<string> {
+    const { latitude, longitude, label } = params;
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      throw new Error('Latitude must be between -90 and 90.');
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      throw new Error('Longitude must be between -180 and 180.');
+    }
+    const client = this.requireClient();
+    const geoUri = `geo:${latitude},${longitude}`;
+    const cleanLabel = label?.trim();
+    const content = {
+      msgtype: 'm.location',
+      body: cleanLabel || geoUri,
+      geo_uri: geoUri,
     };
     const resp = await client.sendEvent(roomId, 'm.room.message' as never, content as never);
     return resp.event_id;
@@ -300,8 +325,8 @@ export class HaloMatrixService {
     await client.redactEvent(roomId, eventId, undefined, reason ? { reason } : undefined);
   }
 
-  createAttachmentSend(roomId: string, file: File): AttachmentSend {
-    return createAttachmentSend(this.requireClient(), roomId, file);
+  createAttachmentSend(roomId: string, file: File, caption?: string): AttachmentSend {
+    return createAttachmentSend(this.requireClient(), roomId, file, caption);
   }
 
   async sendCustomEvent(

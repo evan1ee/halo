@@ -10,6 +10,7 @@ import {
   Edit3,
   Gift,
   Lock,
+  MapPin,
   MessagesSquare,
   Paperclip,
   Plus,
@@ -41,6 +42,7 @@ import { HaloComposerModals, type ComposerModalKind } from '@/features/interacti
 import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
 import { FormattedText } from './FormattedText';
 import { LocationCard } from './LocationCard';
@@ -102,6 +104,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [coinOpen, setCoinOpen] = useState(false);
   const [badgesOpen, setBadgesOpen] = useState(false);
   const [activeThreadRootId, setActiveThreadRootId] = useState<string | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingCaption, setPendingCaption] = useState('');
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -129,11 +133,17 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     setActionsOpen(false);
     setSendError(null);
     setActiveThreadRootId(null);
+    setPendingFile(null);
+    setPendingCaption('');
   }, [activeRoomId]);
 
   useEffect(() => {
     if (editingItem && activeRoomId) {
-      setDraftsByRoom((prev) => ({ ...prev, [activeRoomId]: editingItem.body }));
+      const editable = editingItem.formattedBody
+        ? richHtmlToMarkdown(editingItem.formattedBody, editingItem.body)
+        : editingItem.body;
+      const prefixed = editingItem.msgtype === 'm.emote' ? `/me ${editable}` : editable;
+      setDraftsByRoom((prev) => ({ ...prev, [activeRoomId]: prefixed }));
       composerRef.current?.focus();
     }
   }, [editingItem, activeRoomId]);
@@ -224,7 +234,16 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     const file = e.target.files?.[0];
     if (!file || !activeRoomId) return;
     e.target.value = '';
-    addAttachment(activeRoomId, file);
+    setPendingFile(file);
+    setPendingCaption('');
+  }
+
+  function handleSendPendingFile() {
+    if (!pendingFile || !activeRoomId) return;
+    const caption = pendingCaption.trim() || undefined;
+    addAttachment(activeRoomId, pendingFile, caption);
+    setPendingFile(null);
+    setPendingCaption('');
   }
 
   async function toggleReaction(item: TimelineItem, key: string) {
@@ -407,6 +426,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                               msgtype={item.msgtype}
                               media={item.media}
                               body={item.body}
+                              filename={item.mediaFilename}
                               mimetype={item.mediaMimetype}
                               size={item.mediaSize}
                             />
@@ -561,6 +581,43 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           </div>
         )}
         <OutgoingAttachments roomId={activeRoomId} />
+        {pendingFile && (
+          <div className="mb-2 flex flex-col gap-2 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] p-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-medium">{pendingFile.name}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingFile(null);
+                  setPendingCaption('');
+                }}
+                aria-label="Cancel attachment"
+                className="p-0.5 text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={pendingCaption}
+                onChange={(e) => setPendingCaption(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSendPendingFile();
+                  }
+                }}
+                placeholder="Add a caption (optional)…"
+                aria-label="Attachment caption"
+                className="flex-1 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-2.5 py-1.5 text-xs text-[var(--halo-text-primary)] placeholder:text-[var(--halo-text-secondary)] focus:outline-none focus:border-[var(--halo-accent)]"
+              />
+              <Button variant="accent" size="small" onClick={handleSendPendingFile}>
+                Send
+              </Button>
+            </div>
+          </div>
+        )}
         {(replyingTo || editingItem) && (
           <div className="mb-2 flex items-center justify-between rounded-lg bg-[var(--halo-bg-primary)] px-3 py-1.5 text-xs border border-[var(--halo-border)]">
             <div className="truncate">
@@ -586,7 +643,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         )}
 
         {actionsOpen && (
-          <div className="mb-2.5 grid grid-cols-4 sm:grid-cols-7 gap-1.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-2">
+          <div className="mb-2.5 grid grid-cols-4 sm:grid-cols-8 gap-1.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-2">
             {[
               { id: 'poll', label: 'Poll', icon: BarChart3 },
               { id: 'list', label: 'Todo', icon: CheckSquare },
@@ -595,6 +652,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
               { id: 'dice', label: 'Dice', icon: Dices },
               { id: 'effect', label: 'Effect', icon: Sparkles },
               { id: 'card', label: 'Halo Card', icon: Gift },
+              { id: 'location', label: 'Location', icon: MapPin },
             ].map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
