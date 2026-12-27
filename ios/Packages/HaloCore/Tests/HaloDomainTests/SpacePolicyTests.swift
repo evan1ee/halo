@@ -67,9 +67,12 @@ struct SpacePolicyTests {
         #expect(sorted.map(\.id) == [a.id, b.id, c.id, d.id])
     }
 
-    @Test("HaloErrorCopy covers loadSpace without leaking raw codes")
+    @Test("HaloErrorCopy covers loadSpace and manageSpace without leaking raw codes")
     func errorCopy() {
         #expect(HaloErrorCopy.message(for: .forbidden, during: .loadSpace).contains("permission"))
         #expect(HaloErrorCopy.message(for: .network(retryable: true), during: .loadSpace).contains("connection"))
+        #expect(HaloErrorCopy.message(for: .forbidden, during: .manageSpace).contains("permission"))
+        #expect(HaloErrorCopy.message(for: .network(retryable: true), during: .manageSpace).contains("connection"))
+        #expect(SpaceCapabilities.none == SpaceCapabilities())
     }
 }

@@ -20,6 +20,7 @@ public final class MatrixSpacePort: SpacePort {
 
     public func spaces() async throws(HaloError) -> [SpaceSummary] {
         let client = try await session.signedInClient()
+        let ownUser = try? await session.ownUserID()  // best-effort: without ownUserID capabilities default conservatively to .none
         let service = await client.spaceService()
         let topLevel = await service.topLevelJoinedSpaces()
         let filters = await service.spaceFilters()
@@ -28,6 +29,7 @@ public final class MatrixSpacePort: SpacePort {
         let topLevelIDs = Set(topLevel.map(\.roomId))
         let editableIDs = Set(editable.map(\.roomId))
         let allRooms = client.rooms()
+        let roomsByID = Dictionary(uniqueKeysWithValues: allRooms.map { ($0.id(), $0) })
         let knownSpaceIDs = Set(allRooms.filter { $0.isSpace() }.map { $0.id() })
 
         var byID: [RoomID: SpaceSummary] = [:]
@@ -45,6 +47,11 @@ public final class MatrixSpacePort: SpacePort {
                     childRoomIDs.insert(childID)
                 }
             }
+            let localCaps = await Self.capabilities(
+                room: roomsByID[spaceRoom.roomId],
+                ownUser: ownUser,
+                fallbackCanManageChildren: editableIDs.contains(spaceRoom.roomId)
+            )
             byID[id] = SpaceSummary(
                 id: id,
                 name: spaceRoom.displayName,
@@ -56,12 +63,18 @@ public final class MatrixSpacePort: SpacePort {
                 childRoomIDs: childRoomIDs,
                 subSpaceIDs: subSpaceIDs,
                 isTopLevel: topLevelIDs.contains(spaceRoom.roomId) || filter.level == 0,
-                canManageChildren: editableIDs.contains(spaceRoom.roomId)
+                canManageChildren: localCaps.canManageChildren,
+                capabilities: localCaps
             )
         }
 
         for spaceRoom in topLevel {
             guard let id = try? RoomID(spaceRoom.roomId), byID[id] == nil else { continue }
+            let localCaps = await Self.capabilities(
+                room: roomsByID[spaceRoom.roomId],
+                ownUser: ownUser,
+                fallbackCanManageChildren: editableIDs.contains(spaceRoom.roomId)
+            )
             byID[id] = SpaceSummary(
                 id: id,
                 name: spaceRoom.displayName,
@@ -71,7 +84,8 @@ public final class MatrixSpacePort: SpacePort {
                 membership: Self.membership(spaceRoom.state ?? .joined),
                 memberCount: Int(spaceRoom.numJoinedMembers),
                 isTopLevel: true,
-                canManageChildren: editableIDs.contains(spaceRoom.roomId)
+                canManageChildren: localCaps.canManageChildren,
+                capabilities: localCaps
             )
         }
 
@@ -89,6 +103,9 @@ public final class MatrixSpacePort: SpacePort {
             } else {
                 inviter = nil
             }
+            let localCaps: SpaceCapabilities = roomMembership == .joined
+                ? await Self.capabilities(room: room, ownUser: ownUser, fallbackCanManageChildren: editableIDs.contains(room.id()))
+                : .none
             byID[id] = SpaceSummary(
                 id: id,
                 name: info?.displayName ?? room.id(),
@@ -98,7 +115,8 @@ public final class MatrixSpacePort: SpacePort {
                 membership: Self.membership(roomMembership),
                 memberCount: Int(info?.joinedMembersCount ?? 0),
                 isTopLevel: roomMembership == .joined ? topLevelIDs.contains(room.id()) : false,
-                canManageChildren: editableIDs.contains(room.id()),
+                canManageChildren: localCaps.canManageChildren,
+                capabilities: localCaps,
                 inviter: inviter
             )
         }
@@ -152,6 +170,167 @@ public final class MatrixSpacePort: SpacePort {
     public func leaveSpace(_ spaceID: RoomID) async throws(HaloError) {
         let room = try await session.room(spaceID)
         do { try await room.leave() } catch { throw ErrorMapper.map(error) }
+    }
+
+    // MARK: Phase 2 — Create & Manage
+
+    public func createSpace(name: String, topic: String?, isPublic: Bool, invite: [UserID]) async throws(HaloError) -> RoomID {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { throw .invalidInput("SPACE_NAME") }
+        let trimmedTopic = topic?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let client = try await session.signedInClient()
+        do {
+            let id = try await client.createRoom(request: CreateRoomParameters(
+                name: trimmedName,
+                topic: (trimmedTopic?.isEmpty == false) ? trimmedTopic : nil,
+                isEncrypted: false,
+                isDirect: false,
+                visibility: isPublic ? .public : .private,
+                preset: isPublic ? .publicChat : .privateChat,
+                invite: invite.map(\.rawValue),
+                isSpace: true
+            ))
+            return try RoomID(id)
+        } catch let error as HaloError {
+            throw error
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    public func updateSpace(_ spaceID: RoomID, name: String?, topic: String?) async throws(HaloError) {
+        let room = try await session.room(spaceID)
+        do {
+            if let name { try await room.setName(name: name) }
+            if let topic { try await room.setTopic(topic: topic) }
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    public func updateSpaceAvatar(_ spaceID: RoomID, mimeType: String, data: Data) async throws(HaloError) {
+        let room = try await session.room(spaceID)
+        do {
+            try await room.uploadAvatar(mimeType: mimeType, data: data, mediaInfo: nil)
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    public func inviteUser(_ userID: UserID, to spaceID: RoomID) async throws(HaloError) {
+        let room = try await session.room(spaceID)
+        do {
+            try await room.inviteUserById(userId: userID.rawValue)
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    public func addChild(_ childID: RoomID, to spaceID: RoomID, suggested: Bool) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        let via = Self.via(for: childID, fallbackUser: try? await session.ownUserID())  // best-effort: fallback to own homeserver when room ID omits server name
+        try await Self.putSpaceChild(
+            access: .init(client),
+            api: api,
+            spaceID: spaceID,
+            childID: childID,
+            via: via,
+            suggested: suggested,
+            order: nil
+        )
+    }
+
+    public func setChildSuggested(
+        _ childID: RoomID,
+        in spaceID: RoomID,
+        suggested: Bool,
+        via: [String],
+        order: String?
+    ) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        let resolvedVia = via.isEmpty ? Self.via(for: childID, fallbackUser: try? await session.ownUserID()) : via  // best-effort: fallback to own homeserver when via is missing
+        try await Self.putSpaceChild(
+            access: .init(client),
+            api: api,
+            spaceID: spaceID,
+            childID: childID,
+            via: resolvedVia,
+            suggested: suggested,
+            order: order
+        )
+    }
+
+    static func via(for roomID: RoomID, fallbackUser: String?) -> [String] {
+        if let colon = roomID.rawValue.firstIndex(of: ":") {
+            let server = String(roomID.rawValue[roomID.rawValue.index(after: colon)...])
+            if !server.isEmpty { return [server] }
+        }
+        if let fallbackUser, let colon = fallbackUser.firstIndex(of: ":") {
+            let server = String(fallbackUser[fallbackUser.index(after: colon)...])
+            if !server.isEmpty { return [server] }
+        }
+        return []
+    }
+
+    public func removeChild(_ childID: RoomID, from spaceID: RoomID) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        let service = await client.spaceService()
+        do {
+            try await service.removeChildFromSpace(childId: childID.rawValue, spaceId: spaceID.rawValue)
+        } catch {
+            throw ErrorMapper.map(error)
+        }
+    }
+
+    static func childStatePayload(via: [String], suggested: Bool, order: String?) -> [String: Any] {
+        var content: [String: Any] = [
+            "via": via,
+            "suggested": suggested,
+        ]
+        if let order, !order.isEmpty {
+            content["order"] = order
+        }
+        return content
+    }
+
+    static func putSpaceChild(
+        access: ClientServerAPI.Access,
+        api: ClientServerAPI,
+        spaceID: RoomID,
+        childID: RoomID,
+        via: [String],
+        suggested: Bool,
+        order: String?
+    ) async throws(HaloError) {
+        let path = "rooms/\(ClientServerAPI.escape(spaceID.rawValue))/state/m.space.child/\(ClientServerAPI.escape(childID.rawValue))"
+        let body = childStatePayload(via: via, suggested: suggested, order: order)
+        let response = try await api.send(.put, access, path, body: body)
+        guard response.status == 200 else {
+            throw ClientServerAPI.error(status: response.status, code: "SPACE_CHILD_HTTP")
+        }
+    }
+
+    private static func capabilities(
+        room: Room?,
+        ownUser: String?,
+        fallbackCanManageChildren: Bool
+    ) async -> SpaceCapabilities {
+        guard let room, let ownUser,
+              let powerLevels = try? await room.getPowerLevels() else {  // best-effort: never guess permissions if power levels cannot be read
+            return SpaceCapabilities(canManageChildren: fallbackCanManageChildren)
+        }
+        let canName = (try? powerLevels.canUserSendState(userId: ownUser, stateEvent: .roomName)) ?? false
+        let canTopic = (try? powerLevels.canUserSendState(userId: ownUser, stateEvent: .roomTopic)) ?? false
+        let canAvatar = (try? powerLevels.canUserSendState(userId: ownUser, stateEvent: .roomAvatar)) ?? false
+        let canInvite = (try? powerLevels.canUserInvite(userId: ownUser)) ?? false
+        let canChild = ((try? powerLevels.canUserSendState(userId: ownUser, stateEvent: .spaceChild)) ?? false) || fallbackCanManageChildren
+        return SpaceCapabilities(
+            canEditName: canName,
+            canEditTopic: canTopic,
+            canEditAvatar: canAvatar,
+            canInvite: canInvite,
+            canManageChildren: canChild
+        )
     }
 
     // MARK: Parsing

@@ -6,7 +6,7 @@ extension HaloErrorCopy {
         // People, rooms and lists.
         case startChat, viewProfile, changeRoom, changeRoomPhoto, loadMedia, searchMessages, shareToHalo
         case previewRoom, joinRoom, rejoinRoom, acceptInvitation, declineInvitation, requestToJoin, cancelJoinRequest
-        case leaveRoom, forgetRoom, openRoomLink, startLinkedChat, loadSpace
+        case leaveRoom, forgetRoom, openRoomLink, startLinkedChat, loadSpace, manageSpace
         case removeMember, banMember, unbanMember, reportMessage, reportRoom
         case approveJoinRequest, declineJoinRequest, changeRole, changeRoomAccess, changeRoomAddress
         case enableEncryption, changeRoomDirectory, browsePublicRooms

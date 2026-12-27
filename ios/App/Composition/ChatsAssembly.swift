@@ -92,9 +92,22 @@ extension AppRoot {
         RoomThreadsViewModel(port: roomPort, room: room, media: media)
     }
 
+    func makeCreateSpace(onCreated: @escaping @MainActor (RoomID) -> Void) -> CreateSpaceViewModel {
+        CreateSpaceViewModel(port: spacePort, onCreated: onCreated)
+    }
+
     func makeSpaceHome(spaceID: RoomID) -> SpaceHomeViewModel {
         let initial = roomList.joinedSpaces.first { $0.id == spaceID }
-        return SpaceHomeViewModel(spaceID: spaceID, port: spacePort, initialSummary: initial)
+        return SpaceHomeViewModel(
+            spaceID: spaceID,
+            port: spacePort,
+            initialSummary: initial,
+            availableRooms: roomList.allJoinedRows,
+            prepareAvatar: { data in
+                guard let image = try? ImagePreparer(maximumDimension: 512).prepare(data: data, filename: "space-avatar") else { return nil }
+                return (image.mimeType, image.data)
+            }
+        )
     }
 
     /// Preview sheet for joining, knocking on, or managing a room by ID or alias.

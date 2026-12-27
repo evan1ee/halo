@@ -673,6 +673,18 @@ struct RootView: View {
                     Label("New chat", systemImage: "square.and.pencil")
                 }
                 .accessibilityIdentifier("compose-chat")
+                Button {
+                    sheets.present(.createSpace(root.makeCreateSpace { spaceID in
+                        sheets.close(.createSpace)
+                        Task {
+                            await root.roomList.refreshSpaces()
+                            router.push(.space(spaceID))
+                        }
+                    }))
+                } label: {
+                    Label("New space", systemImage: "square.grid.2x2")
+                }
+                .accessibilityIdentifier("compose-space")
                 // Media Gallery, Daylog, Cards, Badges and Points are behind the "Services" row above the chats.
                 Button {
                     Task { await openSavedMessages() }
