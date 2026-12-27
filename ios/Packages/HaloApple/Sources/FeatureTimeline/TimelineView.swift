@@ -399,9 +399,23 @@ public struct TimelineView: View {
                         confirmed = 0
                         // Landing at the bottom means the newest row now: history can still be arriving in batches after
                         // the landing row was chosen (seen on a reopened room), and that row would leave the list mid-history.
+                        #if canImport(UIKit)
+                        let moved = scrollHandle.moveToEnd { now in
+                            if now != measuredGap.value { listMeasured(now, proxy: proxy) }
+                        }
+                        if !moved { proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? landing), anchor: .bottom) }
+                        #else
                         proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? landing), anchor: .bottom)
+                        #endif
                         try? await Task.sleep(for: .milliseconds(120))
                     }
+                    #if canImport(UIKit)
+                    if !model.navigation.isFocused, bottomFollow.pinnedToBottom, !scrollMoving {
+                        _ = scrollHandle.moveToEnd { now in
+                            if now != measuredGap.value { listMeasured(now, proxy: proxy) }
+                        }
+                    }
+                    #endif
                     listPlaced = true
                     // Settle first: `landingShown()` clears `landingRow`, which changes this task's id and cancels it.
                     try? await Task.sleep(for: .milliseconds(250))  // let the scroll settle before history may load

@@ -193,6 +193,16 @@ struct ViewportEdgeFollowTests {
         #expect(abs(target - step.bottomOffset) < 0.001)
     }
 
+    @Test("within bottom tolerance, moves by the exact edge delta without jumping")
+    func withinBottomToleranceMovesByEdgeDeltaWithoutJumping() throws {
+        let baseBottomOffset = 3414 + 90.0 - 852.0
+        let resting = viewport(offset: baseBottomOffset - 5.3, bottom: 90.0)
+        #expect(resting.isAtBottom)
+        let step = viewport(offset: resting.offsetY, bottom: 100.5)
+        let target = try #require(ViewportEdgeFollow.offset(from: resting, to: step))
+        #expect(abs(target - (resting.offsetY + 10.5)) < 0.001)
+    }
+
     @Test("leaves the list alone when the edge didn't move, the width changed, or the room is too short to scroll")
     func noMoveCases() {
         let base = viewport(offset: 2000)

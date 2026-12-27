@@ -51,5 +51,38 @@ struct TimelineScrollViewHandleTests {
     func noList() {
         #expect(!handle.moveToEnd { _ in Issue.record("reported a list that isn't there") })
     }
+
+    @Test("sub-half-pixel spring tail steps accumulate across frames instead of being lost to pixel snapping")
+    func preservesSubPixelRemainder() {
+        final class PixelSnappingCollectionView: UICollectionView {
+            override var contentOffset: CGPoint {
+                get { super.contentOffset }
+                set { super.contentOffset = CGPoint(x: newValue.x, y: (newValue.y * 3).rounded() / 3) }
+            }
+
+            override func setContentOffset(_ contentOffset: CGPoint, animated: Bool) {
+                super.setContentOffset(CGPoint(x: contentOffset.x, y: (contentOffset.y * 3).rounded() / 3), animated: animated)
+            }
+        }
+
+        let snapped = PixelSnappingCollectionView(
+            frame: CGRect(x: 0, y: 0, width: 390, height: 600), collectionViewLayout: UICollectionViewFlowLayout())
+        snapped.contentInsetAdjustmentBehavior = .never
+        snapped.contentInset = UIEdgeInsets(top: 101, left: 0, bottom: 90, right: 0)
+        snapped.contentSize = CGSize(width: 390, height: 2163)
+        snapped.contentOffset = CGPoint(x: 0, y: 1000)
+        window.addSubview(snapped)
+        window.addSubview(locator)
+        let localHandle = TimelineScrollViewHandle()
+        localHandle.locator = locator
+        localHandle.followsEdge = true
+        localHandle.viewportChanged()
+
+        for _ in 0..<15 {
+            snapped.frame.size.height += 0.12
+            localHandle.viewportChanged()
+        }
+        #expect(abs(Double(snapped.contentOffset.y) - (1000.0 - 1.8)) < 0.5)
+    }
 }
 #endif

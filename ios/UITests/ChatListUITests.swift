@@ -24,21 +24,21 @@ final class ChatListUITests: HaloUITestCase {
         }
         let files = app.buttons["search-filter-files"]
         _ = files.waitForExistence(timeout: 5)
-        for _ in 0..<12 where !isClear(files) { drag(from: 0.45, to: 0.25) }
+        for _ in 0..<24 where !isClear(files) { drag(from: 0.48, to: 0.16) }
         XCTAssertTrue(isClear(files), "Filters show with a query")
         let hits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-'"))
         func clearHit() -> XCUIElement? { hits.allElementsBoundByIndex.first(where: isClear) }
         _ = hits.firstMatch.waitForExistence(timeout: 20)
-        for _ in 0..<4 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
+        for _ in 0..<12 where clearHit() == nil { drag(from: 0.48, to: 0.16) }
         guard hits.firstMatch.exists else { throw XCTSkip("No message with an e on this account yet.") }
-        for _ in 0..<12 where !isClear(files) { drag(from: 0.25, to: 0.45) }
+        for _ in 0..<24 where !isClear(files) { drag(from: 0.16, to: 0.48) }
         files.tap()
         XCTAssertTrue(files.isSelected)
         app.buttons["search-filter-all"].tap()
         // The matching chats are listed again above the filters, which may put the filters far below the screen.
-        for _ in 0..<12 where !isClear(files) { drag(from: 0.45, to: 0.25) }
+        for _ in 0..<24 where !isClear(files) { drag(from: 0.48, to: 0.16) }
         XCTAssertTrue(isClear(files), "The filters are still there")
-        for _ in 0..<12 where clearHit() == nil { drag(from: 0.45, to: 0.25) }
+        for _ in 0..<24 where clearHit() == nil { drag(from: 0.48, to: 0.16) }
         try XCTUnwrap(clearHit(), "A hit shows above the search field").tap()
         XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")

@@ -117,7 +117,9 @@ enum ViewportEdgeFollow {
         // Exact, not rounded: the keyboard's spring ends in steps of a fraction of a point, and skipping those left the
         // content 1.7 pt behind the composer.
         guard abs(newEdge - oldEdge) > 0.01 else { return nil }
-        let kept = old.isAtBottom ? new.bottomOffset : old.visibleBottom - newEdge
+        // Always move by the exact edge delta (`old.visibleBottom - newEdge`): snapping via `old.isAtBottom`'s 8 pt tolerance
+        // jumped the content by several points on frame 1 whenever a room opened slightly shy of `bottomOffset`.
+        let kept = old.visibleBottom - newEdge
         let target = min(max(kept, -new.topInset), new.bottomOffset)
         return abs(target - new.offsetY) > 0.01 ? target : nil
     }
@@ -315,7 +317,7 @@ final class TimelineScrollViewHandle {
     func moveToEnd(thenReport report: @escaping @MainActor (BottomGap) -> Void) -> Bool {
         guard let scrollView else { return false }
         let viewport = TimelineViewport(scrollView)
-        setOffsetY(viewport.contentHeight + viewport.bottomInset - viewport.containerHeight)
+        setOffsetY(viewport.bottomOffset)
         Task { [weak self] in
             guard let list = self?.scrollView else { return }  // the chat was closed meanwhile
             report(BottomGap(TimelineViewport(list)))
@@ -361,9 +363,16 @@ final class TimelineScrollViewHandle {
             observer = watch
         }
         let now = TimelineViewport(scroll)
-        defer { last = TimelineViewport(scroll) }
-        guard followsEdge, let old = last, let target = ViewportEdgeFollow.offset(from: old, to: now) else { return }
+        guard followsEdge, let old = last, let target = ViewportEdgeFollow.offset(from: old, to: now) else {
+            last = now
+            return
+        }
         scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: target), animated: false)
+        var updated = TimelineViewport(scroll)
+        // Keep the unrounded target when UIKit only pixel-snapped it, so sub-half-pixel spring tail steps accumulate
+        // cleanly across frames instead of being discarded on every layout pass.
+        if abs(updated.offsetY - target) <= 1 { updated.offsetY = target }
+        last = updated
     }
 
     /// A 1-pt wide, invisible view resized with the scroll view (autoresizing), so UIKit tells it about every change of the
