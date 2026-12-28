@@ -74,6 +74,38 @@ struct VoiceTranscriptCoordinatorTests {
         #expect(coordinator.state(of: offline, in: room) == .done(words) && coordinator.state(of: odd, in: room) == .unreadable)
     }
 
+    @Test("a recording being sent is transcribed once, and its message takes the words", arguments: [true, false])
+    func sent(finishedBeforeTheMessage: Bool) async throws {
+        let coordinator = await coordinator(), room = try room(), event = try EventID("$v"), audio = Data([1, 2, 3])
+        speech.answer(.success(words))
+        speech.hold()
+        let preparing = Task { await coordinator.prepare(audio, in: room) }
+        await until { !speech.files.isEmpty }
+        #expect(coordinator.outgoingState(size: 3, in: room) == .working)
+        if finishedBeforeTheMessage {
+            speech.release()
+            await preparing.value
+            #expect(coordinator.outgoingState(size: 3, in: room) == .done(words))
+            await coordinator.claim(event, size: 3, in: room)
+        } else {
+            await coordinator.claim(event, size: 3, in: room)
+            #expect(coordinator.state(of: event, in: room) == .working)
+            speech.release()
+            await preparing.value
+        }
+        #expect(coordinator.state(of: event, in: room) == .done(words) && coordinator.outgoingState(size: 3, in: room) == nil)
+        #expect(store.count == 1 && speech.files.count == 1 && !FileManager.default.fileExists(atPath: speech.files[0].path))
+    }
+
+    @Test("a recording that could not be transcribed leaves its message to try for itself")
+    func sentFailed() async throws {
+        let coordinator = await coordinator(), room = try room(), event = try EventID("$v")
+        speech.answer(.failure(.network(retryable: true)))
+        await coordinator.prepare(Data([1]), in: room)
+        await coordinator.claim(event, size: 1, in: room)
+        #expect(coordinator.state(of: event, in: room) == nil && store.count == 0)
+    }
+
     @Test("while a language is fetched it says so")
     func fetchingLanguage() async throws {
         let coordinator = await coordinator(), room = try room(), event = try EventID("$v")

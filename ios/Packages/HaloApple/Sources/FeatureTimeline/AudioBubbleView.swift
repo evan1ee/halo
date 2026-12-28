@@ -22,6 +22,7 @@ struct AudioBubbleView<Footer: View>: View {
     let footer: Footer
 
     @State private var scrubbingFraction: Double?
+    @State private var bubbleID = UUID()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
@@ -177,9 +178,9 @@ struct AudioBubbleView<Footer: View>: View {
         .accessibilityIdentifier("audio-bubble")
         // Asks again when the message is confirmed, or when transcripts or this chat's previews are turned on.
         .task(id: TranscriptRequest(event: row.eventID, isOn: model.transcripts.isOn, previewsHidden: model.mediaState.previewsHidden)) {
-            await model.transcripts.appeared(row)
+            await model.transcripts.appeared(row, in: bubbleID)
         }
-        .onDisappear { model.transcripts.disappeared(row) }
+        .onDisappear { model.transcripts.disappeared(row, from: bubbleID) }
     }
 
     private var playButton: some View {
