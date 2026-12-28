@@ -15,6 +15,7 @@ struct UserDefaultsPreferencesStoreTests {
         let initial = store.load()
         #expect(initial == PreferencesSnapshot())
 
+        let openedAt = Date(timeIntervalSince1970: 1_798_000_000)
         let updated = PreferencesSnapshot(
             privateReceipts: true,
             sendTypingNotices: false,
@@ -25,6 +26,7 @@ struct UserDefaultsPreferencesStoreTests {
             todosInWidgets: true,
             followFocusFilter: true,
             showsCollections: false,
+            lastOpenedServicesAt: openedAt,
             remindsOfDueTodos: false,
             transcribesVoiceMessages: false,
             mediaCacheRetention: MediaCacheRetention(maxSize: .mb500, expiry: .days7),
@@ -47,6 +49,7 @@ struct UserDefaultsPreferencesStoreTests {
         #expect(defaults.string(forKey: UserDefaultsPreferencesStore.mediaCacheExpiryKey) == "days7")
         #expect(defaults.object(forKey: UserDefaultsPreferencesStore.effectSoundKey) as? Bool == false)
         #expect(defaults.stringArray(forKey: UserDefaultsPreferencesStore.favoriteEffectsKey) == ["snow", "hug"])
+        #expect(defaults.object(forKey: UserDefaultsPreferencesStore.lastOpenedServicesAtKey) as? Date == openedAt)
     }
 
     @Test("defaults for a new install, and values the Settings screen stored under the same keys read back (F-05: one store)")
@@ -62,7 +65,7 @@ struct UserDefaultsPreferencesStoreTests {
         #expect(!fresh.privateReceipts && fresh.sendTypingNotices && fresh.privacyBlur)
         #expect(!fresh.appLockEnabled && fresh.appLockDelay == .oneMinute, "App Lock is off by default, with a one-minute delay (D147)")
         #expect(fresh.appearance == .system)
-        #expect(!fresh.chatsInSystemSearch && !fresh.todosInWidgets && !fresh.followFocusFilter && fresh.showsCollections && fresh.remindsOfDueTodos && fresh.transcribesVoiceMessages)
+        #expect(!fresh.chatsInSystemSearch && !fresh.todosInWidgets && !fresh.followFocusFilter && fresh.showsCollections && fresh.lastOpenedServicesAt == nil && fresh.remindsOfDueTodos && fresh.transcribesVoiceMessages)
         #expect(fresh.mediaCacheRetention == .defaultPolicy)
         // Link previews: both switches off, so no link ever leaves the app until the person opts in (D148).
         #expect(!fresh.linkPreviews && !fresh.linkPreviewsInEncryptedChats)

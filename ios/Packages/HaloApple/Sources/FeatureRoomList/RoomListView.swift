@@ -15,6 +15,8 @@ public struct RoomListView<SearchResults: View>: View {
     private let showsCollectionsRow: Bool
     private let waitingCards: Int
     private let dueToday: Int
+    private let servicesLastActivity: Date?
+    private let isServicesSelected: Bool
     private let onOpenCollections: () -> Void
     private let onCollection: (RoomCollection) -> Void
     private let onNewChat: (() -> Void)?
@@ -41,6 +43,8 @@ public struct RoomListView<SearchResults: View>: View {
         showsCollectionsRow: Bool = true,
         waitingCards: Int = 0,
         dueToday: Int = 0,
+        servicesLastActivity: Date? = nil,
+        isServicesSelected: Bool = false,
         onOpenCollections: @escaping () -> Void = {},
         onCollection: @escaping (RoomCollection) -> Void = { _ in },
         onNewChat: (() -> Void)? = nil,
@@ -57,6 +61,8 @@ public struct RoomListView<SearchResults: View>: View {
         self.showsCollectionsRow = showsCollectionsRow
         self.waitingCards = waitingCards
         self.dueToday = dueToday
+        self.servicesLastActivity = servicesLastActivity
+        self.isServicesSelected = isServicesSelected
         self.onOpenCollections = onOpenCollections
         self.onCollection = onCollection
         self.onNewChat = onNewChat
@@ -81,16 +87,24 @@ public struct RoomListView<SearchResults: View>: View {
     }
 
     private var collectionsRow: some View {
-        RoomCollectionRow(
-            title: RoomCollection.collectionsTitle,
-            detail: collections.map(\.title).formatted(.list(type: .and, width: .narrow)),
-            notice: RoomCollection.rowNotice(waitingCards: waitingCards, dueToday: dueToday),
-            style: .utilityCard
-        ) {
-            FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: 44)
-        } action: {
-            onOpenCollections()
+        let preview = RoomCollection.rowNotice(waitingCards: waitingCards, dueToday: dueToday)
+            ?? collections.map(\.title).formatted(.list(type: .and, width: .narrow))
+        let content = Button { onOpenCollections() } label: {
+            RoomRow(
+                name: RoomCollection.collectionsTitle,
+                preview: preview,
+                timestamp: servicesLastActivity.map { ActivityTime.text($0) },
+                hasUnread: false,
+                indicator: .none
+            ) {
+                FeatureIconBadge(systemName: "sparkles.rectangle.stack.fill", tone: .indigo, size: RoomListViewModel.rowAvatarSize)
+            }
         }
+        .foregroundStyle(HaloColor.textPrimary)
+        return SidebarRowChrome(isOpen: isServicesSelected, isRegular: horizontalSizeClass == .regular) {
+            content
+        }
+        .accessibilityAddTraits(isServicesSelected ? .isSelected : [])
         .accessibilityIdentifier("preset-collections")
     }
 
@@ -113,10 +127,22 @@ public struct RoomListView<SearchResults: View>: View {
                 // Invitations wait in the header capsule; the Invites filter and a search by name list them here too.
                 let listRows = model.effectiveFilter == .invites || !trimmedQuery.isEmpty ? visibleRows : visibleRows.filter { !$0.isInvite }
                 let listed = showsRoomMatches
-                    ? RoomCollection.listed(collections, query: trimmedQuery, filter: model.effectiveFilter, showsRow: showsCollectionsRow)
+                    ? RoomCollection.listed(
+                        collections,
+                        query: trimmedQuery,
+                        filter: model.effectiveFilter,
+                        showsRow: showsCollectionsRow,
+                        inSpace: model.selectedSpaceID != nil
+                    )
                     : (row: false, matches: [])
                 let showsCollections = listed.row || !listed.matches.isEmpty
                 let hasRoomSection = isLoaded && (trimmedQuery.isEmpty || !listRows.isEmpty || showsCollections)
+                let entries = RoomCollection.entries(
+                    rows: listRows,
+                    showServices: listed.row,
+                    servicesActivity: servicesLastActivity,
+                    hasMoreRooms: model.canShowMore && trimmedQuery.isEmpty
+                )
                 ScrollViewReader { proxy in List {
                     if isLoaded && trimmedQuery.isEmpty && (!model.joinedSpaces.isEmpty || !model.invitedSpaces.isEmpty) {
                         SpaceSwitcherStrip(model: model, onOpenSpace: onOpenSpace)
@@ -126,7 +152,6 @@ public struct RoomListView<SearchResults: View>: View {
                     }
                     if hasRoomSection {
                         Section {
-                            if listed.row { collectionsRow }
                             ForEach(listed.matches) { collection in
                                 RoomCollectionRow(title: collection.title, detail: collection.detail) {
                                     FeatureIconBadge(systemName: collection.symbol, tone: collection.tone, size: RoomListViewModel.rowAvatarSize)
@@ -135,12 +160,17 @@ public struct RoomListView<SearchResults: View>: View {
                                 }
                                 .accessibilityIdentifier(collection.id)
                             }
-                            ForEach(listRows) { row in
-                                if row.isInvite {
-                                    RoomListInviteRow(row: row, model: model)
-                                        .listRowSeparator(.hidden)
-                                } else {
-                                    joinedRoomRow(row)
+                            ForEach(entries) { entry in
+                                switch entry {
+                                case .services:
+                                    collectionsRow
+                                case .room(let row):
+                                    if row.isInvite {
+                                        RoomListInviteRow(row: row, model: model)
+                                            .listRowSeparator(.hidden)
+                                    } else {
+                                        joinedRoomRow(row)
+                                    }
                                 }
                             }
                             if model.canShowMore && trimmedQuery.isEmpty {

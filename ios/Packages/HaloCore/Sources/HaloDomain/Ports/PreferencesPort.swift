@@ -36,8 +36,10 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
     /// `true`: a Focus's Halo filter (Settings → Focus → Halo) narrows the chat list while that Focus is on.
     /// Default `false`: the chat list always shows every chat.
     public var followFocusFilter: Bool
-    /// `true` (default): the chat list starts with the "Your collections" row.
+    /// `true` (default): the chat list includes the "Services" row.
     public var showsCollections: Bool
+    /// When the user last opened Services (used alongside waiting cards and due items to sort the row).
+    public var lastOpenedServicesAt: Date?
     /// `true` (default): a to-do of the person's is reminded of at 9:00 on the day it is due.
     public var remindsOfDueTodos: Bool
     /// `true` (default): voice messages get a transcript, made on this device.
@@ -95,6 +97,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         todosInWidgets: Bool = false,
         followFocusFilter: Bool = false,
         showsCollections: Bool = true,
+        lastOpenedServicesAt: Date? = nil,
         remindsOfDueTodos: Bool = true,
         transcribesVoiceMessages: Bool = true,
         searchHistoryPaused: Bool = false,
@@ -141,6 +144,7 @@ public struct PreferencesSnapshot: Sendable, Equatable, Codable {
         self.todosInWidgets = todosInWidgets
         self.followFocusFilter = followFocusFilter
         self.showsCollections = showsCollections
+        self.lastOpenedServicesAt = lastOpenedServicesAt
         self.remindsOfDueTodos = remindsOfDueTodos
         self.transcribesVoiceMessages = transcribesVoiceMessages
         self.mediaCacheRetention = mediaCacheRetention

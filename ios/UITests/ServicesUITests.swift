@@ -459,12 +459,14 @@ final class ServicesUITests: HaloUITestCase {
         }
     }
 
-    /// Opens one of "Services" (Media Gallery, LifeShare, Cards, Badges, Points; ROOM_LIST FR-9) from the row at the top of the
+    /// Opens one of "Services" (Media Gallery, LifeShare, Cards, Badges, Points; ROOM_LIST FR-9) from its row in the
     /// chat list; false when it isn't there.
     @MainActor
     private func openPreset(_ app: XCUIApplication, _ id: String) -> Bool {
         let collections = app.buttons["preset-collections"]
-        for _ in 0..<15 where !(collections.exists && collections.isHittable) { app.collectionViews.firstMatch.swipeDown() }
+        let list = app.collectionViews["room-list"].firstMatch.exists ? app.collectionViews["room-list"].firstMatch : app.collectionViews.firstMatch
+        for _ in 0..<5 where !(collections.exists && collections.isHittable) { list.swipeDown() }
+        for _ in 0..<15 where !(collections.exists && collections.isHittable) { list.swipeUp() }
         guard collections.waitForExistence(timeout: 5) else { return false }
         collections.tap()
         let row = app.buttons[id]

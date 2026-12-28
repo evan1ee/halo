@@ -674,7 +674,7 @@ struct ChatsMediaSettingsView: View {
             } header: {
                 Text("Chat list", bundle: .module)
             } footer: {
-                Text("The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them.", bundle: .module)
+                Text("The row in your chat list that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them.", bundle: .module)
             }
 
             Section {

@@ -2533,12 +2533,12 @@
         }
       }
     },
-    "The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them." : {
+    "The row in your chat list that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The row above your chats that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them."
+            "value" : "The row in your chat list that opens Media Gallery, Daylog, Cards, To-dos, Expenses and Badges. When it's hidden, search the chat list for their names to open them."
           }
         }
       }

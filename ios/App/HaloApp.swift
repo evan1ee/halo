@@ -155,7 +155,9 @@ struct RootView: View {
                         showsCollectionsRow: root.preferences.showsCollections,
                         waitingCards: root.waitingCards.count,
                         dueToday: root.dueToday,
-                        onOpenCollections: { router.push(.collections) },
+                        servicesLastActivity: root.servicesLastActivity,
+                        isServicesSelected: Self.isPad && horizontalSizeClass == .regular && router.path.first == .collections,
+                        onOpenCollections: { openServices() },
                         onCollection: { router.push(Self.route(for: $0)) },
                         onNewChat: { startNewChat() },
                         onOpenSpace: { router.push(.space($0)) },
@@ -259,7 +261,7 @@ struct RootView: View {
                     onQuickSwitcher: { showingQuickSwitcher = true },
                     onNewChat: { startNewChat() },
                     onSavedMessages: { Task { await openSavedMessages() } },
-                    onServices: { router.push(.collections) }
+                    onServices: { openServices() }
                 )
                 .navigationDestination(for: ChatsRoute.self) { route in
                     destination(for: route)
@@ -400,7 +402,7 @@ struct RootView: View {
             subtitle: String(localized: "Media Gallery, Daylog, Cards & Lists"),
             symbol: "sparkles.rectangle.stack.fill",
             badge: String(localized: "Hub"),
-            action: { router.push(.collections) }
+            action: { openServices() }
         ))
         for collection in Self.collections {
             items.append(QuickSwitcherView.Item(
@@ -680,7 +682,7 @@ struct RootView: View {
                     Label("New space", systemImage: "square.grid.2x2")
                 }
                 .accessibilityIdentifier("compose-space")
-                // Media Gallery, Daylog, Cards, Badges and Points are behind the "Services" row above the chats.
+                // Media Gallery, Daylog, Cards, Badges and Points are behind the "Services" row in the chat list.
                 Button {
                     Task { await openSavedMessages() }
                 } label: {
@@ -699,6 +701,11 @@ struct RootView: View {
         }
         .accessibilityLabel("More")
         .accessibilityIdentifier("more-menu")
+    }
+
+    private func openServices() {
+        root.preferences.lastOpenedServicesAt = Date()
+        router.push(.collections)
     }
 
     /// Goes to a message of `room` from its details: in the chat under them, or in a chat opened for it.

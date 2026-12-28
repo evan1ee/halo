@@ -66,6 +66,11 @@ public final class PreferencesStore {
         set { update { $0.showsCollections = newValue } }
     }
 
+    public var lastOpenedServicesAt: Date? {
+        get { snapshot.lastOpenedServicesAt }
+        set { update { $0.lastOpenedServicesAt = newValue } }
+    }
+
     public var remindsOfDueTodos: Bool {
         get { snapshot.remindsOfDueTodos }
         set { update { $0.remindsOfDueTodos = newValue } }

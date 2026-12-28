@@ -789,15 +789,43 @@ struct RoomListHeaderStatusTests {
         #expect(rig.model.matchingRows(for: "desi").map(\.id) == [rig.invite])
     }
 
-    @Test("the collections row shows in All only and can be hidden; a search finds each collection either way")
-    func collectionsRow() {
+    @Test("the collections row shows in All Chats only and can be hidden; a search finds each collection either way")
+    func collectionsRow() throws {
         let all = RoomCollection.allCases
         #expect(RoomCollection.listed(all, query: "", filter: .all, showsRow: true) == (true, []))
+        #expect(RoomCollection.listed(all, query: "", filter: .all, showsRow: true, inSpace: true) == (false, []))
         #expect(RoomCollection.listed(all, query: "", filter: .all, showsRow: false) == (false, []))
         #expect(RoomCollection.listed(all, query: "", filter: .unread, showsRow: true) == (false, []))
         #expect(RoomCollection.listed([], query: "", filter: .all, showsRow: true) == (false, []))
-        #expect(RoomCollection.listed(all, query: "card", filter: .all, showsRow: false) == (false, [.cards]))
+        #expect(RoomCollection.listed(all, query: "card", filter: .all, showsRow: false, inSpace: true) == (false, [.cards]))
         #expect(RoomCollection.listed(all, query: "services", filter: .all, showsRow: false) == (false, all))
+
+        let invite = RoomListViewModel.Row(id: try RoomID("!inv:x.org"), name: "Invite", isInvite: true, lastActivity: Date(timeIntervalSince1970: 500))
+        let fav = RoomListViewModel.Row(id: try RoomID("!fav:x.org"), name: "Fav", isFavourite: true, lastActivity: Date(timeIntervalSince1970: 100))
+        let newer = RoomListViewModel.Row(id: try RoomID("!new:x.org"), name: "Newer", lastActivity: Date(timeIntervalSince1970: 400))
+        let older = RoomListViewModel.Row(id: try RoomID("!old:x.org"), name: "Older", lastActivity: Date(timeIntervalSince1970: 200))
+        let rows = [invite, fav, newer, older]
+
+        #expect(
+            RoomCollection.entries(rows: rows, showServices: false, servicesActivity: Date(timeIntervalSince1970: 999))
+                .map(\.id) == ["room:!inv:x.org", "room:!fav:x.org", "room:!new:x.org", "room:!old:x.org"]
+        )
+        #expect(
+            RoomCollection.entries(rows: rows, showServices: true, servicesActivity: Date(timeIntervalSince1970: 999))
+                .map(\.id) == ["room:!inv:x.org", "room:!fav:x.org", "services", "room:!new:x.org", "room:!old:x.org"]
+        )
+        #expect(
+            RoomCollection.entries(rows: rows, showServices: true, servicesActivity: Date(timeIntervalSince1970: 300))
+                .map(\.id) == ["room:!inv:x.org", "room:!fav:x.org", "room:!new:x.org", "services", "room:!old:x.org"]
+        )
+        #expect(
+            RoomCollection.entries(rows: rows, showServices: true, servicesActivity: nil, hasMoreRooms: false)
+                .map(\.id) == ["room:!inv:x.org", "room:!fav:x.org", "room:!new:x.org", "room:!old:x.org", "services"]
+        )
+        #expect(
+            RoomCollection.entries(rows: rows, showServices: true, servicesActivity: Date(timeIntervalSince1970: 100), hasMoreRooms: true)
+                .map(\.id) == ["room:!inv:x.org", "room:!fav:x.org", "room:!new:x.org", "room:!old:x.org"]
+        )
     }
 
     @Test("the collections row says how many cards wait, and nothing when none does")

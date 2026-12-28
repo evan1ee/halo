@@ -118,4 +118,9 @@ public enum CardCollection {
     public static func waitingCount(_ cards: [CollectedCard], me: UserID, at now: Int64) -> Int {
         cards.count { group(of: $0, me: me, at: now) == .waitingForMe }
     }
+
+    /// Newest activity timestamp (ms) among cards currently waiting for `me`, or `nil` when none waits.
+    public static func waitingLatestActivity(_ cards: [CollectedCard], me: UserID, at now: Int64) -> Int64? {
+        cards.filter { group(of: $0, me: me, at: now) == .waitingForMe }.map(\.lastActivity).max()
+    }
 }

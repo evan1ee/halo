@@ -70,15 +70,22 @@ final class ChatListUITests: HaloUITestCase {
             returnToChatList(app)
         }
 
+        func findServicesRow() -> Bool {
+            if row.waitForExistence(timeout: 3) { return true }
+            let list = app.collectionViews["room-list"].firstMatch
+            for _ in 0..<10 where !row.exists { list.swipeUp() }
+            return row.exists
+        }
+
         setShown(true)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the row is above the chats")
+        XCTAssertTrue(findServicesRow(), "the row is in the chat list")
         setShown(false)
         // Restored even when an assertion below fails: the other tests open their features from this row.
         defer {
             let close = app.buttons["close"]
             if close.exists { close.tap() }
             setShown(true)
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "the row is back")
+            XCTAssertTrue(findServicesRow(), "the row is back")
         }
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the row is hidden")
         let search = app.searchFields.firstMatch

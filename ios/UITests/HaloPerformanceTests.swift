@@ -216,7 +216,7 @@ final class HaloPerformanceTests: XCTestCase {
             let app = try requireSignedIn()
             Thread.sleep(forTimeInterval: settle)  // the top rooms start ahead and the chat list settles after the first rows
             for chat in [4, 4, 5, 0] {
-                let cell = app.collectionViews["room-list"].cells.element(boundBy: 1 + chat)  // after the collections row
+                let cell = rooms(app).element(boundBy: chat)
                 XCTAssertTrue(cell.waitForExistence(timeout: 5), "chat \(chat)")
                 cell.tap()
                 XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 15), "The room opened")
@@ -264,14 +264,14 @@ final class HaloPerformanceTests: XCTestCase {
         app.collectionViews["room-list"].cells.containing(NSPredicate(format: "NOT label BEGINSWITH 'Services'"))
     }
 
-    /// Opens the `index`-th chat (after the collections row), or the one called `name` when the list shows it.
+    /// Opens the `index`-th chat (excluding Services), or the one called `name` when the list shows it.
     @MainActor
     private func openRoom(_ app: XCUIApplication, _ index: Int, named name: String? = nil) {
-        let cells = app.collectionViews.firstMatch.cells
+        let roomCells = rooms(app)
         // An account with fewer chats (scalebig has two) takes turns through those it has.
-        var cell = cells.element(boundBy: 1 + index % max(1, min(6, cells.count - 1)))
+        var cell = roomCells.element(boundBy: index % max(1, min(6, roomCells.count)))
         if let name {
-            let found = cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            let found = roomCells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
             if found.waitForExistence(timeout: 3) { cell = found }
         }
         XCTAssertTrue(cell.waitForExistence(timeout: 5), "chat \(index)")

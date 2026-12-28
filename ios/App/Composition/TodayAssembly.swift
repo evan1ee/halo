@@ -6,8 +6,20 @@ import SwiftUI
 
 /// The Today page's wiring: it reads what other features already hold for the signed-in account.
 extension AppRoot {
+    /// Today's agenda summary used for the Services row notice and chronological sort position.
+    private var todayAgenda: TodayAgenda {
+        TodayAgenda(todos: dueTodos.todos, reminders: reminders.reminders, now: Date())
+    }
+
     /// How many to-dos and reminders are due by the end of today, for the chat list.
-    var dueToday: Int { TodayAgenda(todos: dueTodos.todos, reminders: reminders.reminders, now: Date()).dueCount }
+    var dueToday: Int { todayAgenda.dueCount }
+
+    /// Latest activity across waiting cards, due to-dos/reminders, and last time Services was opened.
+    var servicesLastActivity: Date? {
+        [waitingCards.latestActivity, todayAgenda.latestDueActivity, preferences.lastOpenedServicesAt]
+            .compactMap(\.self)
+            .max()
+    }
 
     func makeToday() -> TodayViewModel {
         TodayViewModel(todos: dueTodos, reminders: reminders, environment: TodayEnvironment(

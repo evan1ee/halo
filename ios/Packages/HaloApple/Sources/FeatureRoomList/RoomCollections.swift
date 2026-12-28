@@ -73,13 +73,58 @@ public enum RoomCollection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// What the chat list shows above the chats. Browsing: the one collections row, unless it is hidden in Settings.
+    /// What the chat list shows for Services. Browsing: the Services row under All Chats only (not inside a Space), unless hidden in Settings.
     /// Searching: each collection whose title matches, hidden or not, so hiding the row never makes a feature unreachable.
-    static func listed(_ available: [RoomCollection], query: String, filter: RoomListFilter, showsRow: Bool) -> (row: Bool, matches: [RoomCollection]) {
+    static func listed(
+        _ available: [RoomCollection],
+        query: String,
+        filter: RoomListFilter,
+        showsRow: Bool,
+        inSpace: Bool = false
+    ) -> (row: Bool, matches: [RoomCollection]) {
         guard filter == .all, !available.isEmpty else { return (false, []) }
-        guard !query.isEmpty else { return (showsRow, []) }
+        guard !query.isEmpty else { return (showsRow && !inSpace, []) }
         if collectionsTitle.localizedCaseInsensitiveContains(query) { return (false, available) }
         return (false, available.filter { $0.title.localizedCaseInsensitiveContains(query) })
+    }
+
+    enum RoomListEntry: Identifiable, Equatable {
+        case room(RoomListViewModel.Row)
+        case services
+
+        var id: String {
+            switch self {
+            case .room(let row): "room:\(row.id.rawValue)"
+            case .services: "services"
+            }
+        }
+    }
+
+    /// Inserts Services among non-invite, non-favourite rooms by `servicesActivity` (newest first).
+    /// Favourites always stay ahead of Services. When Services is older than every visible row (or has no activity),
+    /// it is appended once all rooms are loaded (`!hasMoreRooms`) and omitted while newer pages are still ahead.
+    static func entries(
+        rows: [RoomListViewModel.Row],
+        showServices: Bool,
+        servicesActivity: Date?,
+        hasMoreRooms: Bool = false
+    ) -> [RoomListEntry] {
+        guard showServices else { return rows.map(RoomListEntry.room) }
+        let firstRegular = rows.firstIndex { !$0.isInvite && !$0.isFavourite } ?? rows.endIndex
+        var result: [RoomListEntry] = rows.map(RoomListEntry.room)
+        if let servicesActivity {
+            if let insertAt = (firstRegular..<rows.endIndex).first(where: { index in
+                guard let roomActivity = rows[index].lastActivity else { return true }
+                return servicesActivity >= roomActivity
+            }) {
+                result.insert(.services, at: insertAt)
+                return result
+            }
+        }
+        if !hasMoreRooms {
+            result.append(.services)
+        }
+        return result
     }
 
     /// "2 cards waiting for you"; nil when none waits.
@@ -217,16 +262,10 @@ private struct RoomCollectionCard: View {
 
 /// A chat-list row that opens a feature instead of a chat: a tinted squircle, the title with a chevron, and what it holds.
 struct RoomCollectionRow<Icon: View>: View {
-    enum Style {
-        case row
-        case utilityCard
-    }
-
     let title: String
     let detail: String
     /// Something in it needs the person: shown in place of `detail`.
     let notice: String?
-    let style: Style
     @ViewBuilder let icon: Icon
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -235,66 +274,46 @@ struct RoomCollectionRow<Icon: View>: View {
         title: String,
         detail: String,
         notice: String? = nil,
-        style: Style = .row,
         @ViewBuilder icon: () -> Icon,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.detail = detail
         self.notice = notice
-        self.style = style
         self.icon = icon()
         self.action = action
     }
 
     var body: some View {
         let isAccessibility = dynamicTypeSize.isAccessibilitySize
-        let rowContent = HStack(alignment: isAccessibility ? .top : .center, spacing: 14) {
-            icon
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Text(title)
-                        .font(HaloTypography.bodyEmphasis)
-                        .lineLimit(isAccessibility ? nil : 1)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(HaloTypography.captionEmphasis)
-                        .foregroundStyle(style == .utilityCard ? AnyShapeStyle(HaloColor.accent) : AnyShapeStyle(.tertiary))
-                        .accessibilityHidden(true)
-                }
-                // One line at standard Dynamic Type to match chat rows; wraps at accessibility sizes.
-                Text(notice ?? detail)
-                    .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
-                    .lineLimit(isAccessibility ? nil : 1)
-            }
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-        }
-
         Button(action: action) {
-            switch style {
-            case .utilityCard:
-                rowContent
-                    .padding(.horizontal, HaloSpacing.m)
-                    .padding(.vertical, 11)
-                    .frame(minHeight: 64, alignment: isAccessibility ? .top : .center)
-                    .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous)
-                            .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
+            HStack(alignment: isAccessibility ? .top : .center, spacing: 14) {
+                icon
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Text(title)
+                            .font(HaloTypography.bodyEmphasis)
+                            .lineLimit(isAccessibility ? nil : 1)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(HaloTypography.captionEmphasis)
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
-            case .row:
-                rowContent
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 68, alignment: isAccessibility ? .top : .center)
+                    // One line at standard Dynamic Type to match chat rows; wraps at accessibility sizes.
+                    Text(notice ?? detail)
+                        .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
+                        .lineLimit(isAccessibility ? nil : 1)
+                }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
+            .padding(.vertical, 10)
+            .frame(minHeight: 68, alignment: isAccessibility ? .top : .center)
         }
         .buttonStyle(.haloPressRow)
         .foregroundStyle(HaloColor.textPrimary)
-        .listRowInsets(style == .utilityCard
-            ? EdgeInsets(top: 4, leading: HaloSpacing.l, bottom: 14, trailing: HaloSpacing.l)
-            : RoomListMetrics.rowInsets)
+        .listRowInsets(RoomListMetrics.rowInsets)
         .listRowSeparator(.hidden)
     }
 }

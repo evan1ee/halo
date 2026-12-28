@@ -46,4 +46,34 @@ struct TodayAgendaTests {
         #expect(ids(TodayAgenda(todos: [], reminders: [try reminder("soon", hours: 4)], now: now, timeZone: .gmt).today) == ["soon"])
         #expect(TodayAgenda(todos: [], reminders: [], now: now).isEmpty)
     }
+
+    @Test("latestDueActivity ignores future fire times and returns nil when nothing is due")
+    func latestDueActivity() throws {
+        let room = try RoomID("!r:x.org")
+        let futureFireCreatedEarlier = MessageReminder(
+            room: room, event: try EventID("$future"), senderName: nil, preview: nil,
+            fireAt: now.addingTimeInterval(3 * 3_600), createdAt: now.addingTimeInterval(-2 * 3_600),
+        )
+        let rangOneHourAgo = MessageReminder(
+            room: room, event: try EventID("$past"), senderName: nil, preview: nil,
+            fireAt: now.addingTimeInterval(-3_600), createdAt: now.addingTimeInterval(-5 * 3_600),
+        )
+        let nextWeek = MessageReminder(
+            room: room, event: try EventID("$next"), senderName: nil, preview: nil,
+            fireAt: now.addingTimeInterval(48 * 3_600), createdAt: now.addingTimeInterval(-60),
+        )
+        #expect(TodayAgenda(todos: [], reminders: [], now: now, timeZone: .gmt).latestDueActivity == nil)
+        #expect(TodayAgenda(todos: [], reminders: [nextWeek], now: now, timeZone: .gmt).latestDueActivity == nil)
+        #expect(
+            TodayAgenda(todos: [], reminders: [futureFireCreatedEarlier], now: now, timeZone: .gmt).latestDueActivity
+                == futureFireCreatedEarlier.createdAt,
+        )
+        #expect(
+            TodayAgenda(todos: [], reminders: [futureFireCreatedEarlier, rangOneHourAgo], now: now, timeZone: .gmt).latestDueActivity
+                == rangOneHourAgo.fireAt,
+        )
+        let todayTodo = try todo("dueToday", "2027-01-02")
+        let expectedNineAM = try #require(DueDay(wire: "2027-01-02")?.time(DueTodo.reminderHour, in: .gmt))
+        #expect(TodayAgenda(todos: [todayTodo], reminders: [], now: now, timeZone: .gmt).latestDueActivity == expectedNineAM)
+    }
 }

@@ -19,6 +19,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
     public static let todosInWidgetsKey = "halo.widgets.todos"
     public static let followFocusFilterKey = "halo.followFocusFilter"
     public static let showsCollectionsKey = "halo.chatList.showsCollections"
+    public static let lastOpenedServicesAtKey = "halo.chatList.lastOpenedServicesAt"
     public static let remindsOfDueTodosKey = "halo.reminders.dueTodos"
     public static let transcribesVoiceMessagesKey = "halo.voice.transcribes"
     public static let searchHistoryPausedKey = "halo.search.historyPaused"
@@ -67,6 +68,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
             todosInWidgets: d.bool(forKey: Self.todosInWidgetsKey),
             followFocusFilter: d.bool(forKey: Self.followFocusFilterKey),
             showsCollections: d.object(forKey: Self.showsCollectionsKey) as? Bool ?? true,
+            lastOpenedServicesAt: d.object(forKey: Self.lastOpenedServicesAtKey) as? Date,
             remindsOfDueTodos: d.object(forKey: Self.remindsOfDueTodosKey) as? Bool ?? true,
             transcribesVoiceMessages: d.object(forKey: Self.transcribesVoiceMessagesKey) as? Bool ?? true,
             searchHistoryPaused: d.bool(forKey: Self.searchHistoryPausedKey),
@@ -101,6 +103,7 @@ public struct UserDefaultsPreferencesStore: PreferencesPort, Sendable {
         d.set(snapshot.todosInWidgets, forKey: Self.todosInWidgetsKey)
         d.set(snapshot.followFocusFilter, forKey: Self.followFocusFilterKey)
         d.set(snapshot.showsCollections, forKey: Self.showsCollectionsKey)
+        d.set(snapshot.lastOpenedServicesAt, forKey: Self.lastOpenedServicesAtKey)
         d.set(snapshot.remindsOfDueTodos, forKey: Self.remindsOfDueTodosKey)
         d.set(snapshot.transcribesVoiceMessages, forKey: Self.transcribesVoiceMessagesKey)
         d.set(snapshot.searchHistoryPaused, forKey: Self.searchHistoryPausedKey)

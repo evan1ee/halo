@@ -321,6 +321,9 @@ struct CardModuleTests {
         #expect(CardCollection.sections(everything, side: .received, filter: .current, me: bob, at: 100).map(\.group) == [.waitingForMe, .ready, .waitingForOther])
         #expect(CardCollection.waitingCount(everything, me: bob, at: 100) == 1, "the issued card waits for Bob")
         #expect(CardCollection.waitingCount(everything, me: alice, at: 100) == 1, "the redeemed card waits for Alice")
+        #expect(CardCollection.waitingLatestActivity(everything, me: bob, at: 100) == 1, "issued at 1")
+        #expect(CardCollection.waitingLatestActivity(everything, me: alice, at: 100) == 3, "redeemed at 3")
+        #expect(CardCollection.waitingLatestActivity(everything, me: eve, at: 100) == nil)
     }
 
     @Test("an edit is never an interactive event, whatever object its content carries (D177)")

@@ -9,6 +9,7 @@ import Observation
 @MainActor @Observable
 public final class WaitingCardsModel {
     public private(set) var count = 0
+    public private(set) var latestActivity: Date?
     @ObservationIgnored private var following: Task<Void, Never>?
     private let pause: @Sendable () async -> Void
 
@@ -36,6 +37,7 @@ public final class WaitingCardsModel {
         following?.cancel()
         following = nil
         count = 0
+        latestActivity = nil
     }
 
     private func read(_ coordinator: CardCoordinator, me: UserID, reminders: (any LocalReminderPort)?, now: Date) async {
@@ -44,6 +46,8 @@ public final class WaitingCardsModel {
         let time = Int64((now.timeIntervalSince1970 * 1000).rounded())
         let waiting = CardCollection.waitingCount(cards, me: me, at: time)
         if waiting != count { count = waiting }
+        let latest = CardCollection.waitingLatestActivity(cards, me: me, at: time).map { Date(timeIntervalSince1970: Double($0) / 1000) }
+        if latest != latestActivity { latestActivity = latest }
         await reminders?.replace(.card, with: CardCoordinator.expiryReminders(cards, me: me, at: time))
     }
 }
