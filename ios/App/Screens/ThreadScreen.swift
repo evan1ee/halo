@@ -30,6 +30,7 @@ struct ThreadScreen: View {
 
     var body: some View {
         TimelineView(model: model, backdrop: root.roomBackgrounds.backdrop(for: room), showsPinnedBanner: false)
+            .environment(\.haloBubbleTheme, root.roomBackgrounds.bubbleTheme(for: room) ?? root.preferences.messageColors)
             .navigationTitle("Thread")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)

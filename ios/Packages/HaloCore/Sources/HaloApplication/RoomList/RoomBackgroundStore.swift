@@ -4,11 +4,12 @@ import HaloFoundation
 import Observation
 
 /// The signed-in account's room backgrounds (per-room overrides plus an optional global default),
-/// shared by the chat, its threads, Settings and the picker so a choice shows at once.
+/// and its per-room message colours, shared by the chat, its threads, Settings and the pickers so a choice shows at once.
 @MainActor @Observable
 public final class RoomBackgroundStore {
     private var port: (any RoomBackgroundPort)?
     private var backgrounds: [String: RoomBackground] = [:]
+    private var colors: [String: String] = [:]
     /// Nothing may be saved over an index that couldn't be read: that would drop every other room's choice.
     @ObservationIgnored private var loaded = false
     /// Tells a picture that finished after its account signed out, or after a newer choice for the key, that it is stale.
@@ -27,6 +28,7 @@ public final class RoomBackgroundStore {
     public func detach() {
         port = nil
         backgrounds = [:]
+        colors = [:]
         loaded = false
         latest = [:]
     }
@@ -54,6 +56,20 @@ public final class RoomBackgroundStore {
     }
 
     public func photoURL(_ name: String) -> URL? { port?.photoURL(name) }
+
+    // MARK: Message colours
+
+    /// The stored name of `room`'s own message colours; `nil` while it follows the account-wide choice.
+    public func messageColors(for room: RoomID) -> String? { colors[room.rawValue] }
+
+    public func setMessageColors(_ name: String?, for room: RoomID) throws(HaloError) {
+        guard let port else { throw .storage(.unavailable) }
+        try loadIfNeeded(port)
+        var next = colors
+        next[room.rawValue] = name
+        try port.saveMessageColors(next)
+        colors = next
+    }
 
     // MARK: Per-room mutations
 
@@ -164,7 +180,9 @@ public final class RoomBackgroundStore {
 
     private func loadIfNeeded(_ port: any RoomBackgroundPort) throws(HaloError) {
         guard !loaded else { return }
+        let storedColors = try port.loadMessageColors()
         backgrounds = try port.load()
+        colors = storedColors
         loaded = true
     }
 

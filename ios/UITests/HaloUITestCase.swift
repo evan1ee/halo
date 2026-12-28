@@ -34,7 +34,8 @@ class HaloUITestCase: XCTestCase {
         }
         // A tile of the room background or message colour picker is a coloured picture above its name, and the audit measures the two together. The
         // name is `TextPrimary` on `BgSecondary`, a pair `ColorContrastTests` checks; only contrast findings inside a tile are skipped.
-        let lookTiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'background-' OR identifier BEGINSWITH 'message-colors-'"))
+        let lookTiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'background-' OR identifier BEGINSWITH 'message-colors-' "
+            + "OR identifier BEGINSWITH 'room-message-colors-'"))
             .allElementsBoundByIndex.filter(\.exists).map(\.frame)
         let windowFrame = app.windows.firstMatch.frame
         var pillFrames: [CGRect] = []
