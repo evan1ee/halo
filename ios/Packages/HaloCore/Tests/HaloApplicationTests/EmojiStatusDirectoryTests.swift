@@ -41,6 +41,21 @@ struct EmojiStatusDirectoryTests {
         #expect(directory.emoji(of: ann) == nil)
     }
 
+    @Test("asked again, a changed status shows at once, without waiting for its lifetime")
+    func askAgain() async throws {
+        let ann = try UserID("@ann:x.org"), clock = Clock(), profiles = FakeProfilePort()
+        let directory = directory(profiles, clock)
+        profiles.setStatus(EmojiStatus(emoji: "😴"), of: ann)
+        await directory.refresh(ann)
+        profiles.setStatus(EmojiStatus(emoji: "☕"), of: ann)
+        await directory.refresh(ann)
+        #expect(directory.emoji(of: ann) == "😴")
+        directory.askAgain()
+        #expect(directory.emoji(of: ann) == "😴" && directory.round == 1, "kept until the answer")
+        await directory.refresh(ann)
+        #expect(directory.emoji(of: ann) == "☕")
+    }
+
     @Test("a failed request keeps the status already shown")
     func failure() async throws {
         let ann = try UserID("@ann:x.org"), clock = Clock(), profiles = FakeProfilePort()

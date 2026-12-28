@@ -14,6 +14,8 @@ public enum HaloTypography {
     public static let meta: Font = .footnote
     public static let caption: Font = .caption
     public static let captionEmphasis: Font = .caption.weight(.semibold)
+    /// A sender's name over their message.
+    public static let senderName: Font = .subheadline.weight(.semibold)
     public static let caption2: Font = .caption2
     public static let caption2Emphasis: Font = .caption2.weight(.semibold)
     public static let code: Font = .body.monospaced()

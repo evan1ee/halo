@@ -10,6 +10,8 @@ import Observation
 @MainActor @Observable
 public final class EmojiStatusDirectory {
     private var emojiStatuses: [UserID: EmojiStatus] = [:]
+    /// Goes up when what was asked no longer counts as fresh; a row on screen asks again when it changes.
+    public private(set) var round = 0
     @ObservationIgnored private var askedAt: [UserID: Date] = [:]
     @ObservationIgnored private var expiries: [UserID: Task<Void, Never>] = [:]
     @ObservationIgnored private var ownExpiry: Task<Void, Never>?
@@ -30,6 +32,13 @@ public final class EmojiStatusDirectory {
 
     /// The emoji to draw; `nil` once it has ended, whether or not its owner's device has removed it.
     public func emoji(of user: UserID) -> String? { emojiStatuses[user]?.shownEmoji(at: now()) }
+
+    /// Someone may have changed theirs while nobody looked (another account was on screen, the app was away, the chat
+    /// was closed): everyone is asked about again, and what is shown stays until the answer.
+    public func askAgain() {
+        askedAt = [:]
+        round += 1
+    }
 
     /// Asks the server unless it was asked within `lifetime`. A failure keeps what is shown and counts as asked, so an
     /// offline chat doesn't ask again for every row that scrolls in.

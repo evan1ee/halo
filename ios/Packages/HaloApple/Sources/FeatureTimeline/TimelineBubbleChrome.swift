@@ -13,7 +13,7 @@ struct BubbleEmbeddedSenderLabel: View {
 
     var body: some View {
         SenderNameLabel(name: name, ink: AnyShapeStyle(AvatarTint.senderColor(for: name, dark: colorScheme == .dark)))
-            .font(HaloTypography.captionEmphasis)
+            .font(HaloTypography.senderName)
             .timelineMetadata()
     }
 }
@@ -27,7 +27,8 @@ struct SenderNameLabel: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
             Text(name).foregroundStyle(ink).lineLimit(1)
-            if let status { Text(status).fixedSize() }
+            // An emoji fills its whole box where letters fill part of it: a smaller size looks level with the name.
+            if let status { Text(status).font(HaloTypography.caption).fixedSize() }
         }
         .accessibilityElement(children: .combine)
     }
@@ -53,7 +54,7 @@ struct MediaCornerSenderPill: View {
         let strokeColor = HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.16)
 
         SenderNameLabel(name: name, ink: AnyShapeStyle(AvatarTint.senderColor(for: name, dark: dark)))
-            .font(HaloTypography.captionEmphasis)
+            .font(HaloTypography.senderName)
             .padding(.horizontal, HaloSpacing.s)
             .padding(.vertical, 2.5)
             .background {

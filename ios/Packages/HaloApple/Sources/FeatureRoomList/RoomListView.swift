@@ -353,7 +353,7 @@ public struct RoomListView<SearchResults: View>: View {
         let content = Button { onSelect(row.id) } label: {
             RoomRow(
                 name: row.name,
-                preview: row.preview,
+                preview: model.previewLine(row),
                 timestamp: row.lastActivity.map { ActivityTime.text($0) },
                 hasUnread: row.hasUnread,
                 isMuted: row.isMuted,

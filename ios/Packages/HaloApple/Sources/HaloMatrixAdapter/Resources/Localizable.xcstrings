@@ -251,6 +251,16 @@
         }
       }
     },
+    "Voice message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice message"
+          }
+        }
+      }
+    },
     "You" : {
       "localizations" : {
         "en" : {

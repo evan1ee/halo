@@ -34,13 +34,17 @@ public struct VoiceTranscriptStore: VoiceTranscriptPort {
         let account = account
         let rows = try await access { pool in
             try await pool.read { db in
-                try Row.fetchAll(db, sql: "SELECT room_id, event_id, content FROM voice_transcript WHERE account = ?", arguments: [account])
-                    .map { (room: $0["room_id"] as String, event: $0["event_id"] as String, content: $0["content"] as String) }
+                try Row.fetchAll(db, sql: "SELECT room_id, event_id, content, audio_size, audio_ms FROM voice_transcript WHERE account = ?", arguments: [account])
+                    .map { row in
+                        let size: Int? = row["audio_size"], milliseconds: Int? = row["audio_ms"]
+                        return (room: row["room_id"] as String, event: row["event_id"] as String, content: row["content"] as String,
+                                audio: VoiceAudioKey(size: size, duration: milliseconds.map { Double($0) / 1000 }))
+                    }
             }
         }
         return rows.compactMap { row in
             guard let room = try? RoomID(row.room), let event = try? EventID(row.event), let transcript = Self.decode(row.content, cipher) else { return nil }
-            return StoredVoiceTranscript(room: room, event: event, transcript: transcript)
+            return StoredVoiceTranscript(room: room, event: event, transcript: transcript, audio: row.audio)
         }
     }
 
@@ -50,13 +54,13 @@ public struct VoiceTranscriptStore: VoiceTranscriptPort {
         return try? JSONDecoder().decode(VoiceTranscript.self, from: Data(text.utf8))
     }
 
-    public func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, at date: Date) async throws(HaloError) {
+    public func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, audio: VoiceAudioKey?, at date: Date) async throws(HaloError) {
         guard let cipher else { return }
         let json: Data
         do { json = try JSONEncoder().encode(transcript) } catch { throw .internal(code: "TRANSCRIPT_ENCODE") }
         let content = try cipher.encrypt(String(decoding: json, as: UTF8.self))
-        try await write("INSERT OR REPLACE INTO voice_transcript (account, room_id, event_id, content, created_at) VALUES (?, ?, ?, ?, ?)",
-                        [account, room.rawValue, event.rawValue, content, Self.milliseconds(date)])
+        try await write("INSERT OR REPLACE INTO voice_transcript (account, room_id, event_id, content, created_at, audio_size, audio_ms) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        [account, room.rawValue, event.rawValue, content, Self.milliseconds(date), audio?.size, audio?.milliseconds])
     }
 
     public func remove(_ events: Set<EventID>, in room: RoomID) async throws(HaloError) {

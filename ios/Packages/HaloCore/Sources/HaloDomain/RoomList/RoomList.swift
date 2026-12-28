@@ -69,17 +69,28 @@ public struct LatestMessagePreview: Sendable, Equatable {
     public let mentionsMe: Bool
     /// The text already says who did it ("Ann sent you 30 PTS"), so no name goes before it.
     public let isWholeSentence: Bool
+    /// Set for a voice message: what finds its transcript.
+    public let voice: VoiceAudioKey?
 
     public init(
         text: String, senderName: String?, isOwn: Bool,
-        isReply: Bool = false, mentionsMe: Bool = false, isWholeSentence: Bool = false
+        isReply: Bool = false, mentionsMe: Bool = false, isWholeSentence: Bool = false,
+        voice: VoiceAudioKey? = nil
     ) {
+        self.voice = voice
         self.isWholeSentence = isWholeSentence
         self.text = text
         self.senderName = senderName
         self.isOwn = isOwn
         self.isReply = isReply
         self.mentionsMe = mentionsMe
+    }
+
+    /// The same line about `words` instead of its label.
+    public func saying(_ words: String) -> LatestMessagePreview {
+        LatestMessagePreview(
+            text: words, senderName: senderName, isOwn: isOwn, isReply: isReply, mentionsMe: mentionsMe,
+            isWholeSentence: isWholeSentence, voice: voice)
     }
 
     /// The line a row shows: "You: …" / "You replied: …" for own messages, "Name: …" / "Name replied: …" / "Name mentioned you: …" in a group,

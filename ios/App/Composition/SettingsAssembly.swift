@@ -34,7 +34,7 @@ extension AppRoot {
                 guard let self else { return false }
                 return await self.setMediaPreviewChoice(choice)
             },
-            initialProfile: SettingsProfileSummary(userID: signedInUser?.rawValue),
+            initialProfile: cachedProfileSummary(),
             loadProfileSummary: { [weak self] in
                 guard let self else { return SettingsProfileSummary() }
                 return await self.settingsProfileSummary()
@@ -407,6 +407,12 @@ extension AppRoot {
         )
     }
 
+    private func cachedProfileSummary() -> SettingsProfileSummary {
+        let userID = signedInUser?.rawValue
+        let cached = OwnProfileCache.load(user: userID)
+        return SettingsProfileSummary(displayName: cached?.name, userID: userID, avatarData: cached?.avatar)
+    }
+
     func settingsProfileSummary() async -> SettingsProfileSummary {
         let port = profilePort
         let media = media
@@ -416,7 +422,8 @@ extension AppRoot {
         if let ref = try? await port.ownAvatar() {  // best-effort: hero shows initial avatar when photo cannot be read
             avatarData = try? await media.thumbnail(ref, width: 128, height: 128)  // best-effort: initial avatar stays visible on thumbnail failure
         }
-        return SettingsProfileSummary(displayName: name, userID: userID, avatarData: avatarData)
+        let cached = OwnProfileCache.load(user: userID)
+        return SettingsProfileSummary(displayName: name ?? cached?.name, userID: userID, avatarData: avatarData ?? cached?.avatar)
     }
 
     func profileSettings() -> ProfileSettingsActions {
@@ -424,6 +431,7 @@ extension AppRoot {
         let media = media
         let rooms = roomCoordinator
         let search = search
+        let user = signedInUser?.rawValue
         var actions = ProfileSettingsActions(
             loadName: { try? await port.ownDisplayName() },  // best-effort: the closure's nil or false is the failure the Settings screen shows
             saveName: { name in (try? await port.setOwnDisplayName(name)) != nil },  // best-effort: the closure's nil or false is the failure the Settings screen shows
@@ -436,15 +444,31 @@ extension AppRoot {
             },
             loadAvatar: {
                 guard let ref = try? await port.ownAvatar() else { return nil }  // best-effort: the closure's nil or false is the failure the Settings screen shows
-                return try? await media.thumbnail(ref, width: 256, height: 256)  // best-effort: a picture that can't load shows its placeholder; nothing changes
+                let data = try? await media.thumbnail(ref, width: 256, height: 256)  // best-effort: a picture that can't load shows its placeholder; nothing changes
+                if let data { OwnProfileCache.update(user: user) { $0.avatar = data } }
+                return data
             },
             setAvatar: { data in
                 guard let image = try? ImagePreparer(maximumDimension: 512).prepare(data: data, filename: "avatar") else { return false }
                 return (try? await port.setOwnAvatar(mimeType: image.mimeType, data: image.data)) != nil  // best-effort: the closure's nil or false is the failure the Settings screen shows
             },
-            removeAvatar: { (try? await port.removeOwnAvatar()) != nil },  // best-effort: the closure's nil or false is the failure the Settings screen shows
+            removeAvatar: {
+                guard (try? await port.removeOwnAvatar()) != nil else { return false }  // best-effort: false is the failure the Settings screen shows
+                OwnProfileCache.update(user: user) { $0.avatar = nil }
+                return true
+            },
             userID: signedInUser?.rawValue
         )
+        let cached = OwnProfileCache.load(user: user)
+        let status: ProfileStatusActions.Current? = cached?.offersStatus == true ? .status(cached?.status, until: cached?.statusEnd) : nil
+        actions.cached = CachedProfile(name: cached?.name, avatar: cached?.avatar, status: status)
+        let remember: @Sendable (String?, Date?) -> Void = { emoji, end in
+            OwnProfileCache.update(user: user) {
+                $0.offersStatus = true
+                $0.status = emoji
+                $0.statusEnd = end
+            }
+        }
         let emojiStatuses = emojiStatusDirectory
         actions.status = ProfileStatusActions(
             load: {
@@ -453,11 +477,13 @@ extension AppRoot {
                     let status = try await port.ownEmojiStatus()
                     // An ended status, or one outside the catalog, shows as none.
                     let shown = status?.shownEmoji(at: Date())
+                    remember(shown, shown == nil ? nil : status?.expiresAt)
                     return .status(shown, until: shown == nil ? nil : status?.expiresAt)
                 } catch { return .unsupported }
             },
             save: { emoji, end in
                 guard (try? await port.setOwnEmojiStatus(emoji.map { EmojiStatus(emoji: $0, expiresAt: end) })) != nil else { return false }  // best-effort: false is the failure the Settings screen shows
+                remember(emoji, end)
                 Task { await emojiStatuses.reconcileOwn() }  // starts the timer for the new end
                 return true
             })
