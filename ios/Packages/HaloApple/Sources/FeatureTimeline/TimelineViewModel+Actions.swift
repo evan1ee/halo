@@ -287,6 +287,8 @@ extension TimelineViewModel {
 
     /// Sends a recorded voice message with MSC3245 voice flag, duration, and MSC1767 waveform metadata.
     public func sendVoice(data: Data, duration: TimeInterval, waveform: [Float]) async {
+        // Alongside the upload, not after it: the words are ready when the message is.
+        Task { await transcripts.prepare(data) }
         await sendOutgoingFile(OutgoingFile(
             data: data, filename: "Voice message.m4a", mimeType: "audio/mp4",  // l10n:exempt: file name
             duration: duration, waveform: waveform, isVoiceMessage: true))

@@ -35,18 +35,44 @@ struct TimelineTranscriptModelTests {
     @Test("a voice message is transcribed when it comes into view, sent or received, once it is confirmed", arguments: [true, false])
     func automatic(own: Bool) async throws {
         let (model, _, _) = try await model()
-        await model.appeared(try row(nil, own: own))
+        await model.appeared(try row(nil, own: own), in: UUID())
         #expect(model.display(for: try row(nil, own: own)) == .nothing && speech.files.isEmpty, "still sending")
         let sent = try row(own: own)
-        await model.appeared(sent)
+        await model.appeared(sent, in: UUID())
         await until { model.display(for: sent) == .text(words) }
         #expect(model.display(for: sent) == .text(words) && model.transcript(of: sent)?.text == "Dinner on Friday?")
+    }
+
+    @Test("a confirmed message keeps its transcription when the bubble it replaces goes away")
+    func bubbleReplaced() async throws {
+        let (model, _, _) = try await model(), first = try row("$first"), row = try row(own: true)
+        let old = UUID(), new = UUID()
+        speech.hold()
+        await model.appeared(first, in: UUID())
+        await until { !speech.files.isEmpty }
+        await model.appeared(row, in: old)
+        await model.appeared(row, in: new)
+        model.disappeared(row, from: old)
+        #expect(model.display(for: row) == .working, "still waiting its turn")
+        speech.release()
+        await until { model.display(for: row) == .text(words) }
+        #expect(model.display(for: row) == .text(words))
+    }
+
+    @Test("a voice message being sent shows its words before it is confirmed")
+    func whileSending() async throws {
+        let (model, _, _) = try await model(), pending = try row(nil, own: true), sent = try row(own: true), received = try row(nil)
+        await model.prepare(Data([1, 2, 3]))
+        #expect(model.display(for: pending) == .text(words) && model.display(for: received) == .nothing)
+        #expect(model.display(for: sent) == .text(words), "no gap when the event ID arrives")
+        await model.appeared(sent, in: UUID())
+        #expect(model.display(for: sent) == .text(words) && speech.files.count == 1)
     }
 
     @Test("an audio file is not a voice message")
     func audioFile() async throws {
         let (model, _, _) = try await model(), row = try row(voice: false)
-        await model.appeared(row)
+        await model.appeared(row, in: UUID())
         #expect(model.display(for: row) == .nothing && speech.files.isEmpty)
     }
 
@@ -54,9 +80,9 @@ struct TimelineTranscriptModelTests {
     func hiddenPreviews() async throws {
         let (model, media, _) = try await model(), received = try row(), own = try row("$own", own: true)
         media.previewsHidden = true
-        await model.appeared(received)
+        await model.appeared(received, in: UUID())
         #expect(model.display(for: received) == .offer && speech.files.isEmpty)
-        await model.appeared(own)
+        await model.appeared(own, in: UUID())
         await until { model.display(for: own) == .text(words) }
         #expect(model.display(for: own) == .text(words))
         model.transcribe(received)
@@ -67,14 +93,14 @@ struct TimelineTranscriptModelTests {
     @Test("a very large recording waits for a tap")
     func large() async throws {
         let (model, _, _) = try await model(), row = try row(size: VoiceTranscriptPolicy.automaticSizeLimit + 1)
-        await model.appeared(row)
+        await model.appeared(row, in: UUID())
         #expect(model.display(for: row) == .offer && speech.files.isEmpty)
     }
 
     @Test("what a deleted voice message said is forgotten")
     func deleted() async throws {
         let (model, _, coordinator) = try await model(), row = try row(), event = try #require(row.eventID), room = try RoomID("!r:x.org")
-        await model.appeared(row)
+        await model.appeared(row, in: UUID())
         await until { store.count == 1 }
         model.noteDeleted(in: [TimelineItem(id: TimelineItemID("1"), content: .event(TimelineEvent(
             eventID: event, sender: try UserID("@ann:x.org"), senderName: "Ann", timestamp: Date(timeIntervalSince1970: 0), isOwn: false, kind: .redacted)))])
