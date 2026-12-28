@@ -170,6 +170,7 @@ struct TimelineScreen: View {
             isCovered: isCovered,
             staysOpen: { staysOpen(model) }
         )
+        .environment(\.haloBubbleTheme, root.roomBackgrounds.bubbleTheme(for: room) ?? root.preferences.messageColors)
         .onAppear { root.coveredTimelines.uncover(model) }
         .sheet(item: $stickerToSave) { pending in
             AddToStickerPackSheet(model: root.makeStickerLibrary(), imageData: pending.data, filename: pending.filename)

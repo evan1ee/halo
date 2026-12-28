@@ -2,7 +2,7 @@ import Foundation
 import HaloDomain
 import HaloFoundation
 
-/// `RoomBackgroundPort` as an index file and one file per picture, in the account's own folder (`halo/<hash>/`): removing the
+/// `RoomBackgroundPort` as an index file, a message colour file and one file per picture, in the account's own folder (`halo/<hash>/`): removing the
 /// account deletes that folder, and like all of Halo's stores it stays out of backups.
 public struct FileRoomBackgroundStore: RoomBackgroundPort, Sendable {
     private struct Index: Codable {
@@ -13,6 +13,8 @@ public struct FileRoomBackgroundStore: RoomBackgroundPort, Sendable {
     let directory: URL
     private let images: ImagePreparer
     private var indexURL: URL { directory.appendingPathComponent("index.json") }
+
+    private var colorsURL: URL { directory.appendingPathComponent("colors.json") }
 
     /// A screen's worth of pixels: the picture is only ever shown behind a chat.
     public init(directory: URL, images: ImagePreparer = ImagePreparer(maximumDimension: 2048, jpegQuality: 0.8)) {
@@ -45,6 +47,20 @@ public struct FileRoomBackgroundStore: RoomBackgroundPort, Sendable {
         }
     }
 
+    public func loadMessageColors() throws(HaloError) -> [String: String] {
+        guard FileManager.default.fileExists(atPath: colorsURL.path) else { return [:] }
+        guard let data = try? Data(contentsOf: colorsURL) else { throw .storage(.unavailable) }
+        return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    public func saveMessageColors(_ colors: [String: String]) throws(HaloError) {
+        do {
+            try write(JSONEncoder().encode(colors), to: colorsURL)
+        } catch {
+            throw .storage(.unavailable)
+        }
+    }
+
     @concurrent public func addPhoto(_ data: Data) async throws(HaloError) -> String {
         let image = try images.prepare(data: data, filename: "background")
         let name = UUID().uuidString
@@ -70,7 +86,7 @@ public struct FileRoomBackgroundStore: RoomBackgroundPort, Sendable {
 
     /// Pictures left by a crash between writing one and naming it in the index.
     private func removeUnusedPhotos(_ rooms: [String: RoomBackground]) {
-        var used: Set<String> = [indexURL.lastPathComponent]
+        var used: Set<String> = [indexURL.lastPathComponent, colorsURL.lastPathComponent]
         for case .photo(let name, _) in rooms.values { used.insert(photoURL(name).lastPathComponent) }
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where !used.contains(file.lastPathComponent) { try? FileManager.default.removeItem(at: file) }

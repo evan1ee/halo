@@ -10,11 +10,24 @@ import Testing
 struct RoomBackgroundPickerTests {
     private struct Port: RoomBackgroundPort {
         var index: [String: RoomBackground]
+        var colors: [String: String] = [:]
         func load() throws(HaloError) -> [String: RoomBackground] { index }
         func save(_ backgrounds: [String: RoomBackground]) throws(HaloError) {}
+        func loadMessageColors() throws(HaloError) -> [String: String] { colors }
+        func saveMessageColors(_ colors: [String: String]) throws(HaloError) {}
         func addPhoto(_ data: Data) async throws(HaloError) -> String { "photo" }
         func removePhoto(_ name: String) {}
         func photoURL(_ name: String) -> URL { URL(fileURLWithPath: "/backgrounds/\(name)") }
+    }
+
+    @Test("a room's own message colours are used; a pair this build doesn't have follows Settings")
+    func mapsMessageColors() throws {
+        let rooms = try ["!own:x.org", "!newer:x.org", "!none:x.org"].map { try RoomID($0) }
+        let store = RoomBackgroundStore()
+        store.attach(Port(index: [:], colors: [rooms[0].rawValue: "ocean", rooms[1].rawValue: "from-a-newer-build"]))
+        #expect(store.bubbleTheme(for: rooms[0]) == .ocean)
+        #expect(store.bubbleTheme(for: rooms[1]) == nil)
+        #expect(store.bubbleTheme(for: rooms[2]) == nil)
     }
 
     @Test("a stored choice is drawn; a scene this build doesn't know is the plain background")

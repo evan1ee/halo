@@ -7,7 +7,7 @@ public extension PreferencesStore {
     var messageColors: HaloBubbleTheme { HaloBubbleTheme(rawValue: bubbleTheme) ?? .halo }
 }
 
-/// Settings → Appearance & Effects → Message colors: the built-in sent and received pairs. A tap applies to every chat at once.
+/// Settings → Appearance & Effects → Message colors: the built-in sent and received pairs. A tap applies at once to every chat without colours of its own.
 struct MessageColorsSettingsView: View {
     let preferences: PreferencesStore
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -25,7 +25,7 @@ struct MessageColorsSettingsView: View {
                     ForEach(HaloBubbleTheme.allCases) { theme in
                         Button { preferences.bubbleTheme = theme.rawValue } label: {
                             LookTile(title: theme.title, isSelected: theme == current, height: 96) {
-                                PairPicture().environment(\.haloBubbleTheme, theme)
+                                BubblePairPicture().environment(\.haloBubbleTheme, theme)
                             }
                         }
                         .buttonStyle(.plain)
@@ -33,7 +33,7 @@ struct MessageColorsSettingsView: View {
                         .accessibilityIdentifier("message-colors-\(theme.rawValue)")
                     }
                 }
-                Text("Colors for the messages you receive and send, in every chat. Only you see them.", bundle: .module)
+                Text("Colors for the messages you receive and send. A chat with its own colors keeps them. Only you see them.", bundle: .module)
                     .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary)
             }
             .padding(HaloSpacing.l)
@@ -41,24 +41,5 @@ struct MessageColorsSettingsView: View {
         .background(HaloColor.bgSecondary)
         .settingsSubpageChrome(title: String(localized: "Message colors", bundle: .module))
         .haloFeedback(.reaction, trigger: current)
-    }
-}
-
-/// A received and a sent bubble, without words.
-private struct PairPicture: View {
-    var body: some View {
-        VStack(spacing: HaloSpacing.s) {
-            bubble(isOwn: false)
-            bubble(isOwn: true)
-        }
-        .padding(HaloSpacing.s)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(HaloColor.bgPrimary)
-    }
-
-    private func bubble(isOwn: Bool) -> some View {
-        Capsule().fill(HaloBubbleFill(isOwn: isOwn))
-            .frame(height: 28)
-            .padding(isOwn ? .leading : .trailing, HaloSpacing.xl)
     }
 }

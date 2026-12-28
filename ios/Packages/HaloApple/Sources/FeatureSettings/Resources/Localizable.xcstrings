@@ -533,12 +533,12 @@
         }
       }
     },
-    "Colors for the messages you receive and send, in every chat. Only you see them." : {
+    "Colors for the messages you receive and send. A chat with its own colors keeps them. Only you see them." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colors for the messages you receive and send, in every chat. Only you see them."
+            "value" : "Colors for the messages you receive and send. A chat with its own colors keeps them. Only you see them."
           }
         }
       }

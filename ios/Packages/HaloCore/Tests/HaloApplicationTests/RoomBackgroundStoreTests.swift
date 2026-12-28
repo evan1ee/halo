@@ -14,6 +14,7 @@ struct RoomBackgroundStoreTests {
             var index: [String: RoomBackground] = [:]
             var photos: Set<String> = []
             var added = 0
+            var colors: [String: String] = [:]
             var failReads = false
             var failWrites = false
         }
@@ -29,6 +30,11 @@ struct RoomBackgroundStoreTests {
         func save(_ backgrounds: [String: RoomBackground]) throws(HaloError) {
             if state.withLock({ $0.failWrites }) { throw .storage(.unavailable) }
             state.withLock { $0.index = backgrounds }
+        }
+        func loadMessageColors() throws(HaloError) -> [String: String] { state.withLock { $0.colors } }
+        func saveMessageColors(_ colors: [String: String]) throws(HaloError) {
+            if state.withLock({ $0.failWrites }) { throw .storage(.unavailable) }
+            state.withLock { $0.colors = colors }
         }
         func addPhoto(_ data: Data) async throws(HaloError) -> String {
             let name = state.withLock { state in
@@ -68,6 +74,25 @@ struct RoomBackgroundStoreTests {
         let restarted = store()
         #expect(restarted.background(for: room) == .scene("dawn"))
         #expect(restarted.background(for: other) == .photo("photo-1"))
+    }
+
+    @Test func aRoomsMessageColorsAreItsOwnAndSurviveARestart() throws {
+        let first = store()
+        try first.setMessageColors("ocean", for: room)
+        #expect(first.messageColors(for: other) == nil)
+        let restarted = store()
+        #expect(restarted.messageColors(for: room) == "ocean")
+        try restarted.setMessageColors(nil, for: room)
+        #expect(store().messageColors(for: room) == nil)
+    }
+
+    @Test func messageColorsThatCouldNotBeSavedAreNotShown() throws {
+        let store = store()
+        port.state.withLock { $0.failWrites = true }
+        #expect(throws: HaloError.self) { try store.setMessageColors("mint", for: room) }
+        #expect(store.messageColors(for: room) == nil)
+        store.detach()
+        #expect(throws: HaloError.self) { try store.setMessageColors("mint", for: room) }
     }
 
     @Test func aReplacedOrClearedPhotoIsDeleted() async throws {

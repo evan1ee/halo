@@ -35,6 +35,7 @@ final class SettingsUITests: HaloUITestCase {
         try openRoom(app, named: name)
 
         openPicker()
+        app.buttons["bg-filter-atmosphere"].tap()  // the scenes sit below the graphic wallpapers, off screen under "All"
         app.buttons["background-lagoon"].tap()
         XCTAssertTrue(app.buttons["background-lagoon"].isSelected)
         shot("background-picker")
@@ -105,6 +106,57 @@ final class SettingsUITests: HaloUITestCase {
         XCTAssertTrue(app.buttons["message-colors-ocean"].isSelected, "The pair is kept")
         app.buttons["message-colors-halo"].tap()  // the shared simulator keeps Halo's own colours
         XCTAssertTrue(app.buttons["message-colors-halo"].isSelected)
+        returnToChatList(app)
+    }
+
+    /// Room info → Message colors: a pair applies to this room, survives a relaunch and can be handed back to Settings.
+    @MainActor
+    func testRoomMessageColorsSurviveRelaunch() async throws {
+        let name = "Keyboard long room"
+        try await Self.fixtureRoom(named: name, messages: 60)
+        let app = XCUIApplication()
+        func shot(_ label: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = label
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func openColors() {
+            app.buttons["roomInfo"].tap()
+            let row = app.buttons["roomMessageColors"]
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "Chat info offers message colors")
+            for _ in 0..<4 where !row.isHittable { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+            row.tap()
+            XCTAssertTrue(app.buttons["room-message-colors-default"].waitForExistence(timeout: 5))
+        }
+        func backToChat() {
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["roomMessageColors"].waitForExistence(timeout: 5))
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["composer"].firstMatch.waitForExistence(timeout: 5))
+            _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
+        }
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+
+        openColors()
+        app.buttons["room-message-colors-rose"].tap()
+        XCTAssertTrue(app.buttons["room-message-colors-rose"].isSelected)
+        shot("room-colors-picker")
+        try audit(app, screen: "room message colors")
+        backToChat()
+        shot("room-colors-chat")
+
+        app.terminate()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        openColors()
+        XCTAssertTrue(app.buttons["room-message-colors-rose"].isSelected, "The pair is kept")
+        app.buttons["room-message-colors-default"].tap()  // the shared simulator keeps the room on the default
+        XCTAssertTrue(app.buttons["room-message-colors-default"].isSelected)
+        backToChat()
         returnToChatList(app)
     }
 

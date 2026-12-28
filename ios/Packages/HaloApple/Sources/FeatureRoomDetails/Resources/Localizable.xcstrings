@@ -719,6 +719,16 @@
         }
       }
     },
+    "Colors for the messages you receive and send, in this chat. Only you see them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colors for the messages you receive and send, in this chat. Only you see them."
+          }
+        }
+      }
+    },
     "Confirm passphrase" : {
       "localizations" : {
         "en" : {
@@ -965,6 +975,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Decline %@?"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
           }
         }
       }
@@ -1735,6 +1755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message"
+          }
+        }
+      }
+    },
+    "Message colors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message colors"
           }
         }
       }
@@ -3345,6 +3375,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use at least 8 characters."
+          }
+        }
+      }
+    },
+    "Use default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use default"
           }
         }
       }

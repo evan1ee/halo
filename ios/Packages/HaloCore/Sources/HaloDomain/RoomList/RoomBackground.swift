@@ -164,6 +164,9 @@ public protocol RoomBackgroundPort: Sendable {
     /// pictures no entry uses any more are dropped.
     func load() throws(HaloError) -> [String: RoomBackground]
     func save(_ backgrounds: [String: RoomBackground]) throws(HaloError)
+    /// The rooms with message colours of their own, by the colour pair's stored name. Theirs alone, like the backgrounds.
+    func loadMessageColors() throws(HaloError) -> [String: String]
+    func saveMessageColors(_ colors: [String: String]) throws(HaloError)
     /// Shrinks the picture, strips its metadata (a photo can hold where it was taken) and keeps it; returns its name.
     func addPhoto(_ data: Data) async throws(HaloError) -> String
     func removePhoto(_ name: String)

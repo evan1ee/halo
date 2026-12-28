@@ -62,6 +62,11 @@ public extension RoomBackgroundStore {
         backdrop(from: background(for: room))
     }
 
+    /// `room`'s own message colours; `nil` while it follows Settings, also for a pair this build doesn't have.
+    func bubbleTheme(for room: RoomID) -> HaloBubbleTheme? {
+        messageColors(for: room).flatMap(HaloBubbleTheme.init(rawValue:))
+    }
+
     /// The account-wide default backdrop, or `nil` when plain or unknown.
     var defaultBackdrop: RoomBackdrop? {
         backdrop(from: defaultBackground)
@@ -75,6 +80,7 @@ struct RoomBackgroundPicker: View {
     let room: RoomID
     @State private var isAddingPhoto = false
     @State private var error: String?
+    @Environment(\.haloBubbleTheme) private var globalTheme
 
     static func name(of background: RoomBackground?) -> String {
         switch background {
@@ -147,8 +153,12 @@ struct RoomBackgroundPicker: View {
             onRemovePhoto: {
                 apply { () throws(HaloError) in try store.setPlain(for: room) }
             },
+            onApplyBubbleTheme: { theme in
+                apply { () throws(HaloError) in try store.setMessageColors(theme.rawValue, for: room) }
+            },
             accessibilityID: "roomBackgroundPicker"
         )
+        .environment(\.haloBubbleTheme, store.bubbleTheme(for: room) ?? globalTheme)
         .navigationTitle(String(localized: "Background", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
     }
