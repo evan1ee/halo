@@ -218,6 +218,39 @@ struct BottomFollowState: Equatable {
     }
 }
 
+/// The down-arrow's scroll to the newest message: one animation, left to finish. Asking for it again while it runs starts
+/// it over from zero speed, which showed as a stop-and-go scroll (a pause every 100 ms, iOS 27 simulator).
+enum JumpToBottom {
+    @MainActor
+    static func run(
+        scroll: () -> Void,
+        position: () -> Double?,
+        isAtBottom: () -> Bool,
+        settle: () -> Void,
+        pause: (Duration) async -> Void
+    ) async {
+        scroll()
+        await pause(.milliseconds(120))  // the animation has begun
+        // The end is seen in the position: a `List` reports no scroll phase for its own `scrollTo` (iOS 27 simulator). Two
+        // unchanged readings, so that one dropped frame doesn't pass for the end.
+        var last = position()
+        var still = 0
+        for _ in 0..<40 where still < 2 {  // at most 2 s
+            await pause(.milliseconds(50))
+            if Task.isCancelled { return }
+            let now = position()
+            still = now == last ? still + 1 : 0
+            last = now
+        }
+        // A lazy list estimates the heights of rows it hasn't laid out, so the animation can land short.
+        for _ in 0..<8 {
+            if Task.isCancelled || isAtBottom() { return }
+            settle()
+            await pause(.milliseconds(100))
+        }
+    }
+}
+
 #if canImport(SwiftUI)
 /// A `ButtonStyle` that applies no touch-down highlight/dimming effect so placing a finger on an image, map, or
 /// reply quote inside a `List` to begin scrolling never flashes a tap effect, while still letting `UIScrollView`
@@ -327,6 +360,14 @@ final class TimelineScrollViewHandle {
             observer = nil
         }
         return found
+    }
+
+    var offsetY: Double? { scrollView.map { Double($0.contentOffset.y) } }
+
+    /// Ends a fling or a running scroll animation where it is.
+    func stopScrolling() {
+        guard let scrollView else { return }
+        setOffsetY(Double(scrollView.contentOffset.y))
     }
 
     /// Sets the content offset now, without animation.
