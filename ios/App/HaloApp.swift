@@ -220,11 +220,6 @@ struct RootView: View {
                         }
                         .sharedBackgroundVisibility(.hidden)
                         ToolbarItemGroup(placement: .topBarTrailing) {
-                            Button { startNewChat() } label: {
-                                Image(systemName: "square.and.pencil")
-                            }
-                            .accessibilityLabel("Start new chat")
-                            .accessibilityIdentifier("compose-chat-toolbar")
                             moreMenu
                         }
                     }

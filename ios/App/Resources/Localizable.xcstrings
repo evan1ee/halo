@@ -1073,16 +1073,6 @@
         }
       }
     },
-    "Start new chat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start new chat"
-          }
-        }
-      }
-    },
     "Starting" : {
       "localizations" : {
         "en" : {
