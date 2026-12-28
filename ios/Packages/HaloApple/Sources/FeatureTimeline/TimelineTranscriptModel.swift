@@ -41,7 +41,7 @@ public final class TimelineTranscriptModel {
 
     public func display(for row: TimelineRow) -> Display {
         guard let coordinator, let room, let audio = row.audio, audio.isVoice, coordinator.isOn else { return .nothing }
-        let own = row.isOwn ? audio.size.flatMap { coordinator.outgoingState(size: $0, in: room) } : nil
+        let own = row.isOwn ? Self.key(audio).flatMap { coordinator.outgoingState($0, in: room) } : nil
         let state = row.eventID.flatMap { coordinator.state(of: $0, in: room) } ?? own
         // Still being sent: there is nothing to ask for yet, and a failure waits for the message's own audio.
         if row.eventID == nil, state == nil || state == .failed { return .nothing }
@@ -57,9 +57,9 @@ public final class TimelineTranscriptModel {
     }
 
     /// A recording is being sent from this chat.
-    func prepare(_ recording: Data) async {
+    func prepare(_ recording: Data, duration: TimeInterval) async {
         guard let coordinator, let room else { return }
-        await coordinator.prepare(recording, in: room)
+        await coordinator.prepare(recording, duration: duration, in: room)
     }
 
     /// The words of `row`, when they are known.
@@ -71,8 +71,8 @@ public final class TimelineTranscriptModel {
     func appeared(_ row: TimelineRow, in bubble: UUID) async {
         guard let coordinator, let room, let event = row.eventID, let audio = row.audio, audio.isVoice, !Task.isCancelled else { return }
         bubbles[event, default: []].insert(bubble)
-        if row.isOwn, let size = audio.size { await coordinator.claim(event, size: size, in: room) }
-        await coordinator.load(event, in: room)
+        if row.isOwn, let key = Self.key(audio) { await coordinator.claim(event, audio: key, in: room) }
+        await coordinator.load(event, in: room, audio: Self.key(audio))
         guard !Task.isCancelled, isAutomatic(row), coordinator.state(of: event, in: room) == nil else { return }
         transcribe(row)
     }
@@ -88,7 +88,7 @@ public final class TimelineTranscriptModel {
 
     public func transcribe(_ row: TimelineRow) {
         guard let coordinator, let room, let event = row.eventID, let audio = row.audio, audio.isVoice else { return }
-        coordinator.transcribe(event, in: room) { [weak media] in
+        coordinator.transcribe(event, in: room, audio: Self.key(audio)) { [weak media] in
             guard let media else { throw HaloError.cancelled }
             return try await media.downloadAudioToTemp(audio)
         }
@@ -113,6 +113,8 @@ public final class TimelineTranscriptModel {
     func toggleFold(_ row: TimelineRow) {
         if unfolded.remove(row.id) == nil { unfolded.insert(row.id) }
     }
+
+    private static func key(_ audio: TimelineRow.Audio) -> VoiceAudioKey? { VoiceAudioKey(size: audio.size, duration: audio.duration) }
 
     /// A received recording is fetched without a tap only where pictures are too.
     private func isAutomatic(_ row: TimelineRow) -> Bool {

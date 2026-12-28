@@ -6,7 +6,7 @@ import Synchronization
 /// `VoiceTranscriptPort` in memory.
 public final class FakeVoiceTranscripts: VoiceTranscriptPort, Sendable {
     private struct Row {
-        let room: RoomID, event: EventID, transcript: VoiceTranscript, date: Date
+        let room: RoomID, event: EventID, transcript: VoiceTranscript, audio: VoiceAudioKey?, date: Date
     }
 
     private let rows = Mutex<[Row]>([])
@@ -19,15 +19,18 @@ public final class FakeVoiceTranscripts: VoiceTranscriptPort, Sendable {
 
     public var count: Int { rows.withLock { $0.count } }
 
+    /// When each was saved.
+    public var dates: [Date] { rows.withLock { $0.map(\.date) } }
+
     public func transcript(for event: EventID, in room: RoomID) async throws(HaloError) -> VoiceTranscript? {
         rows.withLock { $0.first { $0.event == event && $0.room == room }?.transcript }
     }
 
     public func all() async throws(HaloError) -> [StoredVoiceTranscript] {
-        rows.withLock { $0.map { StoredVoiceTranscript(room: $0.room, event: $0.event, transcript: $0.transcript) } }
+        rows.withLock { $0.map { StoredVoiceTranscript(room: $0.room, event: $0.event, transcript: $0.transcript, audio: $0.audio) } }
     }
 
-    public func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, at date: Date) async throws(HaloError) {
+    public func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, audio: VoiceAudioKey?, at date: Date) async throws(HaloError) {
         let action = saving.withLock { action in
             defer { action = nil }
             return action
@@ -35,7 +38,15 @@ public final class FakeVoiceTranscripts: VoiceTranscriptPort, Sendable {
         await action?()
         rows.withLock { rows in
             rows.removeAll { $0.event == event && $0.room == room }
-            rows.append(Row(room: room, event: event, transcript: transcript, date: date))
+            rows.append(Row(room: room, event: event, transcript: transcript, audio: audio, date: date))
+        }
+    }
+
+    public func setAudio(_ audio: VoiceAudioKey, for event: EventID, in room: RoomID) async throws(HaloError) {
+        rows.withLock { rows in
+            guard let index = rows.firstIndex(where: { $0.event == event && $0.room == room }) else { return }
+            let row = rows[index]
+            rows[index] = Row(room: room, event: event, transcript: row.transcript, audio: audio, date: row.date)
         }
     }
 

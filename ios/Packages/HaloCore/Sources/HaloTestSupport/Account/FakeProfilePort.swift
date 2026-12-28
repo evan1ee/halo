@@ -50,7 +50,21 @@ public final class FakeProfilePort: ProfilePort {
     /// Another user's status, as their own client would set it.
     public func setStatus(_ status: EmojiStatus?, of user: UserID) { state.withLock { $0.emojiStatuses[user] = status } }
 
-    public func emojiStatus(of user: UserID) async throws(HaloError) -> EmojiStatus? { try check(); return state.withLock { $0.emojiStatuses[user] } }
+    private let answering = Mutex<(@Sendable () async -> Void)?>(nil)
+
+    /// Runs after the next status is read and before it is returned: a slow answer.
+    public func beforeNextStatusAnswer(_ action: @escaping @Sendable () async -> Void) { answering.withLock { $0 = action } }
+
+    public func emojiStatus(of user: UserID) async throws(HaloError) -> EmojiStatus? {
+        try check()
+        let status = state.withLock { $0.emojiStatuses[user] }
+        let action = answering.withLock { action in
+            defer { action = nil }
+            return action
+        }
+        await action?()
+        return status
+    }
 
     public func profile(of user: UserID) async throws(HaloError) -> UserProfile {
         try check()

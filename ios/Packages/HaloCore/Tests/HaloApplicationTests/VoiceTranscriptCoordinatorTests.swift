@@ -56,6 +56,19 @@ struct VoiceTranscriptCoordinatorTests {
         #expect(speech.files.count == 1)
     }
 
+    @Test("a transcript kept without its audio gains it when read, and keeps its age")
+    func notesAudio() async throws {
+        let room = try room(), event = try EventID("$v"), saved = now.addingTimeInterval(-86_400)
+        let audio = try #require(VoiceAudioKey(size: 3, duration: 1))
+        try await store.save(words, for: event, in: room, audio: nil, at: saved)
+        let coordinator = await coordinator()
+        #expect(coordinator.words(for: audio, in: room) == nil)
+        await coordinator.load(event, in: room, audio: audio)
+        #expect(coordinator.words(for: audio, in: room) == words.text)
+        #expect(try await store.all().first?.audio == audio)
+        #expect(store.dates == [saved])
+    }
+
     @Test("no words, a failure and unreadable audio are told apart, and only the first two can be tried again")
     func outcomes() async throws {
         let coordinator = await coordinator(), room = try room()
@@ -77,32 +90,38 @@ struct VoiceTranscriptCoordinatorTests {
     @Test("a recording being sent is transcribed once, and its message takes the words", arguments: [true, false])
     func sent(finishedBeforeTheMessage: Bool) async throws {
         let coordinator = await coordinator(), room = try room(), event = try EventID("$v"), audio = Data([1, 2, 3])
+        let key = try #require(VoiceAudioKey(size: 3, duration: 2))
         speech.answer(.success(words))
         speech.hold()
-        let preparing = Task { await coordinator.prepare(audio, in: room) }
+        let preparing = Task { await coordinator.prepare(audio, duration: 2, in: room) }
         await until { !speech.files.isEmpty }
-        #expect(coordinator.outgoingState(size: 3, in: room) == .working)
+        #expect(coordinator.outgoingState(key, in: room) == .working)
         if finishedBeforeTheMessage {
             speech.release()
             await preparing.value
-            #expect(coordinator.outgoingState(size: 3, in: room) == .done(words))
-            await coordinator.claim(event, size: 3, in: room)
+            #expect(coordinator.outgoingState(key, in: room) == .done(words))
+            await coordinator.claim(event, audio: key, in: room)
         } else {
-            await coordinator.claim(event, size: 3, in: room)
+            await coordinator.claim(event, audio: key, in: room)
             #expect(coordinator.state(of: event, in: room) == .working)
             speech.release()
             await preparing.value
         }
-        #expect(coordinator.state(of: event, in: room) == .done(words) && coordinator.outgoingState(size: 3, in: room) == nil)
-        #expect(store.count == 1 && speech.files.count == 1 && !FileManager.default.fileExists(atPath: speech.files[0].path))
+        #expect(coordinator.state(of: event, in: room) == .done(words) && coordinator.outgoingState(key, in: room) == nil)
+        #expect(coordinator.words(for: key, in: room) == words.text)
+        let reopened = await self.coordinator()
+        #expect(reopened.words(for: key, in: room) == words.text, "the chat list finds them after a relaunch")
+        await reopened.messagesDeleted([event], in: room)
+        #expect(reopened.words(for: key, in: room) == nil)
+        #expect(speech.files.count == 1 && !FileManager.default.fileExists(atPath: speech.files[0].path))
     }
 
     @Test("a recording that could not be transcribed leaves its message to try for itself")
     func sentFailed() async throws {
         let coordinator = await coordinator(), room = try room(), event = try EventID("$v")
         speech.answer(.failure(.network(retryable: true)))
-        await coordinator.prepare(Data([1]), in: room)
-        await coordinator.claim(event, size: 1, in: room)
+        await coordinator.prepare(Data([1]), duration: 2, in: room)
+        await coordinator.claim(event, audio: try #require(VoiceAudioKey(size: 1, duration: 2)), in: room)
         #expect(coordinator.state(of: event, in: room) == nil && store.count == 0)
     }
 
@@ -139,7 +158,7 @@ struct VoiceTranscriptCoordinatorTests {
     @Test("a deleted message's words go, also when it is deleted while being transcribed")
     func deleted() async throws {
         let coordinator = await coordinator(), room = try room(), kept = try EventID("$kept"), event = try EventID("$v")
-        try await store.save(words, for: kept, in: room, at: now)
+        try await store.save(words, for: kept, in: room, audio: nil, at: now)
         await coordinator.load(kept, in: room)
         speech.answer(.success(words))
         speech.hold()
@@ -166,8 +185,8 @@ struct VoiceTranscriptCoordinatorTests {
     @Test("leaving a chat forgets its transcripts and no other chat's")
     func left() async throws {
         let coordinator = await coordinator(), room = try room(), other = try RoomID("!o:x.org"), event = try EventID("$v")
-        try await store.save(words, for: event, in: room, at: now)
-        try await store.save(words, for: event, in: other, at: now)
+        try await store.save(words, for: event, in: room, audio: nil, at: now)
+        try await store.save(words, for: event, in: other, audio: nil, at: now)
         await coordinator.load(event, in: room)
         await coordinator.load(event, in: other)
         await coordinator.roomLeft(room)
@@ -177,7 +196,7 @@ struct VoiceTranscriptCoordinatorTests {
     @Test("turning transcripts off forgets all of them, and none is made until they are on again")
     func turnedOff() async throws {
         let coordinator = await coordinator(), room = try room(), event = try EventID("$v")
-        try await store.save(words, for: event, in: room, at: now)
+        try await store.save(words, for: event, in: room, audio: nil, at: now)
         await coordinator.load(event, in: room)
         setting.isOn = false
         await coordinator.settingChanged()
@@ -191,8 +210,8 @@ struct VoiceTranscriptCoordinatorTests {
     @Test("a device that can't transcribe offers nothing; old transcripts and another account's are gone")
     func attaching() async throws {
         let room = try room(), old = try EventID("$old"), recent = try EventID("$recent")
-        try await store.save(words, for: old, in: room, at: now.addingTimeInterval(-VoiceTranscriptPolicy.retention - 1))
-        try await store.save(words, for: recent, in: room, at: now.addingTimeInterval(-60))
+        try await store.save(words, for: old, in: room, audio: nil, at: now.addingTimeInterval(-VoiceTranscriptPolicy.retention - 1))
+        try await store.save(words, for: recent, in: room, audio: nil, at: now.addingTimeInterval(-60))
         let coordinator = await coordinator()
         #expect(store.count == 1)
         await coordinator.load(recent, in: room)
@@ -236,7 +255,7 @@ struct VoiceTranscriptCoordinatorTests {
     func unsearchable() async throws {
         let room = try room(), other = try RoomID("!o:x.org"), event = try EventID("$v")
         func fill() async throws {
-            for place in [room, other] { try await store.save(words, for: event, in: place, at: now) }
+            for place in [room, other] { try await store.save(words, for: event, in: place, audio: nil, at: now) }
         }
         try await fill()
         let coordinator = await coordinator()
@@ -269,7 +288,7 @@ struct VoiceTranscriptCoordinatorTests {
         let media = SearchIndexEntry(room: room, event: voice.event, sender: voice.sender, senderName: "Bob", threadRoot: nil, timestamp: voice.timestamp,
                                      content: SearchableContent(kind: .media, body: "voice.m4a"))
         try await index.apply([.live([.message(text), .message(media)])])
-        try await store.save(words, for: voice.event, in: room, at: now)
+        try await store.save(words, for: voice.event, in: room, audio: nil, at: now)
         let coordinator = await coordinator()
         let search = LocalMessageSearch(index: index, source: source, joined: { [room] }, ignored: { [] }, spoken: coordinator.spokenWords, onGone: { messages in
             for message in messages { await coordinator.messagesDeleted([message.event], in: message.room) }

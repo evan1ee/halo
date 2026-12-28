@@ -319,6 +319,7 @@ final class AppRoot {
             session: sessionCoordinator, rooms: roomCoordinator, readState: readState,
             sync: sync, receipts: receipts, actions: roomPort, spaces: spacePort, media: media
         )
+        roomList.spokenWords = { [voiceTranscripts] audio, room in voiceTranscripts.words(for: audio, in: room) }
         shareHandoff = ShareHandoffViewModel(coordinator: ShareCoordinator(
             inbox: FileShareInbox(directory: HaloShared.shareInboxDirectory()), timelines: timelinePort
         ))
@@ -409,6 +410,7 @@ extension AppRoot {
 
     /// This account comes on screen: mirrors the legacy single-account session item so an older build would find it. The root view starts the rest.
     func becomeActive() async {
+        emojiStatusDirectory.askAgain()  // this account was parked while another one may have changed its status
         await sessionCoordinator.setMirrorsLegacy(true)
     }
 

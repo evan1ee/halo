@@ -280,6 +280,11 @@ public struct HaloDatabase: Sendable {
                 )
                 """)
         }
+        migrator.registerMigration("v19-voice-transcript-audio") { db in
+            // The audio's size and length find a transcript where only the message's content is known (the chat list).
+            try db.execute(sql: "ALTER TABLE voice_transcript ADD COLUMN audio_size INTEGER")
+            try db.execute(sql: "ALTER TABLE voice_transcript ADD COLUMN audio_ms INTEGER")
+        }
         return migrator
     }
 }

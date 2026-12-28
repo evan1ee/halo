@@ -400,6 +400,7 @@ public final class TimelineViewModel {
             return
         }
         guard observation == nil else { return }
+        emojiStatuses?.askAgain()
         loadEmoticonsIfNeeded()
         let task = Task { await opening() }
         starting = task

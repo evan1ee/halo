@@ -27,6 +27,21 @@ public struct VoiceTranscript: Sendable, Equatable, Codable {
     public var text: String { segments.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
+/// What a voice message is recognised by where its event ID isn't known: before it is sent, and in the chat list.
+public struct VoiceAudioKey: Sendable, Equatable {
+    public let size: Int
+    public let milliseconds: Int
+
+    public init?(size: Int?, duration: TimeInterval?) {
+        guard let size, let duration, size > 0, duration > 0, duration.isFinite else { return nil }
+        self.size = size
+        self.milliseconds = Int((duration * 1000).rounded())
+    }
+
+    /// The length on the wire is whole milliseconds, which may be cut off rather than rounded.
+    public func matches(_ other: VoiceAudioKey) -> Bool { size == other.size && abs(milliseconds - other.milliseconds) <= 2 }
+}
+
 /// Which language a recording was in. Speech models don't say; each hears its own language and returns little, or nonsense it is
 /// unsure of, for another one.
 public enum VoiceTranscriptPolicy {

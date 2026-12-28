@@ -62,7 +62,7 @@ struct TimelineTranscriptModelTests {
     @Test("a voice message being sent shows its words before it is confirmed")
     func whileSending() async throws {
         let (model, _, _) = try await model(), pending = try row(nil, own: true), sent = try row(own: true), received = try row(nil)
-        await model.prepare(Data([1, 2, 3]))
+        await model.prepare(Data([1, 2, 3]), duration: 2)
         #expect(model.display(for: pending) == .text(words) && model.display(for: received) == .nothing)
         #expect(model.display(for: sent) == .text(words), "no gap when the event ID arrives")
         await model.appeared(sent, in: UUID())

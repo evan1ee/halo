@@ -8,6 +8,10 @@ struct OwnProfileCache: Codable {
     var user: String?
     var name: String?
     var avatar: Data?
+    /// Whether the server keeps a status, as last read; `nil` if it never was.
+    var offersStatus: Bool?
+    var status: String?
+    var statusEnd: Date?
 
     private static func url(user: String) -> URL? {
         guard let account = try? UserID(user) else { return nil }
@@ -19,6 +23,19 @@ struct OwnProfileCache: Codable {
         guard let user, let url = url(user: user), let data = try? Data(contentsOf: url),
               let cached = try? JSONDecoder().decode(OwnProfileCache.self, from: data), cached.user == user else { return nil }
         return cached
+    }
+
+    /// The photo and the status are fetched at once, and each writes the file.
+    private static let writing = NSLock()
+
+    /// Changes what is kept of `user` and leaves the rest.
+    static func update(user: String?, _ change: (inout OwnProfileCache) -> Void) {
+        guard let user else { return }
+        writing.withLock {
+            var cache = load(user: user) ?? OwnProfileCache(user: user)
+            change(&cache)
+            save(cache)
+        }
     }
 
     static func save(_ cache: OwnProfileCache) {

@@ -38,6 +38,21 @@ struct LatestEventMappingTests {
             inReplyTo: nil, threadRoot: nil, threadSummary: nil))
     }
 
+    @Test("a voice message is found by its size and length, also when only the voice details hold the length")
+    func voiceKey() throws {
+        let source = try MediaSource.fromUrl(url: "mxc://x.org/a")
+        func audio(info: TimeInterval?, details: TimeInterval?, voice: UnstableVoiceContent?) -> TimelineItemContent {
+            message(.audio(content: AudioMessageContent(
+                filename: "v.m4a", caption: nil, formattedCaption: nil, source: source,
+                info: AudioInfo(duration: info, size: 9, mimetype: nil),
+                audio: details.map { UnstableAudioDetailsContent(duration: $0, waveform: []) }, voice: voice)))
+        }
+        let key = VoiceAudioKey(size: 9, duration: 2)
+        #expect(MatrixRoomListPort.voiceKey(audio(info: 2, details: nil, voice: UnstableVoiceContent())) == key)
+        #expect(MatrixRoomListPort.voiceKey(audio(info: nil, details: 2, voice: UnstableVoiceContent())) == key)
+        #expect(MatrixRoomListPort.voiceKey(audio(info: 2, details: nil, voice: nil)) == nil, "a plain audio file")
+    }
+
     @Test("a text message previews its first line; notices and emotes too; media shows a label")
     func previewText() {
         func text(_ body: String) -> MessageType { .text(content: TextMessageContent(body: body, formatted: nil)) }

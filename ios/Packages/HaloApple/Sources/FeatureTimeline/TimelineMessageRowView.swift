@@ -24,6 +24,20 @@ struct RowPresentations: Equatable {
     mutating func hide(_ presentation: RowPresentation) { rowIDs[presentation] = nil }
 }
 
+private extension VerticalAlignment {
+    private enum BareMiddle: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    /// The middle of a bare emoji itself, not of a quoted reply stacked over it.
+    static let bareMiddle = VerticalAlignment(BareMiddle.self)
+}
+
+private struct StatusRequest: Equatable {
+    let owner: UserID?
+    let round: Int
+}
+
 struct RowView: View {
     /// The message, or the open photo of a stack.
     let row: TimelineRow
@@ -158,7 +172,7 @@ struct RowView: View {
             }
         }
         .environment(\.senderStatusEmoji, statusOwner.flatMap { model.emojiStatuses?.emoji(of: $0) })
-        .task(id: statusOwner) {
+        .task(id: StatusRequest(owner: statusOwner, round: model.emojiStatuses?.round ?? 0)) {
             if let statusOwner { await model.emojiStatuses?.refresh(statusOwner) }
         }
         .modifier(ThreadLinks(row: shown, onOpenThread: onOpenThread))
@@ -489,7 +503,7 @@ private struct MessageTextBubbleView: View {
                     ReplyBubbleColumn(spacing: 3) {
                         if embedsSenderInsideBubble, let sender = row.sender {
                             SenderNameLabel(name: sender, ink: AnyShapeStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark)))
-                                .font(HaloTypography.captionEmphasis)
+                                .font(HaloTypography.senderName)
                                 .timelineMetadata()
                         }
                         if let reply = row.reply, quotesInTextBubble {
@@ -966,7 +980,8 @@ private struct MessageRowContent: View {
 
     var body: some View {
         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: HaloSpacing.xs) {
-            HStack(alignment: .bottom, spacing: 6) {
+            // A bare emoji has no bubble to share a bottom edge with: the picture sits level with its middle.
+            HStack(alignment: isBareExpressive ? .bareMiddle : .bottom, spacing: 6) {
                 if row.style == .message {
                     if row.endsRun {
                         SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model)
@@ -1000,6 +1015,7 @@ private struct MessageRowContent: View {
                         onOpenPhoto: onOpenPhoto,
                         onShowReaders: onShowReaders
                     )
+                    .alignmentGuide(.bareMiddle) { $0[VerticalAlignment.center] }
                     .contentShape(.rect)
                     // In a stack each slice has these for its own photo.
                     .modifier(ScrollSafeLongPressModifier(enabled: hasActions && !isStack, onTrigger: onTriggerActions))
@@ -1224,7 +1240,7 @@ private struct PlaceholderRowContent: View {
         HStack(alignment: .top, spacing: 6) {
             if !row.isOwn { Color.clear.frame(width: SenderAvatar.messageSize, height: 1) }
             VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
-                if !row.isOwn, !row.continuesRun, let sender = row.sender { SenderNameLabel(name: sender, ink: AnyShapeStyle(.foreground)).font(.caption).haloBackdropCaption().timelineMetadata() }
+                if !row.isOwn, !row.continuesRun, let sender = row.sender { SenderNameLabel(name: sender, ink: AnyShapeStyle(.foreground)).font(HaloTypography.senderName).haloBackdropCaption().timelineMetadata() }
                 Label(row.text, systemImage: RowView.placeholderSymbol(row.placeholder))
                     .font(.footnote).italic().haloBackdropCaption()
                     .padding(.horizontal, 10).padding(.vertical, 6)

@@ -27,6 +27,9 @@ public final class RoomListViewModel {
         public let lastActivity: Date?
         /// The newest message as one line ("Ann: see you at 5"); `nil` when there is none to show.
         public let preview: String?
+        /// The newest message when it is a voice message, so its words can take the label's place.
+        public let voicePreview: LatestMessagePreview?
+        public let isDirect: Bool
         /// The room's avatar image; `nil` shows the initials.
         public let avatar: MediaRef?
         public let inviter: String?
@@ -34,8 +37,11 @@ public final class RoomListViewModel {
         public init(
             id: RoomID, name: String, display: DisplayCount = .none, hasUnread: Bool = false, isInvite: Bool = false,
             isFavourite: Bool = false, isMuted: Bool = false, lastActivity: Date? = nil, preview: String? = nil,
-            avatar: MediaRef? = nil, inviter: String? = nil, isLowPriority: Bool = false
+            avatar: MediaRef? = nil, inviter: String? = nil, isLowPriority: Bool = false,
+            voicePreview: LatestMessagePreview? = nil, isDirect: Bool = false
         ) {
+            self.voicePreview = voicePreview
+            self.isDirect = isDirect
             self.isLowPriority = isLowPriority
             self.inviter = inviter
             self.avatar = avatar
@@ -411,6 +417,15 @@ public final class RoomListViewModel {
         self.receipts = receipts
     }
 
+    /// What a voice message in a room said, when this device knows.
+    @ObservationIgnored public var spokenWords: (@MainActor (VoiceAudioKey, RoomID) -> String?)?
+
+    /// A row's second line. A voice message shows its words, marked as spoken: they are not what the sender typed.
+    public func previewLine(_ row: Row) -> String? {
+        guard let preview = row.voicePreview, let audio = preview.voice, let words = spokenWords?(audio, row.id), !words.isEmpty else { return row.preview }
+        return preview.saying("🎤 " + words).line(isDirect: row.isDirect)
+    }
+
     public func markRead(_ room: RoomID) async {
         guard let receipts else { return }
         let latest = await rooms.rooms.first { $0.id == room }?.latestEvent?.timestamp
@@ -692,7 +707,8 @@ public final class RoomListViewModel {
                     isInvite: room.membership == .invited,
                     isFavourite: room.isFavourite, isMuted: room.read.mode == .mute, lastActivity: room.latestEvent?.timestamp,
                     preview: room.preview?.line(isDirect: room.isDirect), avatar: room.avatar, inviter: room.inviter,
-                    isLowPriority: room.isLowPriority && room.membership == .joined)
+                    isLowPriority: room.isLowPriority && room.membership == .joined,
+                    voicePreview: room.preview?.voice == nil ? nil : room.preview, isDirect: room.isDirect)
             }
             let anyUnread = rows.contains { !$0.isInvite && ($0.hasUnread || $0.display != .none) }
             if anyUnread != hasUnreadChats { hasUnreadChats = anyUnread }

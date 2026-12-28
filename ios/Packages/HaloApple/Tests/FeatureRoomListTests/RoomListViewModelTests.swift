@@ -290,6 +290,19 @@ struct RoomListFilterTests {
 @MainActor
 @Suite("RoomListViewModel previews")
 struct RoomListPreviewTests {
+    @Test("a voice message's row shows its words once they are known, marked as spoken")
+    func voicePreview() async throws {
+        let coordinator = RoomListCoordinator(port: FakeRoomListPort())
+        let model = RoomListViewModel(
+            session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()),
+            rooms: coordinator, readState: await makeReadState(rooms: coordinator))
+        let preview = LatestMessagePreview(text: "Voice message", senderName: nil, isOwn: true, voice: VoiceAudioKey(size: 9, duration: 2))
+        let row = RoomListViewModel.Row(id: try RoomID("!a:x.org"), name: "Ann", preview: preview.line(isDirect: true), voicePreview: preview, isDirect: true)
+        #expect(model.previewLine(row) == "You: Voice message")
+        model.spokenWords = { audio, room in audio.size == 9 && room == row.id ? "Dinner on Friday?" : nil }
+        #expect(model.previewLine(row) == "You: 🎤 Dinner on Friday?")
+    }
+
     @Test("a row shows the newest message as one line: the bare text in a direct chat, the sender's name in a group")
     func previewLines() async throws {
         let ann = RoomSummary(id: try RoomID("!a:x.org"), name: "Ann", isDirect: true, isEncrypted: false, membership: .joined, preview: LatestMessagePreview(text: "see you", senderName: "Ann", isOwn: false))

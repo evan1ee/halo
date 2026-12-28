@@ -123,8 +123,8 @@ struct RootView: View {
         }
         let profile = root.profileSettings()
         if let name = await profile.loadName() { ownName = name }
-        if let avatar = await profile.loadAvatar() { ownAvatar = avatar }
-        OwnProfileCache.save(.init(user: user, name: ownName.isEmpty ? nil : ownName, avatar: ownAvatar))
+        ownAvatar = await profile.loadAvatar()  // nil only when there is none, on the server or, offline, on the device
+        _ = await profile.status?.load()  // keeps the status on the device, so the profile page opens with it
     }
 
     static let filterOptions: [(filter: RoomListFilter, title: String, symbol: String)] = [

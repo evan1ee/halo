@@ -617,14 +617,14 @@ public final class MatrixRoomListPort: RoomListPort {
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: isOwn,
-                    isReply: isReply(content), mentionsMe: !isOwn && mentions(content, userID: ownUserID))
+                    isReply: isReply(content), mentionsMe: !isOwn && mentions(content, userID: ownUserID), voice: voiceKey(content))
             }
         case .local(_, let sender, let profile, let content, _):
             if let transfer = transferPreview(content, sender: sender, name: displayName(profile), ownUserID: ownUserID, isOwn: true) { return transfer }
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: true,
-                    isReply: isReply(content), mentionsMe: false)
+                    isReply: isReply(content), mentionsMe: false, voice: voiceKey(content))
             }
         }
     }
@@ -648,6 +648,12 @@ public final class MatrixRoomListPort: RoomListPort {
         return LatestMessagePreview(
             text: sentence, senderName: name, isOwn: isOwn,
             isWholeSentence: isOwn || stated.from.rawValue == sender)
+    }
+
+    static func voiceKey(_ content: TimelineItemContent) -> VoiceAudioKey? {
+        guard case .msgLike(let like) = content, case .message(let message) = like.kind, case .audio(let audio) = message.msgType,
+              audio.voice != nil else { return nil }
+        return VoiceAudioKey(size: audio.info?.size.map { Int(clamping: $0) }, duration: audio.info?.duration ?? audio.audio?.duration)  // as the timeline reads it
     }
 
     static func isReply(_ content: TimelineItemContent) -> Bool {
@@ -696,7 +702,9 @@ public final class MatrixRoomListPort: RoomListPort {
             // A caption or a file's name says more than the kind alone ("Photo: at the beach", "File: report.pdf").
             case .image(let image): return labelled(String(localized: "Photo", bundle: .module), image.caption)
             case .video(let video): return labelled(String(localized: "Video", bundle: .module), video.caption)
-            case .audio(let audio): return labelled(String(localized: "Audio", bundle: .module), audio.caption)
+            case .audio(let audio):
+                let kind = audio.voice == nil ? String(localized: "Audio", bundle: .module) : String(localized: "Voice message", bundle: .module)
+                return labelled(kind, audio.caption)
             case .file(let file): return labelled(String(localized: "File", bundle: .module), file.filename)
             case .gallery: return String(localized: "Photos", bundle: .module)
             case .location: return String(localized: "Location", bundle: .module)
