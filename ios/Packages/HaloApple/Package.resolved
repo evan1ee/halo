@@ -1,5 +1,5 @@
 {
-  "originHash" : "520c52116a3240941b5b3e607557124928b148fb4dbe97b470779cb0937e7853",
+  "originHash" : "09c18f0eb8814669cf20680de505f12c6c053ef391f5fdd93750943ad2bf83ec",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/evan1ee/halo-emoji.git",
       "state" : {
-        "revision" : "2823995ca03e89eb76c4de3e7f2ac7bd7f4a5280",
-        "version" : "0.6.0"
+        "revision" : "1203df009c467e32105ad4cc5bc8e9f82557a3da",
+        "version" : "0.7.0"
       }
     },
     {
