@@ -68,8 +68,27 @@ enum ShortRoomAlignment {
         return abs(margin - currentMargin) < 1 ? currentMargin : margin
     }
 
-    /// Most margin changes allowed within one second; past that the margin is left alone (a layout loop guard).
+    /// Most margin changes allowed within one second while the viewport stays as it is; past that the margin is left
+    /// alone (a layout loop guard).
     static let maximumChangesPerSecond = 8
+
+    /// Counts the margin changes of one viewport. A loop is the margin feeding back into itself while nothing else moves;
+    /// a keyboard or panel changes the viewport on every frame, and each of those frames needs its own margin. Counting
+    /// them froze the margin part way through a closing keyboard and left the room that far off the composer.
+    struct ChangeBudget: Equatable {
+        private var viewport: [Double] = []
+        private var changes: [Date] = []
+
+        mutating func allows(_ geometry: ShortRoomGeometry, at now: Date) -> Bool {
+            let seen = [geometry.containerHeight, geometry.topInset, geometry.bottomInset]
+            if seen != viewport {
+                viewport = seen
+                changes = []
+            }
+            changes = changes.filter { now.timeIntervalSince($0) < 1 } + [now]
+            return changes.count <= ShortRoomAlignment.maximumChangesPerSecond
+        }
+    }
 }
 
 struct ShortRoomGeometry: Equatable {
@@ -110,7 +129,13 @@ enum ViewportEdgeFollow {
     /// The content offset that keeps the content at the viewport's bottom edge where it was (at the newest message: the
     /// content's end at the edge), or `nil` when the edge didn't move, the width changed (a rotation re-flows the rows, so
     /// positions don't carry over), or the offset is already there. Not for a list the user or an animation is scrolling.
-    static func offset(from old: TimelineViewport, to new: TimelineViewport) -> Double? {
+    ///
+    /// `bottomAligned`: a room with no earlier history to load sits just above the composer while it is short
+    /// (`ShortRoomAlignment`), so content that was at the edge stays there even above the list's top. The keyboard closing
+    /// shrinks the list's frame and grows it back, and the margin that holds a short room down comes from SwiftUI geometry,
+    /// which was seen to report nothing until the end while the offset stayed clamped at the top: the messages then stayed
+    /// still while the composer moved 294 pt, and jumped down afterwards.
+    static func offset(from old: TimelineViewport, to new: TimelineViewport, bottomAligned: Bool = false) -> Double? {
         guard abs(new.containerWidth - old.containerWidth) < 0.5 else { return nil }
         let oldEdge = old.containerHeight - old.bottomInset
         let newEdge = new.containerHeight - new.bottomInset
@@ -120,7 +145,8 @@ enum ViewportEdgeFollow {
         // Always move by the exact edge delta (`old.visibleBottom - newEdge`): snapping via `old.isAtBottom`'s 8 pt tolerance
         // jumped the content by several points on frame 1 whenever a room opened slightly shy of `bottomOffset`.
         let kept = old.visibleBottom - newEdge
-        let target = min(max(kept, -new.topInset), new.bottomOffset)
+        let above = bottomAligned && old.isAtBottom && kept < -new.topInset
+        let target = above ? kept : min(max(kept, -new.topInset), new.bottomOffset)
         return abs(target - new.offsetY) > 0.01 ? target : nil
     }
 }
@@ -289,6 +315,8 @@ final class TimelineScrollViewHandle {
     private var last: TimelineViewport?
     /// Whether the edge rule applies now: the room has landed and nothing is scrolling the list.
     var followsEdge = false
+    /// Whether the room hugs the composer while it is short: no earlier history to load (`ViewportEdgeFollow`).
+    var bottomAligned = false
 
     /// The list's scroll view, looked up again once the list has been laid out if it wasn't there yet.
     var scrollView: UIScrollView? {
@@ -363,7 +391,8 @@ final class TimelineScrollViewHandle {
             observer = watch
         }
         let now = TimelineViewport(scroll)
-        guard followsEdge, let old = last, let target = ViewportEdgeFollow.offset(from: old, to: now) else {
+        guard followsEdge, let old = last,
+              let target = ViewportEdgeFollow.offset(from: old, to: now, bottomAligned: bottomAligned) else {
             last = now
             return
         }

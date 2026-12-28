@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FeatureTimeline
 
@@ -83,6 +84,30 @@ struct PrependedAnchorTests {
 
 @Suite("ShortRoomAlignment")
 struct ShortRoomAlignmentTests {
+    @Test("the loop guard counts per viewport: a moving keyboard gets a margin on every frame, a still viewport eight a second")
+    func changeBudgetCountsPerViewport() {
+        var budget = ShortRoomAlignment.ChangeBudget()
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        func geometry(_ height: Double) -> ShortRoomGeometry {
+            ShortRoomGeometry(containerHeight: height, topInset: 101, bottomInset: 0, contentHeight: 400, canLoadEarlier: false)
+        }
+        // A closing keyboard: 30 frames at 60 Hz, each with a taller list.
+        for frame in 0..<30 {
+            let allowed = budget.allows(geometry(478 + Double(frame) * 12), at: start + Double(frame) / 60)
+            #expect(allowed, "frame \(frame)")
+        }
+        // The same viewport over and over is a loop.
+        var still = ShortRoomAlignment.ChangeBudget()
+        for change in 0..<ShortRoomAlignment.maximumChangesPerSecond {
+            let allowed = still.allows(geometry(844), at: start + Double(change) / 60)
+            #expect(allowed)
+        }
+        let ninth = still.allows(geometry(844), at: start + 0.5)
+        #expect(!ninth)
+        let later = still.allows(geometry(844), at: start + 2)
+        #expect(later, "a second later it may change again")
+    }
+
     /// The List reports content height including the margin in effect (measured: 97 → 397 with a 300 pt margin).
     private func margin(top: Double = 122, bottom: Double = 90, room: Double, current: Double = 0, canLoadEarlier: Bool = false) -> Double {
         ShortRoomAlignment.topMargin(containerHeight: 912, topInset: top, bottomInset: bottom, contentHeight: room + current,
@@ -222,6 +247,17 @@ struct ViewportEdgeFollowTests {
         let top = viewport(offset: -100, bottom: 384)
         let closed = try #require(ViewportEdgeFollow.offset(from: top, to: viewport(offset: -100, bottom: 90)))
         #expect(closed == -122)
+    }
+
+    @Test("a bottom-aligned short room moves with the edge as the keyboard closes, above the list's top until its margin grows")
+    func shortRoomFollowsTheClosingKeyboard() throws {
+        // Held down by a margin sized for the keyboard: the content's end is at the edge, the offset at the top.
+        let open = viewport(offset: -122, height: 478, bottom: 0, content: 356)
+        #expect(open.isAtBottom)
+        let step = viewport(offset: -122, height: 600, bottom: 0, content: 356)
+        #expect(ViewportEdgeFollow.offset(from: open, to: step, bottomAligned: true) == -244)
+        // With earlier history still to load there is no margin: a short list stays at its top.
+        #expect(ViewportEdgeFollow.offset(from: open, to: step) == nil)
     }
 }
 

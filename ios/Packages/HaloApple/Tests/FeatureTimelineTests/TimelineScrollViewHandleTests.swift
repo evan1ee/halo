@@ -52,6 +52,27 @@ struct TimelineScrollViewHandleTests {
         #expect(!handle.moveToEnd { _ in Issue.record("reported a list that isn't there") })
     }
 
+    @Test("a short room's end stays at the composer on every frame of the list growing back, though its margin hasn't changed")
+    func shortRoomFollowsAGrowingList() {
+        list.contentInsetAdjustmentBehavior = .never
+        list.contentInset = UIEdgeInsets(top: 101, left: 0, bottom: 0, right: 0)
+        list.frame.size.height = 478
+        window.addSubview(list)
+        window.addSubview(locator)
+        list.contentSize = CGSize(width: 390, height: 377)  // margin included: the end is at the list's bottom edge
+        list.contentOffset = CGPoint(x: 0, y: -101)
+        handle.locator = locator
+        handle.followsEdge = true
+        handle.bottomAligned = true
+        handle.viewportChanged()
+
+        for height in [512.0, 624, 748] {
+            list.frame.size.height = height
+            list.layoutIfNeeded()  // the list's own resize observer, as during the keyboard's motion
+            #expect(abs(list.contentSize.height - list.contentOffset.y - height) < 0.5, "height \(height)")
+        }
+    }
+
     @Test("sub-half-pixel spring tail steps accumulate across frames instead of being lost to pixel snapping")
     func preservesSubPixelRemainder() {
         final class PixelSnappingCollectionView: UICollectionView {

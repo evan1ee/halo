@@ -87,7 +87,7 @@ public struct TimelineView: View {
     /// Extra top content margin that keeps a short room anchored just above the composer.
     @State private var shortRoomTopMargin: Double = 0
     /// Recent short-room margin changes, to stop a layout loop instead of freezing (`ShortRoomAlignment`).
-    @State private var marginChanges: [Date] = []
+    @State private var marginBudget = ShortRoomAlignment.ChangeBudget()
     /// Automatic history paging only runs with the newest row on screen (a short room that needs filling) or once the user has
     /// scrolled; right after history lands above the newest row the "Load earlier" row is briefly visible and paging then would
     /// move the content again.
@@ -274,6 +274,7 @@ public struct TimelineView: View {
                         topInset: geometry.contentInsets.top, bottomInset: geometry.contentInsets.bottom)
                 } action: { _, _ in
                     scrollHandle.followsEdge = landed && !scrollMoving
+                    scrollHandle.bottomAligned = !canLoadEarlier
                     scrollHandle.viewportChanged()
                 }
                 #endif
@@ -1082,7 +1083,7 @@ enum UnreadPill {
 }
 
 extension TimelineView {
-    /// Applies the short-room margin for `value`, at most `ShortRoomAlignment.maximumChangesPerSecond` times a second.
+    /// Applies the short-room margin for `value`, within `ShortRoomAlignment.ChangeBudget`.
     func updateShortRoomMargin(_ value: ShortRoomGeometry) {
         let margin = ShortRoomAlignment.topMargin(
             containerHeight: value.containerHeight,
@@ -1093,9 +1094,7 @@ extension TimelineView {
             canLoadEarlier: value.canLoadEarlier
         )
         guard margin != shortRoomTopMargin else { return }
-        let now = Date()
-        marginChanges = marginChanges.filter { now.timeIntervalSince($0) < 1 } + [now]
-        guard marginChanges.count <= ShortRoomAlignment.maximumChangesPerSecond else { return }
+        guard marginBudget.allows(value, at: Date()) else { return }
         shortRoomTopMargin = margin
     }
 }
