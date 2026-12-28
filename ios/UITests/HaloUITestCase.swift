@@ -37,6 +37,8 @@ class HaloUITestCase: XCTestCase {
         let lookTiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'background-' OR identifier BEGINSWITH 'message-colors-' "
             + "OR identifier BEGINSWITH 'room-message-colors-'"))
             .allElementsBoundByIndex.filter(\.exists).map(\.frame)
+        let toggle = app.buttons["bg-pattern-toggle"]
+        let patternToggle = toggle.exists ? toggle.frame : nil
         let windowFrame = app.windows.firstMatch.frame
         var pillFrames: [CGRect] = []
         let jump = app.descendants(matching: .any)["jump-to-unread"].firstMatch
@@ -109,6 +111,13 @@ class HaloUITestCase: XCTestCase {
                 return true
             }
             if issue.auditType == .contrast, let frame = issue.element?.frame, lookTiles.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(frame) }) {
+                return true
+            }
+            // The scope and pattern capsules on the look preview: the audit flags them over a scene, yet their text measured 17.9:1 in the
+            // screenshot (2026-12-28). `ColorContrastTests` checks the pair over any picture.
+            // The pattern button's finding carries no identifier, so it is matched by the button's frame.
+            if issue.auditType == .contrast, let element = issue.element,
+               element.identifier == "bg-scope-label" || patternToggle.map({ $0.insetBy(dx: -1, dy: -1).contains(element.frame) }) == true {
                 return true
             }
             // An emoji is a colour glyph, not text on a background: a contrast measure has nothing to judge (card templates, M25).
