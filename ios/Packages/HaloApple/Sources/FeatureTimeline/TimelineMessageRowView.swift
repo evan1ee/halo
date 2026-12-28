@@ -76,6 +76,12 @@ struct RowView: View {
         }
     }
 
+    /// Whose status this row may draw: rows of other people's messages, the only ones that name a sender.
+    private var statusOwner: UserID? {
+        guard !row.isOwn, row.style == .message || row.style == .placeholder else { return nil }
+        return row.senderID.flatMap { try? UserID($0) }
+    }
+
     var body: some View {
         Group {
             switch row.style {
@@ -150,6 +156,10 @@ struct RowView: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)
             }
+        }
+        .environment(\.senderStatusEmoji, statusOwner.flatMap { model.emojiStatuses?.emoji(of: $0) })
+        .task(id: statusOwner) {
+            if let statusOwner { await model.emojiStatuses?.refresh(statusOwner) }
         }
         .modifier(ThreadLinks(row: shown, onOpenThread: onOpenThread))
         .sheet(isPresented: isPresented(.actions)) {
@@ -242,7 +252,7 @@ private struct ThreadLinks: ViewModifier {
         }
         .buttonStyle(.haloPress)
         // Someone else's bubble starts after the picture's column.
-        .padding(.leading, !row.isOwn && (row.style == .message || row.style == .placeholder) ? 34 : 0)
+        .padding(.leading, !row.isOwn && (row.style == .message || row.style == .placeholder) ? SenderAvatar.messageSize + 6 : 0)
         .accessibilityHint(String(localized: "Opens the thread", bundle: .module))
     }
 }
@@ -478,10 +488,8 @@ private struct MessageTextBubbleView: View {
                 if usesBubbleColumn {
                     ReplyBubbleColumn(spacing: 3) {
                         if embedsSenderInsideBubble, let sender = row.sender {
-                            Text(sender)
+                            SenderNameLabel(name: sender, ink: AnyShapeStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark)))
                                 .font(HaloTypography.captionEmphasis)
-                                .foregroundStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark))
-                                .lineLimit(1)
                                 .timelineMetadata()
                         }
                         if let reply = row.reply, quotesInTextBubble {
@@ -963,7 +971,7 @@ private struct MessageRowContent: View {
                     if row.endsRun {
                         SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model)
                     } else {
-                        Color.clear.frame(width: 28, height: 1)
+                        Color.clear.frame(width: SenderAvatar.messageSize, height: 1)
                     }
                 }
                 VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: 4) {
@@ -1028,7 +1036,7 @@ private struct MessageRowContent: View {
             }
             if !row.reactions.isEmpty {
                 MessageReactionBarView(row: row, model: model, onReactionHaptic: onReactionHaptic)
-                    .padding(.leading, row.style == .message ? 34 : 0)
+                    .padding(.leading, row.style == .message ? SenderAvatar.messageSize + 6 : 0)
                     .allowsHitTesting(!(isStack && model.selection.isSelecting))
             }
         }
@@ -1214,9 +1222,9 @@ private struct PlaceholderRowContent: View {
         // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
         // aligned with the incoming avatar column when from someone else.
         HStack(alignment: .top, spacing: 6) {
-            if !row.isOwn { Color.clear.frame(width: 28, height: 1) }
+            if !row.isOwn { Color.clear.frame(width: SenderAvatar.messageSize, height: 1) }
             VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
-                if !row.isOwn, !row.continuesRun, let sender = row.sender { Text(sender).font(.caption).lineLimit(1).haloBackdropCaption().timelineMetadata() }
+                if !row.isOwn, !row.continuesRun, let sender = row.sender { SenderNameLabel(name: sender, ink: AnyShapeStyle(.foreground)).font(.caption).haloBackdropCaption().timelineMetadata() }
                 Label(row.text, systemImage: RowView.placeholderSymbol(row.placeholder))
                     .font(.footnote).italic().haloBackdropCaption()
                     .padding(.horizontal, 10).padding(.vertical, 6)
@@ -1632,11 +1640,13 @@ struct SenderAvatar: View {
     let name: String
     let ref: MediaRef?
     let model: TimelineViewModel
-    var size: CGFloat = 28
+    /// Beside a message; a run's other rows leave the same width empty so their bubbles line up.
+    static let messageSize: CGFloat = 36
+    var size: CGFloat = messageSize
     @State private var data: Data?
 
     var body: some View {
-        AvatarCircle(name: name, imageData: data, size: size)
+        AvatarCircle(name: name, imageData: data, size: size, showsOuterFrame: false)
             .accessibilityHidden(true)
             .task(id: ref) {
                 data = nil

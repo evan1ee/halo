@@ -30,6 +30,8 @@ public struct TimelineDependencies {
     let translations: TimelineTranslationModel.Environment?
     /// `nil` offers no custom inline emoticon autocomplete.
     let stickers: StickerLibrary?
+    /// `nil` shows no status emoji after sender names.
+    let emojiStatuses: EmojiStatusDirectory?
 
     public init(
         ownUserID: UserID?, preferences: PreferencesStore?, customEffects: CustomEffectStore?, linkPreviews: LinkPreviewCoordinator?,
@@ -41,7 +43,8 @@ public struct TimelineDependencies {
         scheduling: TimelineScheduleModel.Environment?,
         transcripts: VoiceTranscriptCoordinator?,
         translations: TimelineTranslationModel.Environment?,
-        stickers: StickerLibrary?
+        stickers: StickerLibrary?,
+        emojiStatuses: EmojiStatusDirectory?
     ) {
         self.ownUserID = ownUserID
         self.preferences = preferences
@@ -56,5 +59,6 @@ public struct TimelineDependencies {
         self.transcripts = transcripts
         self.translations = translations
         self.stickers = stickers
+        self.emojiStatuses = emojiStatuses
     }
 }

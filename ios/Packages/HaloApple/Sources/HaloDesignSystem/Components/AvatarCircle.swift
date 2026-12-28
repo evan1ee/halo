@@ -94,7 +94,7 @@ public struct AvatarCircle: View {
         name: String,
         imageData: Data?,
         size: CGFloat = 44,
-        showsOuterFrame: Bool = true,
+        showsOuterFrame: Bool = false,
         avatarBorderColor: Color? = nil
     ) {
         self.name = name

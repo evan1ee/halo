@@ -424,7 +424,7 @@ extension AppRoot {
         let media = media
         let rooms = roomCoordinator
         let search = search
-        return ProfileSettingsActions(
+        var actions = ProfileSettingsActions(
             loadName: { try? await port.ownDisplayName() },  // best-effort: the closure's nil or false is the failure the Settings screen shows
             saveName: { name in (try? await port.setOwnDisplayName(name)) != nil },  // best-effort: the closure's nil or false is the failure the Settings screen shows
             loadIgnored: { (try? await port.ignoredUsers())?.map(\.rawValue) },  // best-effort: the closure's nil or false is the failure the Settings screen shows
@@ -445,5 +445,22 @@ extension AppRoot {
             removeAvatar: { (try? await port.removeOwnAvatar()) != nil },  // best-effort: the closure's nil or false is the failure the Settings screen shows
             userID: signedInUser?.rawValue
         )
+        let emojiStatuses = emojiStatusDirectory
+        actions.status = ProfileStatusActions(
+            load: {
+                guard await port.isEmojiStatusSupported() else { return .unsupported }
+                do {
+                    let status = try await port.ownEmojiStatus()
+                    // An ended status, or one outside the catalog, shows as none.
+                    let shown = status?.shownEmoji(at: Date())
+                    return .status(shown, until: shown == nil ? nil : status?.expiresAt)
+                } catch { return .unsupported }
+            },
+            save: { emoji, end in
+                guard (try? await port.setOwnEmojiStatus(emoji.map { EmojiStatus(emoji: $0, expiresAt: end) })) != nil else { return false }  // best-effort: false is the failure the Settings screen shows
+                Task { await emojiStatuses.reconcileOwn() }  // starts the timer for the new end
+                return true
+            })
+        return actions
     }
 }

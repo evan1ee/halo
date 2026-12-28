@@ -579,7 +579,7 @@ public struct AvatarView: View {
         name: String,
         ref: MediaRef?,
         size: CGFloat = 44,
-        showsOuterFrame: Bool = true,
+        showsOuterFrame: Bool = false,
         cached: (@MainActor (MediaRef) -> Data?)? = nil,
         load: @escaping @Sendable (MediaRef) async -> Data?
     ) {

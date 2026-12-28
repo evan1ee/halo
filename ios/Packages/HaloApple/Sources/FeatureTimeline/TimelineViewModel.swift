@@ -58,6 +58,7 @@ public final class TimelineViewModel {
     public var klipy: KlipyCatalog?
     /// Link previews; `nil` shows none. Asked only while Settings → Privacy → Link previews is on.
     public internal(set) var linkPreviews: LinkPreviewCoordinator?
+    var emojiStatuses: EmojiStatusDirectory?
     var stickers: StickerLibrary?
 
     func loadMembersIfNeeded() {
@@ -293,6 +294,7 @@ public final class TimelineViewModel {
         transcripts.use(dependencies.transcripts)
         translations.use(dependencies.translations)
         stickers = dependencies.stickers
+        emojiStatuses = dependencies.emojiStatuses
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.

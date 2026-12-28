@@ -43,6 +43,48 @@ struct ProfileSettingsTests {
         #expect(m.ignored.isEmpty)
     }
 
+    @Test("the status shows what the server holds, and changes only once the server has it")
+    func status() async {
+        let log = Log()
+        var actions = ProfileSettingsActions(loadName: { "Ann" }, saveName: { _ in true }, loadIgnored: { [] }, unignore: { _ in true })
+        actions.status = ProfileStatusActions(load: { .status("😴", until: nil) }, save: { _, _ in !log.fail })
+        let m = ProfileSettingsModel(actions: actions)
+        await m.load()
+        #expect(m.offersStatus && m.status == "😴")
+        log.fail = true
+        await m.setStatus("☕")
+        #expect(m.status == "😴" && m.message != nil)
+        log.fail = false
+        await m.setStatus(nil)
+        #expect(m.status == nil && m.message == nil)
+    }
+
+    @Test("no status is offered when the server can't keep one")
+    func statusUnsupported() async {
+        var actions = ProfileSettingsActions(loadName: { "Ann" }, saveName: { _ in true }, loadIgnored: { [] }, unignore: { _ in true })
+        actions.status = ProfileStatusActions(load: { .unsupported }, save: { _, _ in true })
+        let m = ProfileSettingsModel(actions: actions)
+        await m.load()
+        #expect(!m.offersStatus && m.isLoaded)
+    }
+
+    @Test("an ended status isn't shown, and a chosen duration gives the end that is saved")
+    func statusEnds() async {
+        var actions = ProfileSettingsActions(loadName: { "Ann" }, saveName: { _ in true }, loadIgnored: { [] }, unignore: { _ in true })
+        actions.status = ProfileStatusActions(load: { .status("😴", until: Date(timeIntervalSince1970: 50)) }, save: { _, _ in true })
+        let m = ProfileSettingsModel(actions: actions, now: { Date(timeIntervalSince1970: 100) })
+        await m.load()
+        #expect(m.status == nil && m.statusEnd == nil)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        await m.setStatus("☕", for: .hour, calendar: utc)
+        #expect(m.statusEnd == Date(timeIntervalSince1970: 3700))
+        await m.setStatus("☕", for: .today, calendar: utc)
+        #expect(m.statusEnd == Date(timeIntervalSince1970: 86_400))
+        await m.setStatus(nil)
+        #expect(m.status == nil && m.statusEnd == nil)
+    }
+
     @Test("a profile that can't be loaded leaves the screen unloaded")
     func loadFails() async {
         let m = model(Log(), name: nil)

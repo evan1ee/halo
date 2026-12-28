@@ -10,6 +10,8 @@ public final class FakeProfilePort: ProfilePort {
         var ignored: [UserID]
         var error: HaloError?
         var avatar: Data?
+        var status: EmojiStatus?
+        var emojiStatuses: [UserID: EmojiStatus] = [:]
     }
     private let state: Mutex<State>
 
@@ -38,6 +40,17 @@ public final class FakeProfilePort: ProfilePort {
     public func setOwnAvatar(mimeType: String, data: Data) async throws(HaloError) { try check(); state.withLock { $0.avatar = data } }
 
     public func removeOwnAvatar() async throws(HaloError) { try check(); state.withLock { $0.avatar = nil } }
+
+    public func isEmojiStatusSupported() async -> Bool { true }
+
+    public func ownEmojiStatus() async throws(HaloError) -> EmojiStatus? { try check(); return state.withLock { $0.status } }
+
+    public func setOwnEmojiStatus(_ status: EmojiStatus?) async throws(HaloError) { try check(); state.withLock { $0.status = status } }
+
+    /// Another user's status, as their own client would set it.
+    public func setStatus(_ status: EmojiStatus?, of user: UserID) { state.withLock { $0.emojiStatuses[user] = status } }
+
+    public func emojiStatus(of user: UserID) async throws(HaloError) -> EmojiStatus? { try check(); return state.withLock { $0.emojiStatuses[user] } }
 
     public func profile(of user: UserID) async throws(HaloError) -> UserProfile {
         try check()

@@ -34,6 +34,40 @@ public final class MatrixProfilePort: ProfilePort {
         do { try await client.removeAvatar() } catch { throw ErrorMapper.map(error) }
     }
 
+    /// Asks for custom profile fields only: the SDK's `isUserStatusSupported` also wants profile changes over sliding sync,
+    /// which the app doesn't use.
+    public func isEmojiStatusSupported() async -> Bool {
+        guard let client = try? await session.signedInClient() else { return false }  // best-effort: signed out offers no status
+        let fields = try? await client.homeserverCapabilities().extendedProfileFields()  // best-effort: an unreachable server offers no status
+        guard let fields, fields.enabled else { return false }
+        let field = "org.matrix.msc4426.status"
+        return (fields.allowed.isEmpty || fields.allowed.contains(field)) && !fields.disallowed.contains(field)
+    }
+
+    public func ownEmojiStatus() async throws(HaloError) -> EmojiStatus? {
+        let client = try await session.signedInClient()
+        do { return try await Self.emojiStatus(of: try client.userId(), client) } catch { throw ErrorMapper.map(error) }
+    }
+
+    public func emojiStatus(of user: UserID) async throws(HaloError) -> EmojiStatus? {
+        let client = try await session.signedInClient()
+        do { return try await Self.emojiStatus(of: user.rawValue, client) } catch { throw ErrorMapper.map(error) }
+    }
+
+    private static func emojiStatus(of user: String, _ client: Client) async throws -> EmojiStatus? {
+        let status = try await client.getProfile(userId: user).status
+        return EmojiStatus(emoji: status?.emoji, statusText: status?.text)
+    }
+
+    public func setOwnEmojiStatus(_ status: EmojiStatus?) async throws(HaloError) {
+        let client = try await session.signedInClient()
+        guard let status else {
+            do { return try await client.clearUserStatus() } catch { throw ErrorMapper.map(error) }
+        }
+        guard StatusEmojiCatalog.canonical(status.emoji) != nil else { throw .invalidInput("STATUS_EMOJI") }
+        do { try await client.setUserStatus(status: UserStatus(emoji: status.emoji, text: status.statusText)) } catch { throw ErrorMapper.map(error) }
+    }
+
     public func profile(of user: UserID) async throws(HaloError) -> HaloDomain.UserProfile {
         let client = try await session.signedInClient()
         do {
