@@ -140,11 +140,10 @@ public struct ProfileSettingsView: View {
         } label: {
             AvatarCircle(name: model.savedName.isEmpty ? (actions.userID ?? "?") : model.savedName, imageData: model.avatar, size: 72, showsOuterFrame: false)
                 .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: "pencil")
-                        .font(HaloTypography.captionEmphasis)
-                        .foregroundStyle(HaloColor.textPrimary)
-                        .padding(HaloSpacing.xs)
-                        .background(.regularMaterial, in: Circle())
+                    Image(systemName: "pencil.circle.fill")
+                        .font(HaloTypography.title)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(HaloColor.onAccent, HaloColor.accent)
                 }
         }
         .buttonStyle(.haloPress)
