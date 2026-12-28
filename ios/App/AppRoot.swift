@@ -96,6 +96,8 @@ final class AppRoot {
     let publicRoomsPort: MatrixPublicRoomsPort
     let chatCreation: MatrixChatCreationPort
     let profilePort: MatrixProfilePort
+    /// One cache for every chat, so a person's status is asked for once.
+    let emojiStatusDirectory: EmojiStatusDirectory
     let notificationDefaultsPort: MatrixNotificationDefaultsPort
     let notificationKeywordsPort: MatrixNotificationKeywordsPort
     let devicesPort: MatrixDevicesPort
@@ -198,6 +200,7 @@ final class AppRoot {
 
         let profilePort = MatrixProfilePort(session: session)
         self.profilePort = profilePort
+        emojiStatusDirectory = EmojiStatusDirectory(profiles: profilePort)
         self.notificationDefaultsPort = MatrixNotificationDefaultsPort(session: session)
         self.notificationKeywordsPort = MatrixNotificationKeywordsPort(session: session)
         self.devicesPort = MatrixDevicesPort(session: session)

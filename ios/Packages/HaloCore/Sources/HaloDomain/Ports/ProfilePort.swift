@@ -27,6 +27,18 @@ public protocol ProfilePort: Sendable {
 
     func removeOwnAvatar() async throws(HaloError)
 
+    /// Whether the homeserver stores the status field the status lives in; the UI offers no status when it doesn't.
+    func isEmojiStatusSupported() async -> Bool
+
+    /// The signed-in user's status as the server has it, ended or not; `nil` when none is set.
+    func ownEmojiStatus() async throws(HaloError) -> EmojiStatus?
+
+    /// Replaces the whole status with this status; `nil` removes the status.
+    func setOwnEmojiStatus(_ status: EmojiStatus?) async throws(HaloError)
+
+    /// Another user's status, ended or not; `nil` when they have none.
+    func emojiStatus(of user: UserID) async throws(HaloError) -> EmojiStatus?
+
     /// Another user's profile from the homeserver. Throws `.notFound` for an unknown user.
     func profile(of user: UserID) async throws(HaloError) -> UserProfile
 

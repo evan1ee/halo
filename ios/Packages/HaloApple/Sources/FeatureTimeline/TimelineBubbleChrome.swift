@@ -12,12 +12,30 @@ struct BubbleEmbeddedSenderLabel: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Text(name)
+        SenderNameLabel(name: name, ink: AnyShapeStyle(AvatarTint.senderColor(for: name, dark: colorScheme == .dark)))
             .font(HaloTypography.captionEmphasis)
-            .foregroundStyle(AvatarTint.senderColor(for: name, dark: colorScheme == .dark))
-            .lineLimit(1)
             .timelineMetadata()
     }
+}
+
+/// A sender's name with their status emoji after it. A long name truncates; the emoji never does.
+struct SenderNameLabel: View {
+    let name: String
+    let ink: AnyShapeStyle
+    @Environment(\.senderStatusEmoji) private var status
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
+            Text(name).foregroundStyle(ink).lineLimit(1)
+            if let status { Text(status).fixedSize() }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by each row, so every place that draws its sender's name shows the same status.
+    @Entry var senderStatusEmoji: String?
 }
 
 /// Compact frosted pill overlaid at the top-leading corner of edge-to-edge media (photos, videos, GIFs, maps).
@@ -34,10 +52,8 @@ struct MediaCornerSenderPill: View {
         let fillOpacity = opaque ? 1.0 : (dark ? 0.78 : 0.82)
         let strokeColor = HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.16)
 
-        Text(name)
+        SenderNameLabel(name: name, ink: AnyShapeStyle(AvatarTint.senderColor(for: name, dark: dark)))
             .font(HaloTypography.captionEmphasis)
-            .foregroundStyle(AvatarTint.senderColor(for: name, dark: dark))
-            .lineLimit(1)
             .padding(.horizontal, HaloSpacing.s)
             .padding(.vertical, 2.5)
             .background {

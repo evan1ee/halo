@@ -816,6 +816,36 @@ struct AdapterContractTests {
         #expect(ignored == before)
     }
 
+    @Test("Status emoji: own round-trips and clears; a peer's is read, follows their change and their clear",
+          .enabled(if: env["HALO_DEV_PEER_USER"] != nil))
+    func emojiStatus() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? ""
+        let peerName = env["HALO_DEV_PEER_USER"] ?? ""
+        let peer = PeerInviter(server: server)
+        try await peer.login(peerName, env["HALO_DEV_PEER_PASSWORD"] ?? "")
+        let peerID = try UserID("@\(peerName):halo.localhost")
+
+        let session = port()
+        let details = try await session.loginDetails(server: server)
+        _ = try await session.loginPassword(PasswordCredentials(username: env["HALO_DEV_USER"] ?? "", password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract"), on: details)
+        try await MatrixSyncPort(session: session).start()
+
+        let profiles = MatrixProfilePort(session: session)
+        #expect(await profiles.isEmojiStatusSupported())
+        Cleanup.current.add { try? await profiles.setOwnEmojiStatus(nil) }
+        let own = EmojiStatus(emoji: "🏋️", expiresAt: Date().addingTimeInterval(3600))
+        try await profiles.setOwnEmojiStatus(own)
+        #expect(try await profiles.ownEmojiStatus() == own, "the end survives the server")
+        try await profiles.setOwnEmojiStatus(nil)
+        #expect(try await profiles.ownEmojiStatus() == nil)
+
+        Cleanup.current.add { try? await peer.setStatus(nil, of: peerID.rawValue) }
+        for status in ["😴", "☕", nil] {
+            try await peer.setStatus(status, of: peerID.rawValue)
+            #expect(try await profiles.emojiStatus(of: peerID)?.emoji == status)
+        }
+    }
+
     @Test("Ignoring before the first sync is stored keeps the users already ignored; unignoring right after takes effect (restored)",
           .enabled(if: env["HALO_DEV_PEER_USER"] != nil))
     func ignoreKeepsOthers() async throws {
@@ -2162,6 +2192,13 @@ private final class PeerInviter: @unchecked Sendable {
         let eventID = event.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? event
         let reply = try await call("GET", "/rooms/\(id)/event/\(eventID)", body: nil)
         return (reply["content"] as? [String: Any])?["body"] as? String
+    }
+
+    /// Writes the peer's own status field as another client would; `nil` removes it.
+    func setStatus(_ emoji: String?, of user: String) async throws {
+        let id = user.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? user
+        let field = "org.matrix.msc4426.status"
+        _ = try await call(emoji == nil ? "DELETE" : "PUT", "/profile/\(id)/\(field)", body: emoji.map { [field: ["emoji": $0, "text": ""]] })
     }
 
     /// Sets `user`'s power level in `room` (the peer created it, so it may).

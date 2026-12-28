@@ -15,6 +15,9 @@ public struct ProfileSettingsActions: Sendable {
     /// The signed-in Matrix ID, shown so the user can tell others how to find them; `nil` hides it.
     public let userID: String?
 
+    /// The status section's calls; `nil` when the app offers no status.
+    public var status: ProfileStatusActions?
+
     public init(
         loadName: @escaping @Sendable () async -> String?, saveName: @escaping @Sendable (String) async -> Bool,
         loadIgnored: @escaping @Sendable () async -> [String]?, unignore: @escaping @Sendable (String) async -> Bool,
@@ -32,6 +35,35 @@ public struct ProfileSettingsActions: Sendable {
     }
 }
 
+/// The signed-in user's current status emoji.
+public struct ProfileStatusActions: Sendable {
+    /// `.unsupported` hides the section: the server has nowhere to keep a status, or it couldn't be read.
+    public enum Current: Sendable, Equatable { case unsupported, status(String?, until: Date?) }
+    public let load: @Sendable () async -> Current
+    /// Sets the status and when it ends; a `nil` emoji clears it. `false` when the server didn't take it.
+    public let save: @Sendable (String?, _ until: Date?) async -> Bool
+
+    public init(load: @escaping @Sendable () async -> Current, save: @escaping @Sendable (String?, _ until: Date?) async -> Bool) {
+        self.load = load
+        self.save = save
+    }
+}
+
+/// How long a chosen status lasts.
+public enum StatusDuration: CaseIterable, Sendable {
+    case never, halfHour, hour, today
+
+    /// When it ends if chosen at `time`; `nil` for never.
+    public func end(from time: Date, calendar: Calendar) -> Date? {
+        switch self {
+        case .never: nil
+        case .halfHour: time.addingTimeInterval(30 * 60)
+        case .hour: time.addingTimeInterval(60 * 60)
+        case .today: calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: time))
+        }
+    }
+}
+
 /// Own display name and the ignored users list.
 @MainActor @Observable
 public final class ProfileSettingsModel {
@@ -42,10 +74,18 @@ public final class ProfileSettingsModel {
     /// The current avatar image; `nil` shows a placeholder.
     public private(set) var avatar: Data?
     public private(set) var message: String?
+    public private(set) var status: String?
+    public private(set) var statusEnd: Date?
+    public private(set) var offersStatus = false
 
     private let actions: ProfileSettingsActions
 
-    public init(actions: ProfileSettingsActions) { self.actions = actions }
+    private let now: @Sendable () -> Date
+
+    public init(actions: ProfileSettingsActions, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.actions = actions
+        self.now = now
+    }
 
     public func load() async {
         guard let current = await actions.loadName() else { message = String(localized: "Your profile couldn't be loaded.", bundle: .module); return }
@@ -53,6 +93,14 @@ public final class ProfileSettingsModel {
         savedName = current
         ignored = await actions.loadIgnored() ?? []
         avatar = await actions.loadAvatar()
+        if case .status(let current, let end)? = await actions.status?.load() {
+            let ended = end.map { $0 <= now() } ?? false
+            status = ended ? nil : current
+            statusEnd = ended ? nil : end
+            offersStatus = true
+        } else {
+            offersStatus = false
+        }
         isLoaded = true
         message = nil
     }
@@ -84,6 +132,17 @@ public final class ProfileSettingsModel {
             avatar = nil
             message = String(localized: "Photo removed.", bundle: .module)
         } else { message = String(localized: "That couldn't be removed. Try again.", bundle: .module) }
+    }
+
+    /// Shows the new status only once the server has it.
+    public func setStatus(_ emoji: String?, for duration: StatusDuration = .never, calendar: Calendar = .current) async {
+        guard let save = actions.status?.save else { return }
+        let end = emoji == nil ? nil : duration.end(from: now(), calendar: calendar)
+        if await save(emoji, end) {
+            status = emoji
+            statusEnd = end
+            message = nil
+        } else { message = String(localized: "That couldn't be saved. Check your connection and try again.", bundle: .module) }
     }
 
     public func unignore(_ user: String) async {

@@ -172,7 +172,8 @@ extension AppRoot {
             scheduling: schedulingEnvironment(room),
             transcripts: voiceTranscripts,
             translations: .init(port: services.translation, target: { Locale.preferredLanguages.first ?? "en" }),
-            stickers: stickers
+            stickers: stickers,
+            emojiStatuses: emojiStatusDirectory
         )
     }
 
