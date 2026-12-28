@@ -126,7 +126,8 @@ public final class VoiceTranscriptCoordinator {
         // Kept before its audio was noted, or met in this run for the first time.
         if let audio, spoken[room]?.contains(where: { $0.event == event }) != true {
             audioKeys[key] = audio
-            await keep(known, for: key, started: started)
+            remember(known, key, audio)
+            try? await store.setAudio(audio, for: event, in: room)  // best-effort: noted the next time it is read
         }
     }
 

@@ -56,6 +56,19 @@ struct VoiceTranscriptCoordinatorTests {
         #expect(speech.files.count == 1)
     }
 
+    @Test("a transcript kept without its audio gains it when read, and keeps its age")
+    func notesAudio() async throws {
+        let room = try room(), event = try EventID("$v"), saved = now.addingTimeInterval(-86_400)
+        let audio = try #require(VoiceAudioKey(size: 3, duration: 1))
+        try await store.save(words, for: event, in: room, audio: nil, at: saved)
+        let coordinator = await coordinator()
+        #expect(coordinator.words(for: audio, in: room) == nil)
+        await coordinator.load(event, in: room, audio: audio)
+        #expect(coordinator.words(for: audio, in: room) == words.text)
+        #expect(try await store.all().first?.audio == audio)
+        #expect(store.dates == [saved])
+    }
+
     @Test("no words, a failure and unreadable audio are told apart, and only the first two can be tried again")
     func outcomes() async throws {
         let coordinator = await coordinator(), room = try room()

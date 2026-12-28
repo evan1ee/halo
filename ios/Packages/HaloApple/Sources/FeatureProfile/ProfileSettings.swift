@@ -96,6 +96,9 @@ public final class ProfileSettingsModel {
     public private(set) var offersStatus = false
 
     private let actions: ProfileSettingsActions
+    /// How often the user has changed each while the page was open.
+    private var statusChanges = 0
+    private var photoChanges = 0
 
     private let now: @Sendable () -> Date
 
@@ -109,17 +112,19 @@ public final class ProfileSettingsModel {
     }
 
     public func load() async {
+        // The page is usable while this runs, and the answers were asked for before anything the user changes meanwhile.
+        let before = (status: statusChanges, photo: photoChanges)
         // Each is asked for at once: none waits behind a slower one.
         async let loadedStatus = actions.status?.load()
         async let loadedAvatar = actions.loadAvatar()
         async let loadedIgnored = actions.loadIgnored()
         guard let current = await actions.loadName() else { message = String(localized: "Your profile couldn't be loaded.", bundle: .module); return }
-        name = current
+        if name == savedName { name = current }  // not over one being typed
         savedName = current
         ignored = await loadedIgnored ?? []
-        // A photo that couldn't be fetched keeps the one the device has.
-        avatar = await loadedAvatar ?? avatar
-        show(await loadedStatus)
+        let photo = await loadedAvatar, serverStatus = await loadedStatus
+        if photoChanges == before.photo { avatar = photo }
+        if statusChanges == before.status { show(serverStatus) }
         isLoaded = true
         message = nil
     }
@@ -152,6 +157,7 @@ public final class ProfileSettingsModel {
 
     public func choosePhoto(_ data: Data) async {
         if await actions.setAvatar(data) {
+            photoChanges += 1
             avatar = await actions.loadAvatar() ?? data
             message = String(localized: "Photo updated.", bundle: .module)
         } else { message = String(localized: "That photo couldn't be used. Try another one.", bundle: .module) }
@@ -159,6 +165,7 @@ public final class ProfileSettingsModel {
 
     public func removePhoto() async {
         if await actions.removeAvatar() {
+            photoChanges += 1
             avatar = nil
             message = String(localized: "Photo removed.", bundle: .module)
         } else { message = String(localized: "That couldn't be removed. Try again.", bundle: .module) }
@@ -169,6 +176,7 @@ public final class ProfileSettingsModel {
         guard let save = actions.status?.save else { return }
         let end = emoji == nil ? nil : duration.end(from: now(), calendar: calendar)
         if await save(emoji, end) {
+            statusChanges += 1
             status = emoji
             statusEnd = end
             message = nil

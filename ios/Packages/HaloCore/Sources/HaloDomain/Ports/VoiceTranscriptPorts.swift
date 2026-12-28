@@ -32,6 +32,8 @@ public protocol VoiceTranscriptPort: Sendable {
     /// Every transcript that can be read, in no particular order.
     func all() async throws(HaloError) -> [StoredVoiceTranscript]
     func save(_ transcript: VoiceTranscript, for event: EventID, in room: RoomID, audio: VoiceAudioKey?, at date: Date) async throws(HaloError)
+    /// Notes the audio of a transcript already kept, without making it any younger. Nothing happens when there is none.
+    func setAudio(_ audio: VoiceAudioKey, for event: EventID, in room: RoomID) async throws(HaloError)
     func remove(_ events: Set<EventID>, in room: RoomID) async throws(HaloError)
     func removeAll(in room: RoomID) async throws(HaloError)
     func removeAll() async throws(HaloError)

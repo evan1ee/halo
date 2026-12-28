@@ -56,6 +56,20 @@ struct EmojiStatusDirectoryTests {
         #expect(directory.emoji(of: ann) == "☕")
     }
 
+    @Test("an older answer that arrives after a newer one is dropped")
+    func lateAnswer() async throws {
+        let ann = try UserID("@ann:x.org"), clock = Clock(), profiles = FakeProfilePort()
+        let directory = directory(profiles, clock)
+        profiles.setStatus(EmojiStatus(emoji: "😴"), of: ann)
+        profiles.beforeNextStatusAnswer {
+            profiles.setStatus(EmojiStatus(emoji: "☕"), of: ann)
+            await directory.askAgain()
+            await directory.refresh(ann)
+        }
+        await directory.refresh(ann)
+        #expect(directory.emoji(of: ann) == "☕")
+    }
+
     @Test("a failed request keeps the status already shown")
     func failure() async throws {
         let ann = try UserID("@ann:x.org"), clock = Clock(), profiles = FakeProfilePort()

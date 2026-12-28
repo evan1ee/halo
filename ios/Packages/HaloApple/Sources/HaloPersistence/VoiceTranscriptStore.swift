@@ -63,6 +63,11 @@ public struct VoiceTranscriptStore: VoiceTranscriptPort {
                         [account, room.rawValue, event.rawValue, content, Self.milliseconds(date), audio?.size, audio?.milliseconds])
     }
 
+    public func setAudio(_ audio: VoiceAudioKey, for event: EventID, in room: RoomID) async throws(HaloError) {
+        try await write("UPDATE voice_transcript SET audio_size = ?, audio_ms = ? WHERE account = ? AND room_id = ? AND event_id = ?",
+                        [audio.size, audio.milliseconds, account, room.rawValue, event.rawValue])
+    }
+
     public func remove(_ events: Set<EventID>, in room: RoomID) async throws(HaloError) {
         let account = account
         try await access { pool in

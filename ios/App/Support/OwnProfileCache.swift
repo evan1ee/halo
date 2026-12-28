@@ -25,12 +25,17 @@ struct OwnProfileCache: Codable {
         return cached
     }
 
+    /// The photo and the status are fetched at once, and each writes the file.
+    private static let writing = NSLock()
+
     /// Changes what is kept of `user` and leaves the rest.
     static func update(user: String?, _ change: (inout OwnProfileCache) -> Void) {
         guard let user else { return }
-        var cache = load(user: user) ?? OwnProfileCache(user: user)
-        change(&cache)
-        save(cache)
+        writing.withLock {
+            var cache = load(user: user) ?? OwnProfileCache(user: user)
+            change(&cache)
+            save(cache)
+        }
     }
 
     static func save(_ cache: OwnProfileCache) {

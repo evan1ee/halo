@@ -13,6 +13,8 @@ public final class EmojiStatusDirectory {
     /// Goes up when what was asked no longer counts as fresh; a row on screen asks again when it changes.
     public private(set) var round = 0
     @ObservationIgnored private var askedAt: [UserID: Date] = [:]
+    /// Requests made per person: asking again can overtake one still on its way.
+    @ObservationIgnored private var requests: [UserID: Int] = [:]
     @ObservationIgnored private var expiries: [UserID: Task<Void, Never>] = [:]
     @ObservationIgnored private var ownExpiry: Task<Void, Never>?
     @ObservationIgnored private let profiles: any ProfilePort
@@ -46,8 +48,11 @@ public final class EmojiStatusDirectory {
         let time = now()
         if let last = askedAt[user], time.timeIntervalSince(last) < lifetime { return }
         askedAt[user] = time
+        let request = requests[user, default: 0] + 1
+        requests[user] = request
         do {
             let status = try await profiles.emojiStatus(of: user)
+            guard requests[user] == request else { return }  // an older answer, arriving late
             if emojiStatuses[user] != status { emojiStatuses[user] = status }
             redraw(user, at: status?.expiresAt)
         } catch {

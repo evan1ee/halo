@@ -19,6 +19,9 @@ public final class FakeVoiceTranscripts: VoiceTranscriptPort, Sendable {
 
     public var count: Int { rows.withLock { $0.count } }
 
+    /// When each was saved.
+    public var dates: [Date] { rows.withLock { $0.map(\.date) } }
+
     public func transcript(for event: EventID, in room: RoomID) async throws(HaloError) -> VoiceTranscript? {
         rows.withLock { $0.first { $0.event == event && $0.room == room }?.transcript }
     }
@@ -36,6 +39,14 @@ public final class FakeVoiceTranscripts: VoiceTranscriptPort, Sendable {
         rows.withLock { rows in
             rows.removeAll { $0.event == event && $0.room == room }
             rows.append(Row(room: room, event: event, transcript: transcript, audio: audio, date: date))
+        }
+    }
+
+    public func setAudio(_ audio: VoiceAudioKey, for event: EventID, in room: RoomID) async throws(HaloError) {
+        rows.withLock { rows in
+            guard let index = rows.firstIndex(where: { $0.event == event && $0.room == room }) else { return }
+            let row = rows[index]
+            rows[index] = Row(room: room, event: event, transcript: row.transcript, audio: audio, date: row.date)
         }
     }
 

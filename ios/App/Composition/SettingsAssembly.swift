@@ -414,16 +414,23 @@ extension AppRoot {
     }
 
     func settingsProfileSummary() async -> SettingsProfileSummary {
-        let port = profilePort
-        let media = media
         let userID = signedInUser?.rawValue
-        let name = try? await port.ownDisplayName()  // best-effort: hero falls back to userID when display name cannot be read
-        var avatarData: Data?
-        if let ref = try? await port.ownAvatar() {  // best-effort: hero shows initial avatar when photo cannot be read
-            avatarData = try? await media.thumbnail(ref, width: 128, height: 128)  // best-effort: initial avatar stays visible on thumbnail failure
+        let name: String?
+        do { name = try await profilePort.ownDisplayName() } catch { name = OwnProfileCache.load(user: userID)?.name }  // best-effort: the name last seen
+        return SettingsProfileSummary(displayName: name, userID: userID, avatarData: await Self.ownPhoto(profilePort, media, user: userID))
+    }
+
+    /// The account's photo, also kept on the device. A failure keeps the one it has; only the server saying there is none removes it.
+    nonisolated private static func ownPhoto(_ port: MatrixProfilePort, _ media: MediaLoader, user: String?) async -> Data? {
+        let ref: MediaRef?
+        do { ref = try await port.ownAvatar() } catch { return OwnProfileCache.load(user: user)?.avatar }  // best-effort: the photo last seen
+        guard let ref else {
+            OwnProfileCache.update(user: user) { $0.avatar = nil }
+            return nil
         }
-        let cached = OwnProfileCache.load(user: userID)
-        return SettingsProfileSummary(displayName: name ?? cached?.name, userID: userID, avatarData: avatarData ?? cached?.avatar)
+        guard let data = try? await media.thumbnail(ref, width: 256, height: 256) else { return OwnProfileCache.load(user: user)?.avatar }  // best-effort: the photo last seen
+        OwnProfileCache.update(user: user) { $0.avatar = data }
+        return data
     }
 
     func profileSettings() -> ProfileSettingsActions {
@@ -433,8 +440,16 @@ extension AppRoot {
         let search = search
         let user = signedInUser?.rawValue
         var actions = ProfileSettingsActions(
-            loadName: { try? await port.ownDisplayName() },  // best-effort: the closure's nil or false is the failure the Settings screen shows
-            saveName: { name in (try? await port.setOwnDisplayName(name)) != nil },  // best-effort: the closure's nil or false is the failure the Settings screen shows
+            loadName: {
+                guard let name = try? await port.ownDisplayName() else { return nil }  // best-effort: nil is the failure the Settings screen shows
+                OwnProfileCache.update(user: user) { $0.name = name }
+                return name
+            },
+            saveName: { name in
+                guard (try? await port.setOwnDisplayName(name)) != nil else { return false }  // best-effort: false is the failure the Settings screen shows
+                OwnProfileCache.update(user: user) { $0.name = name }
+                return true
+            },
             loadIgnored: { (try? await port.ignoredUsers())?.map(\.rawValue) },  // best-effort: the closure's nil or false is the failure the Settings screen shows
             unignore: { raw in
                 guard let user = try? UserID(raw), (try? await port.unignore(user)) != nil else { return false }  // best-effort: the closure's nil or false is the failure the Settings screen shows
@@ -442,15 +457,12 @@ extension AppRoot {
                 await search.refreshIgnoredUsers()
                 return true
             },
-            loadAvatar: {
-                guard let ref = try? await port.ownAvatar() else { return nil }  // best-effort: the closure's nil or false is the failure the Settings screen shows
-                let data = try? await media.thumbnail(ref, width: 256, height: 256)  // best-effort: a picture that can't load shows its placeholder; nothing changes
-                if let data { OwnProfileCache.update(user: user) { $0.avatar = data } }
-                return data
-            },
+            loadAvatar: { await Self.ownPhoto(port, media, user: user) },
             setAvatar: { data in
                 guard let image = try? ImagePreparer(maximumDimension: 512).prepare(data: data, filename: "avatar") else { return false }
-                return (try? await port.setOwnAvatar(mimeType: image.mimeType, data: image.data)) != nil  // best-effort: the closure's nil or false is the failure the Settings screen shows
+                guard (try? await port.setOwnAvatar(mimeType: image.mimeType, data: image.data)) != nil else { return false }  // best-effort: false is the failure the Settings screen shows
+                OwnProfileCache.update(user: user) { $0.avatar = image.data }
+                return true
             },
             removeAvatar: {
                 guard (try? await port.removeOwnAvatar()) != nil else { return false }  // best-effort: false is the failure the Settings screen shows

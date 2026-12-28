@@ -123,11 +123,7 @@ struct RootView: View {
         }
         let profile = root.profileSettings()
         if let name = await profile.loadName() { ownName = name }
-        if let avatar = await profile.loadAvatar() { ownAvatar = avatar }
-        OwnProfileCache.update(user: user) {
-            $0.name = ownName.isEmpty ? nil : ownName
-            $0.avatar = ownAvatar
-        }
+        ownAvatar = await profile.loadAvatar()  // nil only when there is none, on the server or, offline, on the device
         _ = await profile.status?.load()  // keeps the status on the device, so the profile page opens with it
     }
 

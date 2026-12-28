@@ -85,6 +85,39 @@ struct ProfileSettingsTests {
         #expect(m.status == nil && m.statusEnd == nil)
     }
 
+    private final class Box: @unchecked Sendable { var model: ProfileSettingsModel? }
+
+    @Test("what the device last saw shows at once, and the server's answer of no photo removes it")
+    func cached() async {
+        var actions = ProfileSettingsActions(loadName: { "Anna" }, saveName: { _ in true }, loadIgnored: { [] }, unignore: { _ in true })
+        actions.cached = CachedProfile(name: "Ann", avatar: Data([1]), status: .status("😴", until: nil))
+        actions.status = ProfileStatusActions(load: { .status("☕", until: nil) }, save: { _, _ in true })
+        let m = ProfileSettingsModel(actions: actions)
+        #expect(m.name == "Ann" && m.avatar == Data([1]) && m.status == "😴" && m.offersStatus && !m.canSave)
+        await m.load()
+        #expect(m.name == "Anna" && m.avatar == nil && m.status == "☕")
+    }
+
+    @Test("what the user changes while the profile loads is not put back")
+    func changedWhileLoading() async {
+        let box = Box()
+        var actions = ProfileSettingsActions(
+            loadName: {
+                await box.model?.setStatus("☕")
+                await box.model?.removePhoto()
+                await MainActor.run { box.model?.name = "Typed" }
+                return "Ann"
+            },
+            saveName: { _ in true }, loadIgnored: { [] }, unignore: { _ in true },
+            loadAvatar: { Data([1]) }, removeAvatar: { true })
+        actions.cached = CachedProfile(name: "Ann", avatar: Data([1]), status: .status("😴", until: nil))
+        actions.status = ProfileStatusActions(load: { .status("😴", until: nil) }, save: { _, _ in true })
+        let m = ProfileSettingsModel(actions: actions)
+        box.model = m
+        await m.load()
+        #expect(m.status == "☕" && m.avatar == nil && m.name == "Typed" && m.canSave)
+    }
+
     @Test("a profile that can't be loaded leaves the screen unloaded")
     func loadFails() async {
         let m = model(Log(), name: nil)

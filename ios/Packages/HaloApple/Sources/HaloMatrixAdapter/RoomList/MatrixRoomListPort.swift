@@ -653,7 +653,7 @@ public final class MatrixRoomListPort: RoomListPort {
     static func voiceKey(_ content: TimelineItemContent) -> VoiceAudioKey? {
         guard case .msgLike(let like) = content, case .message(let message) = like.kind, case .audio(let audio) = message.msgType,
               audio.voice != nil else { return nil }
-        return VoiceAudioKey(size: audio.info?.size.map { Int(clamping: $0) }, duration: audio.info?.duration)
+        return VoiceAudioKey(size: audio.info?.size.map { Int(clamping: $0) }, duration: audio.info?.duration ?? audio.audio?.duration)  // as the timeline reads it
     }
 
     static func isReply(_ content: TimelineItemContent) -> Bool {

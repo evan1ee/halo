@@ -24,6 +24,15 @@ struct RowPresentations: Equatable {
     mutating func hide(_ presentation: RowPresentation) { rowIDs[presentation] = nil }
 }
 
+private extension VerticalAlignment {
+    private enum BareMiddle: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    /// The middle of a bare emoji itself, not of a quoted reply stacked over it.
+    static let bareMiddle = VerticalAlignment(BareMiddle.self)
+}
+
 private struct StatusRequest: Equatable {
     let owner: UserID?
     let round: Int
@@ -972,7 +981,7 @@ private struct MessageRowContent: View {
     var body: some View {
         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: HaloSpacing.xs) {
             // A bare emoji has no bubble to share a bottom edge with: the picture sits level with its middle.
-            HStack(alignment: isBareExpressive ? .center : .bottom, spacing: 6) {
+            HStack(alignment: isBareExpressive ? .bareMiddle : .bottom, spacing: 6) {
                 if row.style == .message {
                     if row.endsRun {
                         SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model)
@@ -1006,6 +1015,7 @@ private struct MessageRowContent: View {
                         onOpenPhoto: onOpenPhoto,
                         onShowReaders: onShowReaders
                     )
+                    .alignmentGuide(.bareMiddle) { $0[VerticalAlignment.center] }
                     .contentShape(.rect)
                     // In a stack each slice has these for its own photo.
                     .modifier(ScrollSafeLongPressModifier(enabled: hasActions && !isStack, onTrigger: onTriggerActions))
