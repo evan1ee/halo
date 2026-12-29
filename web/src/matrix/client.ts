@@ -18,6 +18,7 @@ import { createAttachmentSend, type AttachmentSend } from './attachments';
 import { listManagedDevices, renameDevice, signOutDevice, type ManagedDevice } from './devices';
 import { createRecoveryKey, identityState, IdentityError, resetIdentity, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
 import { isThisDeviceVerified } from './identityChanges';
+import { stopAllLiveLocationShares } from './liveLocation';
 import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 import { recover, RecoveryError, RecoveryKeyHolder, type RecoveryResult } from './recovery';
 import { countsAsEncrypted } from './senderOrigin';
@@ -209,6 +210,7 @@ export class HaloMatrixService {
   }
 
   async stop(): Promise<void> {
+    await stopAllLiveLocationShares().catch(() => {});
     if (this.client) {
       try {
         this.client.stopClient();
@@ -224,6 +226,7 @@ export class HaloMatrixService {
   }
 
   async logout(): Promise<void> {
+    await stopAllLiveLocationShares().catch(() => {});
     if (this.client) {
       try {
         await this.client.logout(true);

@@ -97,6 +97,12 @@ import { StickerPanelModal } from '@/features/stickers/StickerPanelModal';
 import { KlipyPanelModal } from '@/features/klipy/KlipyPanelModal';
 import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { loadImagePacks, saveMxcStickerToPersonalPack } from '@/matrix/stickers';
+import {
+  getActiveLiveShare,
+  stopLiveLocationShare,
+  subscribeActiveLiveShares,
+  type ActiveLiveShare,
+} from '@/matrix/liveLocation';
 import { fetchRoomMemberStatuses, type UserMoodStatus } from '@/matrix/userStatus';
 import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
 import { cn, formatRelativeTime } from '@/lib/utils';
@@ -177,6 +183,13 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [profileUser, setProfileUser] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
   const [roomBackground, setRoomBackground] = useState<BackgroundConfig | undefined>(undefined);
   const [memberStatuses, setMemberStatuses] = useState<Record<string, UserMoodStatus>>({});
+  const [liveShareTick, setLiveShareTick] = useState(0);
+
+  useEffect(() => subscribeActiveLiveShares(() => setLiveShareTick((v) => v + 1)), []);
+  const activeLiveShare: ActiveLiveShare | null = useMemo(() => {
+    void liveShareTick;
+    return activeRoomId ? getActiveLiveShare(activeRoomId) : null;
+  }, [activeRoomId, liveShareTick]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -698,6 +711,25 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       {statusToast && (
         <div role="status" className="border-b border-[var(--halo-border)] bg-[var(--halo-accent)]/10 px-4 py-1.5 text-xs text-center">
           {statusToast}
+        </div>
+      )}
+
+      {activeLiveShare && (
+        <div
+          role="status"
+          className="relative z-10 flex items-center justify-between gap-2 border-b border-[var(--halo-border)] bg-[var(--halo-success)]/12 px-4 py-2 text-xs"
+        >
+          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--halo-success)]">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            Sharing live location until {new Date(activeLiveShare.expiresAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+          <Button
+            size="small"
+            variant="danger"
+            onClick={() => void stopLiveLocationShare(activeLiveShare.roomId)}
+          >
+            Stop sharing
+          </Button>
         </div>
       )}
 

@@ -15,6 +15,34 @@ export interface ActiveLiveShare {
   stop: () => Promise<void>;
 }
 
+const activeShares = new Map<string, ActiveLiveShare>();
+const listeners = new Set<() => void>();
+
+function notifyListeners(): void {
+  for (const listener of listeners) listener();
+}
+
+export function subscribeActiveLiveShares(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getActiveLiveShare(roomId: string): ActiveLiveShare | null {
+  return activeShares.get(roomId) ?? null;
+}
+
+export async function stopLiveLocationShare(roomId: string): Promise<void> {
+  const share = activeShares.get(roomId);
+  if (share) await share.stop();
+}
+
+export async function stopAllLiveLocationShares(): Promise<void> {
+  const shares = [...activeShares.values()];
+  await Promise.all(shares.map((s) => s.stop()));
+}
+
 export async function startLiveLocationShare(
   client: MatrixClient,
   roomId: string,
@@ -26,6 +54,9 @@ export async function startLiveLocationShare(
   }
   const userId = client.getUserId();
   if (!userId) throw new Error('Not signed in.');
+
+  // Replace any existing share in this room cleanly so watches never leak.
+  await stopLiveLocationShare(roomId);
 
   const startedAt = Date.now();
   const expiresAtMs = startedAt + durationMs;
@@ -50,6 +81,10 @@ export async function startLiveLocationShare(
   const stop = async () => {
     if (stopped) return;
     stopped = true;
+    if (activeShares.get(roomId) === share) {
+      activeShares.delete(roomId);
+      notifyListeners();
+    }
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     if (expiryTimer !== null) clearTimeout(expiryTimer);
     await client
@@ -66,6 +101,10 @@ export async function startLiveLocationShare(
       )
       .catch(() => {});
   };
+
+  const share: ActiveLiveShare = { roomId, beaconInfoEventId, expiresAtMs, stop };
+  activeShares.set(roomId, share);
+  notifyListeners();
 
   watchId = navigator.geolocation.watchPosition(
     (pos) => {
@@ -102,5 +141,5 @@ export async function startLiveLocationShare(
     void stop();
   }, durationMs);
 
-  return { roomId, beaconInfoEventId, expiresAtMs, stop };
+  return share;
 }
