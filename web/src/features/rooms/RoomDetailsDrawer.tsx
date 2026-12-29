@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Copy, Flag, Image as ImageIcon, Lock, LogOut, MessagesSquare, Shield, Star, UserPlus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Copy, Flag, Image as ImageIcon, Lock, LogOut, MessagesSquare, Shield, Star, Trash2, Upload, UserPlus, X } from 'lucide-react';
 import { SCENE_BACKGROUNDS } from '@/domain/appearance';
 import { buildMatrixToUrl } from '@/domain/matrixLink';
+import { parseRoomNotificationMode, type RoomNotificationMode } from '@/domain/notificationRules';
+import { isSoleRoomAdmin } from '@/domain/roomAdmin';
+import type { BadgeMaterial, BadgeShape } from '@/domain/badge/protocol';
+import { ParametricMedalSvg } from '@/features/badges/BadgesDrawer';
 import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { ReportModal } from '@/features/timeline/ReportModal';
 import { RoomAdminModal } from './RoomAdminModal';
@@ -13,9 +17,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { haloMatrix } from '@/matrix/client';
+import { fetchPushRules, setRoomNotificationMode } from '@/matrix/notifications';
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
+
+const MAX_ROOM_AVATAR_BYTES = 5 * 1024 * 1024;
 
 interface RoomDetailsDrawerProps {
   open: boolean;
@@ -25,7 +32,7 @@ interface RoomDetailsDrawerProps {
 
 export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDrawerProps) {
   const myUserId = useAuthStore((s) => s.session?.userId ?? '');
-  const { rooms, refreshRooms, selectRoom } = useMatrixStore();
+  const { rooms, activeRoomId, activeBadges, refreshRooms, selectRoom } = useMatrixStore();
   const roomSummary = rooms.find((r) => r.roomId === roomId);
 
   const client = haloMatrix.getClient();
@@ -44,7 +51,9 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
   const [reportOpen, setReportOpen] = useState(false);
   const [roomNick, setRoomNick] = useState('');
   const [sceneId, setSceneId] = useState<string | null>(null);
+  const [notifMode, setNotifMode] = useState<RoomNotificationMode>('default');
   const [selectedMember, setSelectedMember] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
+  const avatarFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open || !myUserId) return;
@@ -52,10 +61,17 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
     void HaloStorage.getRoomAppearance(myUserId, roomId).then((rec) => {
       if (active) setSceneId(rec?.background?.kind === 'scene' ? (rec.background.name ?? null) : null);
     });
+    if (client) {
+      void fetchPushRules(client)
+        .then((doc) => {
+          if (active) setNotifMode(parseRoomNotificationMode(doc, roomId));
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
-  }, [open, myUserId, roomId]);
+  }, [open, myUserId, roomId, client]);
 
   const permissions = useMemo(() => {
     if (!sdkRoom || !myUserId) {
@@ -67,6 +83,7 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
     return {
       canEditName: state.maySendStateEvent('m.room.name', myUserId),
       canEditTopic: state.maySendStateEvent('m.room.topic', myUserId),
+      canEditAvatar: state.maySendStateEvent('m.room.avatar', myUserId),
       canInvite: state.hasSufficientPowerLevelFor('invite', powerLevel),
     };
   }, [sdkRoom, myUserId]);
@@ -89,6 +106,33 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
         return a.name.localeCompare(b.name);
       });
   }, [sdkRoom]);
+
+  const isSoleAdmin = useMemo(() => {
+    if (!sdkRoom || !myUserId) return false;
+    const createEv = sdkRoom.currentState.getStateEvents('m.room.create', '');
+    const createContent = (createEv?.getContent() ?? {}) as Record<string, unknown>;
+    return isSoleRoomAdmin(members, myUserId, createContent, createEv?.getSender());
+  }, [sdkRoom, members, myUserId]);
+
+  const badgesByMember = useMemo(() => {
+    const map = new Map<string, Array<{ id: string; shape: BadgeShape; material: BadgeMaterial; symbol?: string; title: string }>>();
+    if (activeRoomId !== roomId || !activeBadges) return map;
+    for (const grant of activeBadges.grants) {
+      if (grant.status !== 'accepted') continue;
+      const def = grant.definition;
+      const list = map.get(grant.recipient) ?? [];
+      if (list.length >= 4) continue;
+      list.push({
+        id: grant.awardId,
+        shape: def.artwork.shape,
+        material: def.artwork.material,
+        symbol: def.artwork.symbol,
+        title: def.name,
+      });
+      map.set(grant.recipient, list);
+    }
+    return map;
+  }, [activeRoomId, roomId, activeBadges]);
 
   const canEditAny = permissions.canEditName || permissions.canEditTopic;
 
@@ -136,8 +180,63 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
     }
   }
 
+  async function handleRoomAvatarUpload(file: File) {
+    if (!client) return;
+    if (file.size > MAX_ROOM_AVATAR_BYTES) {
+      setError('Room avatar image must be 5 MB or smaller.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const upload = await client.uploadContent(file, { name: file.name, type: file.type || 'image/png' });
+      await client.sendStateEvent(roomId, 'm.room.avatar' as never, { url: upload.content_uri } as never, '');
+      setStatus('Room avatar updated.');
+      await refreshRooms();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update room avatar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRoomAvatarRemove() {
+    if (!client) return;
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      await client.sendStateEvent(roomId, 'm.room.avatar' as never, {} as never, '');
+      setStatus('Room avatar removed.');
+      await refreshRooms();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove room avatar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleNotifModeChange(next: RoomNotificationMode) {
+    if (!client) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await setRoomNotificationMode(client, roomId, next);
+      setNotifMode(next);
+      setStatus('Notification mode updated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update notification mode.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleLeave() {
-    if (!window.confirm('Leave this room?')) return;
+    const prompt = isSoleAdmin
+      ? 'Warning: You are the only admin in this room. If you leave now, no one else will be able to manage it. Leave anyway?'
+      : 'Leave this room?';
+    if (!window.confirm(prompt)) return;
     setBusy(true);
     setError(null);
     try {
@@ -165,6 +264,29 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
               <DialogDescription className="truncate font-mono text-[11px]">{roomSummary.roomId}</DialogDescription>
             </div>
           </div>
+          {permissions.canEditAvatar && (
+            <div className="flex items-center gap-2 pt-2">
+              <input
+                ref={avatarFileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void handleRoomAvatarUpload(file);
+                }}
+              />
+              <Button size="small" variant="secondary" disabled={busy} onClick={() => avatarFileRef.current?.click()}>
+                <Upload className="h-3 w-3" /> Change Avatar
+              </Button>
+              {roomSummary.avatarMxc && (
+                <Button size="small" variant="ghost" disabled={busy} onClick={() => void handleRoomAvatarRemove()}>
+                  <Trash2 className="h-3 w-3 text-[var(--halo-danger)]" /> Remove Avatar
+                </Button>
+              )}
+            </div>
+          )}
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
@@ -237,6 +359,24 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
               <Lock className="h-3.5 w-3.5" /> Enable Encryption
             </Button>
           )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--halo-border)] text-xs">
+            <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
+              <Bell className="h-3 w-3" /> Notifications
+            </span>
+            <select
+              aria-label="Room notification mode"
+              disabled={busy}
+              value={notifMode}
+              onChange={(e) => void handleNotifModeChange(e.target.value as RoomNotificationMode)}
+              className="rounded-md border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-2 py-1 text-xs"
+            >
+              <option value="default">Default</option>
+              <option value="allMessages">All messages</option>
+              <option value="mentionsOnly">Mentions only</option>
+              <option value="mute">Mute</option>
+            </select>
+          </div>
 
           <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
             <label className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
@@ -413,6 +553,17 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
                     <div className="truncate text-[10px] text-[var(--halo-text-secondary)] font-mono">{m.userId}</div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    {(badgesByMember.get(m.userId) ?? []).map((b) => (
+                      <span key={b.id} title={b.title} className="inline-flex">
+                        <ParametricMedalSvg
+                          shape={b.shape}
+                          material={b.material}
+                          symbol={b.symbol}
+                          label={b.title}
+                          size={16}
+                        />
+                      </span>
+                    ))}
                     {m.membership === 'invite' && <HaloPill tone="warning">Invited</HaloPill>}
                     {m.powerLevel >= 100 && <HaloPill tone="accent">Admin</HaloPill>}
                     {m.powerLevel >= 50 && m.powerLevel < 100 && <HaloPill tone="neutral">Mod</HaloPill>}
@@ -428,7 +579,10 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
               size="compact"
               disabled={busy}
               onClick={() => {
-                if (!client || !window.confirm('Leave AND forget this room?')) return;
+                const prompt = isSoleAdmin
+                  ? 'Warning: You are the only admin in this room. If you leave and forget it, no one else can manage it. Continue?'
+                  : 'Leave AND forget this room?';
+                if (!client || !window.confirm(prompt)) return;
                 void haloMatrix.leaveRoom(roomId).then(() => client.forget(roomId)).then(async () => {
                   onOpenChange(false);
                   await refreshRooms();

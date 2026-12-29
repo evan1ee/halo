@@ -90,6 +90,7 @@ import { ThreadPanel } from './ThreadPanel';
 import { StickerPanelModal } from '@/features/stickers/StickerPanelModal';
 import { KlipyPanelModal } from '@/features/klipy/KlipyPanelModal';
 import { UserProfileModal } from '@/features/profile/UserProfileModal';
+import { loadImagePacks, saveMxcStickerToPersonalPack } from '@/matrix/stickers';
 import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
@@ -214,6 +215,22 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       avatarMxc: m.getMxcAvatarUrl() ?? null,
     }));
   }, [sdkRoom]);
+
+  const { customEmojiItems, emoticonMap } = useMemo(() => {
+    const items: Array<{ shortcode: string; mxcUrl: string }> = [];
+    const map = new Map<string, string>();
+    if (!sdkClient || !activeRoomId) return { customEmojiItems: items, emoticonMap: map };
+    for (const pack of loadImagePacks(sdkClient, activeRoomId)) {
+      for (const entry of pack.entries) {
+        if (!entry.usage.includes('emoticon')) continue;
+        if (!map.has(entry.shortcode)) {
+          map.set(entry.shortcode, entry.url);
+          items.push({ shortcode: entry.shortcode, mxcUrl: entry.url });
+        }
+      }
+    }
+    return { customEmojiItems: items, emoticonMap: map };
+  }, [sdkClient, activeRoomId]);
 
   const rowGroups = useMemo(() => groupTimelineRows(timeline), [timeline]);
   const dashboardSnapshot = useMemo(() => {
@@ -355,11 +372,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     setDraft('');
     try {
       if (editingItem) {
-        await haloMatrix.editTextMessage(activeRoomId, editingItem.eventId, text);
+        await haloMatrix.editTextMessage(activeRoomId, editingItem.eventId, text, { emoticons: emoticonMap });
         setEditingItem(null);
       } else {
         await haloMatrix.sendTextMessage(activeRoomId, text, {
           replyToEventId: replyingTo?.eventId,
+          emoticons: emoticonMap,
         });
         setReplyingTo(null);
       }
@@ -961,6 +979,22 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         <Button variant="ghost" size="iconSm" onClick={() => void handleRemind(item)} title="Remind me in 1h">
                           <Bell className="h-3.5 w-3.5" />
                         </Button>
+                        {item.isSticker && item.media?.kind === 'plain' && sdkClient && (
+                          <Button
+                            variant="ghost"
+                            size="iconSm"
+                            onClick={() => {
+                              const media = item.media;
+                              if (media?.kind !== 'plain') return;
+                              void saveMxcStickerToPersonalPack(sdkClient, media.url, item.body, item.mediaMimetype)
+                                .then((code) => showToast(`Saved :${code}: to your sticker pack.`))
+                                .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save sticker.'));
+                            }}
+                            title="Save to stickers"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <Button variant="ghost" size="iconSm" onClick={() => setInfoItem(item)} title="Message info">
                           <Info className="h-3.5 w-3.5" />
                         </Button>
@@ -1150,6 +1184,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         {emojiPickerOpen && (
           <div className="absolute bottom-full left-3 mb-2 z-30">
             <EmojiPickerPopover
+              customEmojis={customEmojiItems}
               onSelect={(emoji) => {
                 setDraft(`${draft}${emoji}`);
                 composerRef.current?.focus();

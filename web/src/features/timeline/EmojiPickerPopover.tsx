@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
+import { useMedia } from './useMedia';
+
+export interface CustomEmojiItem {
+  shortcode: string;
+  mxcUrl: string;
+}
 
 const EMOJI_CATEGORIES: Array<{ label: string; items: Array<[string, string]> }> = [
   {
@@ -46,11 +52,18 @@ const EMOJI_CATEGORIES: Array<{ label: string; items: Array<[string, string]> }>
 
 interface EmojiPickerPopoverProps {
   onSelect: (emoji: string) => void;
+  customEmojis?: CustomEmojiItem[];
   onClose?: () => void;
 }
 
-export function EmojiPickerPopover({ onSelect, onClose }: EmojiPickerPopoverProps) {
+export function EmojiPickerPopover({ onSelect, customEmojis = [], onClose }: EmojiPickerPopoverProps) {
   const [query, setQuery] = useState('');
+
+  const filteredCustom = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return customEmojis;
+    return customEmojis.filter((e) => e.shortcode.toLowerCase().includes(q));
+  }, [customEmojis, query]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -71,7 +84,26 @@ export function EmojiPickerPopover({ onSelect, onClose }: EmojiPickerPopoverProp
         className="h-8 text-xs"
       />
       <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
-        {filtered.length === 0 ? (
+        {filteredCustom.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
+              Custom Emoji
+            </div>
+            <div className="grid grid-cols-8 gap-0.5">
+              {filteredCustom.map((item) => (
+                <CustomEmojiBtn
+                  key={`${item.shortcode}:${item.mxcUrl}`}
+                  item={item}
+                  onPick={() => {
+                    onSelect(`:${item.shortcode}: `);
+                    onClose?.();
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {filtered.length === 0 && filteredCustom.length === 0 ? (
           <p className="py-4 text-center text-xs text-[var(--halo-text-secondary)]">No matching emoji.</p>
         ) : (
           filtered.map((cat) => (
@@ -100,5 +132,24 @@ export function EmojiPickerPopover({ onSelect, onClose }: EmojiPickerPopoverProp
         )}
       </div>
     </div>
+  );
+}
+
+function CustomEmojiBtn({ item, onPick }: { item: CustomEmojiItem; onPick: () => void }) {
+  const { state } = useMedia({ source: { kind: 'plain', url: item.mxcUrl } });
+  const url = state && 'opened' in state && state.opened.type.startsWith('image/') ? state.opened.url : null;
+  return (
+    <button
+      type="button"
+      title={`:${item.shortcode}:`}
+      onClick={onPick}
+      className="h-8 w-8 rounded hover:bg-[var(--halo-secondary-bg)] flex items-center justify-center cursor-pointer"
+    >
+      {url ? (
+        <img src={url} alt={`:${item.shortcode}:`} className="h-5 w-5 object-contain" loading="lazy" />
+      ) : (
+        <span className="text-[9px] text-[var(--halo-text-secondary)] truncate">{item.shortcode}</span>
+      )}
+    </button>
   );
 }

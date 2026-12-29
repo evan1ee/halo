@@ -12,7 +12,8 @@ export type RichNode =
   | { kind: 'heading'; level: number; children: RichNode[] }
   | { kind: 'codeBlock'; language?: string; code: string }
   | { kind: 'list'; start?: number; items: RichNode[][] }
-  | { kind: 'table'; rows: RichTableRow[]; truncated: boolean };
+  | { kind: 'table'; rows: RichTableRow[]; truncated: boolean }
+  | { kind: 'emoticon'; mxcUrl: string; alt: string };
 
 export interface RichTableRow {
   cells: { isHeader: boolean; children: RichNode[] }[];
@@ -55,6 +56,18 @@ export function safeLink(href: string | null): string | null {
   }
 }
 
+/** Strict `mxc://<server>/<mediaId>` check for inline MSC2545 emoticons: rejects whitespace and `..` segments. */
+export function safeMxcUrl(raw: string | null): string | null {
+  if (!raw || !raw.startsWith('mxc://') || /\s/.test(raw)) return null;
+  const rest = raw.slice('mxc://'.length);
+  const slash = rest.indexOf('/');
+  if (slash <= 0 || slash === rest.length - 1) return null;
+  const server = rest.slice(0, slash);
+  const mediaId = rest.slice(slash + 1);
+  if (!server || !mediaId || mediaId.includes('..') || mediaId.includes('/')) return null;
+  return raw;
+}
+
 /** Thrown for HTML no person writes: too long, too deep or in too many pieces. */
 class TooComplex extends Error {}
 
@@ -83,6 +96,7 @@ function hasContent(node: RichNode): boolean {
     case 'divider':
       return false;
     case 'codeBlock':
+    case 'emoticon':
       return true;
     case 'list':
       return node.items.some((item) => item.some(hasContent));
@@ -126,8 +140,12 @@ class Reader {
       case 'hr':
         return [{ kind: 'divider' }];
       case 'img': {
-        // Never loaded: its address would tell a stranger's server who reads this, and when. Its description stays.
+        // Never loaded unless explicitly marked as an MSC2545 emoticon with a strict mxc:// URI.
         const text = element.getAttribute('alt') || element.getAttribute('title');
+        if (element.hasAttribute('data-mx-emoticon')) {
+          const mxcUrl = safeMxcUrl(element.getAttribute('src'));
+          if (mxcUrl) return [{ kind: 'emoticon', mxcUrl, alt: text || ':emoji:' }];
+        }
         return text ? [text] : [];
       }
       case 'a': {

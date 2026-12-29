@@ -104,7 +104,75 @@ export async function setUpIdentity(
   }
 }
 
+/**
+ * Replaces the account's cross-signing identity, resets the key backup, and creates fresh
+ * secret storage encrypted with `recoveryKey`. Unlike `setUpIdentity`, this explicitly
+ * overwrites an existing identity and warns callers that older encrypted history stays unreadable
+ * without the previous recovery key.
+ */
+export async function resetIdentity(
+  client: MatrixClient,
+  holder: RecoveryKeyHolder,
+  recoveryKey: string,
+  attempt: IdentityAttempt,
+): Promise<void> {
+  const ensureActive = () => {
+    if (!attempt.isActive()) throw new IdentityError('cancelled');
+  };
+  try {
+    const crypto = requireCrypto(client);
+    ensureActive();
+    await crypto.bootstrapCrossSigning({
+      setupNewCrossSigning: true,
+      authUploadDeviceSigningKeys: (upload) => authoriseReset(client, attempt, ensureActive, upload),
+    });
+    ensureActive();
+    await crypto.resetKeyBackup();
+    ensureActive();
+    await crypto.bootstrapSecretStorage({
+      setupNewSecretStorage: true,
+      setupNewKeyBackup: false,
+      createSecretStorageKey: async () => ({ privateKey: decodeRecoveryKey(recoveryKey), encodedPrivateKey: recoveryKey }),
+    });
+    ensureActive();
+    const result = await readAccountKeys(client, crypto);
+    ensureActive();
+    if (result.state !== 'set' || !(await crypto.isCrossSigningReady())) throw new IdentityError('failed');
+  } catch (err) {
+    throw asIdentityError(err);
+  } finally {
+    holder.clear();
+  }
+}
+
 type UploadKeys = (auth: { type: string; [key: string]: unknown } | null) => Promise<void>;
+
+/** Authorizes replacing an existing identity via account password UIAA. */
+async function authoriseReset(client: MatrixClient, attempt: IdentityAttempt, ensureActive: () => void, upload: UploadKeys): Promise<void> {
+  let challenge: MatrixError;
+  try {
+    await upload(null);
+    return;
+  } catch (err) {
+    if (!isAuthChallenge(err)) throw err;
+    challenge = err;
+  }
+  for (let wrong = false; ; wrong = true) {
+    ensureActive();
+    if (!acceptsPassword(challenge)) throw new IdentityError('unsupportedAuth');
+    const password = await attempt.requestPassword(wrong);
+    ensureActive();
+    if (password === null) throw new IdentityError('cancelled');
+    ensureActive();
+    try {
+      await upload(passwordAuth(client, challenge, password));
+      return;
+    } catch (err) {
+      if (!isAuthChallenge(err)) throw err;
+      challenge = err;
+    }
+  }
+}
 
 /** Publishes the new keys, with the account password only if the server wants it. */
 async function authorise(client: MatrixClient, attempt: IdentityAttempt, ensureActive: () => void, upload: UploadKeys): Promise<void> {

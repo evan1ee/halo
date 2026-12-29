@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Bell, Database, ExternalLink, Link2, Palette, ShieldOff, Trash2, UserX } from 'lucide-react';
+import { Bell, Copy, Database, ExternalLink, KeyRound, Link2, Palette, ShieldOff, Trash2, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HaloPill } from '@/components/ui/badge';
 import { BUBBLE_THEMES } from '@/domain/appearance';
+import {
+  parseGlobalNotificationDefaults,
+  type GlobalNotificationDefaults,
+  type NotificationDefaultChoice,
+} from '@/domain/notificationRules';
 import { haloMatrix } from '@/matrix/client';
+import {
+  fetchPushRules,
+  setGlobalMentionRule,
+  setGlobalNotificationDefault,
+} from '@/matrix/notifications';
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -15,12 +25,22 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
   const [inviteBlockState, setInviteBlockState] = useState<'checking' | 'unsupported' | 'allowed' | 'blocked'>('checking');
   const [keywords, setKeywords] = useState<string[]>([]);
   const [newKeyword, setNewKeyword] = useState('');
+  const [notifDefaults, setNotifDefaults] = useState<GlobalNotificationDefaults>({
+    directChats: null,
+    groupChats: null,
+    userMentions: null,
+    roomMentions: null,
+  });
   const [searchCount, setSearchCount] = useState<number | null>(null);
   const [storageInfo, setStorageInfo] = useState<{ usage?: number; quota?: number } | null>(null);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateConfirm, setDeactivateConfirm] = useState('');
   const [deactivatePassword, setDeactivatePassword] = useState('');
   const [deactivateErase, setDeactivateErase] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [newRecoveryKey, setNewRecoveryKey] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,12 +52,10 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
     const token = client.getAccessToken();
     const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
 
-    // Search index count
     void HaloStorage.countSearchEntries(userId).then((count) => {
       if (active) setSearchCount(count);
     });
 
-    // Browser storage estimate
     if (navigator.storage?.estimate) {
       void navigator.storage.estimate().then((est) => {
         if (active) setStorageInfo({ usage: est.usage, quota: est.quota });
@@ -70,27 +88,54 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
       }
     })();
 
-    // Notification keywords
-    void (async () => {
-      try {
-        const rResp = await fetch(`${baseUrl}/_matrix/client/v3/pushrules/`, { headers });
-        if (!rResp.ok) return;
-        const rJson = (await rResp.json()) as {
-          global?: { content?: Array<{ rule_id: string; pattern?: string; default?: boolean; enabled?: boolean }> };
-        };
-        const found = (rJson.global?.content ?? [])
+    // Push rules: global defaults, mentions, and notification keywords
+    void fetchPushRules(client)
+      .then((doc) => {
+        if (!active) return;
+        setNotifDefaults(parseGlobalNotificationDefaults(doc));
+        const found = (doc.global?.content ?? [])
           .filter((r) => !r.default && r.enabled !== false && typeof r.pattern === 'string')
           .map((r) => r.pattern!);
-        if (active) setKeywords(found);
-      } catch {
-        // ignore
-      }
-    })();
+        setKeywords(found);
+      })
+      .catch(() => {});
 
     return () => {
       active = false;
     };
   }, [userId]);
+
+  async function updateNotifDefault(target: 'directChats' | 'groupChats', choice: NotificationDefaultChoice) {
+    const client = haloMatrix.getClient();
+    if (!client) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await setGlobalNotificationDefault(client, target, choice);
+      setNotifDefaults((prev) => ({ ...prev, [target]: choice }));
+      setMsg('Notification default updated.');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Could not update notification default.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateMentionRule(target: 'userMentions' | 'roomMentions', enabled: boolean) {
+    const client = haloMatrix.getClient();
+    if (!client) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await setGlobalMentionRule(client, target, enabled);
+      setNotifDefaults((prev) => ({ ...prev, [target]: enabled }));
+      setMsg('Mention rule updated.');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Could not update mention rule.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function toggleInviteBlocking() {
     const client = haloMatrix.getClient();
@@ -156,6 +201,31 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     setKeywords((prev) => prev.filter((k) => k !== word));
+  }
+
+  async function handleResetIdentity() {
+    if (resetConfirm !== 'RESET') return;
+    if (!session?.oidc && !resetPassword) return;
+    setBusy(true);
+    setMsg(null);
+    setNewRecoveryKey(null);
+    try {
+      const key = await haloMatrix.createRecoveryKey();
+      let usedPassword = false;
+      await haloMatrix.resetIdentity(key, async (previousWasWrong) => {
+        if (previousWasWrong || usedPassword || !resetPassword) return null;
+        usedPassword = true;
+        return resetPassword;
+      });
+      setNewRecoveryKey(key);
+      setResetConfirm('');
+      setResetPassword('');
+      setMsg('Encryption identity reset. Save your new recovery key below immediately.');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Could not reset encryption identity.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleDeactivate() {
@@ -284,6 +354,68 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
         </div>
       </section>
 
+      <section className="space-y-2">
+        <h4 className="font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] flex items-center gap-1.5">
+          <Bell className="h-3.5 w-3.5" /> Notification Defaults
+        </h4>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--halo-text-secondary)]">Direct chats</span>
+            <select
+              disabled={busy}
+              value={notifDefaults.directChats ?? ''}
+              onChange={(e) => {
+                const val = e.target.value as NotificationDefaultChoice;
+                if (val === 'allMessages' || val === 'mentionsAndKeywords') void updateNotifDefault('directChats', val);
+              }}
+              className="w-full rounded-md border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-2 py-1 text-xs"
+            >
+              <option value="" disabled>Custom / Unset</option>
+              <option value="allMessages">All messages</option>
+              <option value="mentionsAndKeywords">Mentions &amp; keywords</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--halo-text-secondary)]">Group chats</span>
+            <select
+              disabled={busy}
+              value={notifDefaults.groupChats ?? ''}
+              onChange={(e) => {
+                const val = e.target.value as NotificationDefaultChoice;
+                if (val === 'allMessages' || val === 'mentionsAndKeywords') void updateNotifDefault('groupChats', val);
+              }}
+              className="w-full rounded-md border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-2 py-1 text-xs"
+            >
+              <option value="" disabled>Custom / Unset</option>
+              <option value="allMessages">All messages</option>
+              <option value="mentionsAndKeywords">Mentions &amp; keywords</option>
+            </select>
+          </label>
+        </div>
+        {notifDefaults.userMentions !== null && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={notifDefaults.userMentions}
+              onChange={(e) => void updateMentionRule('userMentions', e.target.checked)}
+            />
+            Notify on mentions of my name
+          </label>
+        )}
+        {notifDefaults.roomMentions !== null && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={notifDefaults.roomMentions}
+              onChange={(e) => void updateMentionRule('roomMentions', e.target.checked)}
+            />
+            Notify on @room mentions
+          </label>
+        )}
+      </section>
+
       <section className="space-y-1.5">
         <h4 className="font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] flex items-center gap-1.5">
           <Bell className="h-3.5 w-3.5" /> Notification Keywords ({keywords.length}/25)
@@ -331,6 +463,61 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
             <Trash2 className="h-3 w-3" /> Rebuild search index
           </Button>
         </div>
+      </section>
+
+      <section className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
+        <Button size="small" variant="danger" onClick={() => setResetOpen((v) => !v)}>
+          <KeyRound className="h-3.5 w-3.5" /> Reset Encryption Identity
+        </Button>
+        {resetOpen && (
+          <div className="space-y-2 rounded-lg border border-[var(--halo-danger)]/40 bg-[var(--halo-danger)]/5 p-3">
+            <p className="text-[var(--halo-danger)]">
+              Warning: Resetting your encryption identity creates a new cross-signing identity and recovery key.
+              Previously unreadable encrypted messages will remain unreadable without your old recovery key.
+            </p>
+            <Input
+              value={resetConfirm}
+              onChange={(e) => setResetConfirm(e.target.value)}
+              placeholder="Type RESET to confirm"
+              className="h-8 text-xs"
+            />
+            {!session?.oidc && (
+              <Input
+                type="password"
+                value={resetPassword}
+                onChange={(e) => setResetPassword(e.target.value)}
+                placeholder="Current password"
+                className="h-8 text-xs"
+              />
+            )}
+            <Button
+              size="small"
+              variant="danger"
+              disabled={busy || resetConfirm !== 'RESET' || (!session?.oidc && !resetPassword)}
+              onClick={() => void handleResetIdentity()}
+            >
+              Reset Identity &amp; Generate Key
+            </Button>
+            {newRecoveryKey && (
+              <div className="space-y-1.5 rounded border border-[var(--halo-success)]/40 bg-[var(--halo-bg-primary)] p-2">
+                <div className="font-semibold text-[var(--halo-success)]">New Recovery Key (save now):</div>
+                <div className="flex items-center gap-2">
+                  <code className="font-mono text-[11px] break-all flex-1">{newRecoveryKey}</code>
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(newRecoveryKey);
+                      setMsg('Recovery key copied.');
+                    }}
+                  >
+                    <Copy className="h-3 w-3" /> Copy
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {!session?.oidc && (

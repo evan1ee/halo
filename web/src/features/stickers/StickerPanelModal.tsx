@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Star } from 'lucide-react';
+import { Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -8,8 +8,12 @@ import { haloMatrix } from '@/matrix/client';
 import {
   addImageToStickerPack,
   createStickerPackRoom,
+  deleteStickerPackRoom,
+  getPersonalStickerRoomIds,
   loadImagePacks,
   loadStickerPrefs,
+  removeImageFromStickerPack,
+  renameStickerPack,
   sendSticker,
   toggleFavouriteSticker,
 } from '@/matrix/stickers';
@@ -24,6 +28,8 @@ interface StickerPanelModalProps {
 export function StickerPanelModal({ open, onOpenChange, roomId }: StickerPanelModalProps) {
   const [query, setQuery] = useState('');
   const [newPackName, setNewPackName] = useState('');
+  const [renamingKey, setRenamingKey] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -34,6 +40,10 @@ export function StickerPanelModal({ open, onOpenChange, roomId }: StickerPanelMo
     void version;
     return open && client ? loadImagePacks(client, roomId) : [];
   }, [open, client, roomId, version]);
+  const personalIds = useMemo(() => {
+    void version;
+    return open && client ? new Set(getPersonalStickerRoomIds(client)) : new Set<string>();
+  }, [open, client, version]);
   const prefs = useMemo(() => {
     void version;
     return open && client ? loadStickerPrefs(client) : { version: 1 as const, favourites: [], recents: [] };
@@ -56,6 +66,41 @@ export function StickerPanelModal({ open, onOpenChange, roomId }: StickerPanelMo
       setVersion((v) => v + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create sticker pack.');
+    }
+  }
+
+  async function handleRename(packRoomId: string, stateKey: string) {
+    if (!client || !renameDraft.trim()) return;
+    setError(null);
+    try {
+      await renameStickerPack(client, packRoomId, stateKey, renameDraft);
+      setRenamingKey(null);
+      setRenameDraft('');
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rename pack.');
+    }
+  }
+
+  async function handleDeletePack(packRoomId: string, name: string) {
+    if (!client || !window.confirm(`Delete personal sticker pack "${name}"?`)) return;
+    setError(null);
+    try {
+      await deleteStickerPackRoom(client, packRoomId);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete pack.');
+    }
+  }
+
+  async function handleRemoveSticker(packRoomId: string, stateKey: string, shortcode: string) {
+    if (!client) return;
+    setError(null);
+    try {
+      await removeImageFromStickerPack(client, packRoomId, stateKey, shortcode);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove sticker.');
     }
   }
 
@@ -105,26 +150,72 @@ export function StickerPanelModal({ open, onOpenChange, roomId }: StickerPanelMo
           ) : (
             <div className="space-y-4">
               {packs.map((pack) => {
+                const packKey = `${pack.roomId}:${pack.stateKey}`;
+                const isPersonal = personalIds.has(pack.roomId);
                 const entries = pack.entries.filter(
                   (e) =>
                     e.usage.includes('sticker') &&
                     (!needle || e.shortcode.toLowerCase().includes(needle) || (e.body ?? '').toLowerCase().includes(needle)),
                 );
                 return (
-                  <section key={`${pack.roomId}:${pack.stateKey}`} className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-semibold">{pack.displayName}</h4>
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        className="h-6 px-2 text-[10px]"
-                        onClick={() => {
-                          setTargetPack({ roomId: pack.roomId, stateKey: pack.stateKey });
-                          fileRef.current?.click();
-                        }}
-                      >
-                        + Add image
-                      </Button>
+                  <section key={packKey} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      {renamingKey === packKey ? (
+                        <div className="flex items-center gap-1.5 flex-1">
+                          <Input
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            placeholder="Pack name"
+                            className="h-7 text-xs flex-1"
+                          />
+                          <Button size="small" variant="accent" onClick={() => void handleRename(pack.roomId, pack.stateKey)}>
+                            Save
+                          </Button>
+                          <Button size="small" variant="ghost" onClick={() => setRenamingKey(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <h4 className="font-semibold truncate">{pack.displayName}</h4>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              className="h-6 px-2 text-[10px]"
+                              onClick={() => {
+                                setTargetPack({ roomId: pack.roomId, stateKey: pack.stateKey });
+                                fileRef.current?.click();
+                              }}
+                            >
+                              + Add image
+                            </Button>
+                            {isPersonal && (
+                              <>
+                                <Button
+                                  size="iconSm"
+                                  variant="ghost"
+                                  title="Rename pack"
+                                  onClick={() => {
+                                    setRenamingKey(packKey);
+                                    setRenameDraft(pack.displayName);
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  size="iconSm"
+                                  variant="ghost"
+                                  title="Delete pack"
+                                  onClick={() => void handleDeletePack(pack.roomId, pack.displayName)}
+                                >
+                                  <Trash2 className="h-3 w-3 text-[var(--halo-danger)]" />
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </>
+                      )}
                     </div>
                     <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                       {entries.map((entry) => {
@@ -151,6 +242,16 @@ export function StickerPanelModal({ open, onOpenChange, roomId }: StickerPanelMo
                             >
                               <Star className="h-3 w-3" fill={fav ? 'currentColor' : 'none'} />
                             </button>
+                            {isPersonal && (
+                              <button
+                                type="button"
+                                title="Remove sticker"
+                                onClick={() => void handleRemoveSticker(pack.roomId, pack.stateKey, entry.shortcode)}
+                                className="absolute top-1 left-1 p-0.5 rounded bg-black/50 text-white opacity-0 group-hover:opacity-100 cursor-pointer"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            )}
                           </div>
                         );
                       })}

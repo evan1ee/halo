@@ -168,3 +168,108 @@ export async function addImageToStickerPack(
     stateKey,
   );
 }
+
+export function getPersonalStickerRoomIds(client: MatrixClient): string[] {
+  const hiddenEv = client.getAccountData(STICKER_ROOMS_ACCOUNT_DATA as never);
+  const rooms = (hiddenEv?.getContent() as { rooms?: unknown } | undefined)?.rooms;
+  return Array.isArray(rooms) ? rooms.filter((id): id is string => typeof id === 'string') : [];
+}
+
+export async function removeImageFromStickerPack(
+  client: MatrixClient,
+  packRoomId: string,
+  stateKey: string,
+  shortcode: string,
+): Promise<void> {
+  const room = client.getRoom(packRoomId);
+  const current = room?.currentState.getStateEvents('m.room.image_pack', stateKey)?.getContent() as Record<string, unknown> | undefined;
+  const images = { ...((current?.images as Record<string, unknown> | undefined) ?? {}) };
+  delete images[shortcode];
+  await client.sendStateEvent(
+    packRoomId,
+    'm.room.image_pack' as never,
+    {
+      pack: (current?.pack as Record<string, unknown> | undefined) ?? { display_name: 'Sticker Pack' },
+      images,
+    } as never,
+    stateKey,
+  );
+}
+
+export async function renameStickerPack(
+  client: MatrixClient,
+  packRoomId: string,
+  stateKey: string,
+  newName: string,
+): Promise<void> {
+  const trimmed = newName.trim();
+  if (!trimmed) throw new Error('Pack name cannot be empty.');
+  const room = client.getRoom(packRoomId);
+  const current = room?.currentState.getStateEvents('m.room.image_pack', stateKey)?.getContent() as Record<string, unknown> | undefined;
+  const packMeta = { ...((current?.pack as Record<string, unknown> | undefined) ?? {}) };
+  packMeta.display_name = trimmed;
+  await client.sendStateEvent(
+    packRoomId,
+    'm.room.image_pack' as never,
+    {
+      pack: packMeta,
+      images: (current?.images as Record<string, unknown> | undefined) ?? {},
+    } as never,
+    stateKey,
+  );
+}
+
+export async function deleteStickerPackRoom(client: MatrixClient, packRoomId: string): Promise<void> {
+  const nextHidden = getPersonalStickerRoomIds(client).filter((id) => id !== packRoomId);
+  await client.setAccountData(
+    STICKER_ROOMS_ACCOUNT_DATA as never,
+    { version: 1, rooms: nextHidden } as never,
+  );
+
+  const regEv = client.getAccountData('m.image_pack.rooms' as never);
+  const regContent = (regEv?.getContent() as { rooms?: Record<string, Record<string, object>> } | undefined) ?? {};
+  if (regContent.rooms && packRoomId in regContent.rooms) {
+    const nextRooms = { ...regContent.rooms };
+    delete nextRooms[packRoomId];
+    await client.setAccountData('m.image_pack.rooms' as never, { rooms: nextRooms } as never);
+  }
+  await client.leave(packRoomId).catch(() => {});
+}
+
+export async function saveMxcStickerToPersonalPack(
+  client: MatrixClient,
+  mxcUrl: string,
+  body: string,
+  mimetype = 'image/png',
+): Promise<string> {
+  if (!mxcUrl.startsWith('mxc://')) throw new Error('Only mxc:// stickers can be saved.');
+  let packRoomId = getPersonalStickerRoomIds(client)[0];
+  if (!packRoomId) {
+    packRoomId = await createStickerPackRoom(client, 'Saved Stickers');
+  }
+  const room = client.getRoom(packRoomId);
+  const current = room?.currentState.getStateEvents('m.room.image_pack', 'pack')?.getContent() as Record<string, unknown> | undefined;
+  const images = { ...((current?.images as Record<string, unknown> | undefined) ?? {}) };
+  const baseCode = (body || 'sticker').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'sticker';
+  let code = baseCode;
+  let suffix = 2;
+  while (code in images) {
+    code = `${baseCode}_${suffix++}`;
+  }
+  images[code] = {
+    url: mxcUrl,
+    body: body || code,
+    info: { mimetype },
+    usage: ['sticker', 'emoticon'],
+  };
+  await client.sendStateEvent(
+    packRoomId,
+    'm.room.image_pack' as never,
+    {
+      pack: (current?.pack as Record<string, unknown> | undefined) ?? { display_name: 'Saved Stickers', usage: ['sticker', 'emoticon'] },
+      images,
+    } as never,
+    'pack',
+  );
+  return code;
+}

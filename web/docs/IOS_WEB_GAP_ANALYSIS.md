@@ -3,7 +3,7 @@
 This document compares Halo iOS (`ios/`) and Halo Web (`web/`) across every feature module, Matrix event type, and local capability, identifying what Web can implement and what is intentionally iOS-only.
 
 > **Branch:** `feat/web-ios-parity`
-> **Status:** Milestones 1–6 implemented and verified offline (1,016 passing Web tests, 9 live tests skipped, 0 lint errors). Historical local Synapse test accounts were lost after switching from OrbStack to kiri, so live homeserver E2E flows remain unverified in this session.
+> **Status:** Milestones 1–7 implemented and verified offline. Historical local Synapse test accounts were lost after switching from OrbStack to kiri, so live homeserver E2E flows remain unverified in this session.
 
 ## Explicitly iOS-Only / Browser-Unsupported Exclusions
 
@@ -25,14 +25,13 @@ These items rely on Apple OS frameworks, hardware entitlements, or browser-unava
 
 ## Gap Summary by Cluster
 
-### Remaining Minor Follow-Ups (Honest Parity Notes)
+### Remaining Web-Supported Gaps
 
-To avoid overclaiming against the iOS target, these sub-items were intentionally scoped down or deferred as minor follow-ups:
-
-- **Registration (`web/src/matrix/registration.ts`):** Implements `/v3/register?kind=user` UIAA (`m.login.dummy` & `m.login.registration_token`) and username availability checks; OIDC `prompt=create`, email identity verification, and terms acceptance stages are not yet implemented in `RegisterView`.
-- **Profile & Room Details:** `ProfileModal` edits display name, MSC4426 mood status, and blocked users (`m.ignored_user_list`), and `RoomDetailsDrawer` handles favourites, `matrix.to` copy, enable E2EE, per-room nickname, scene background, member profiles, Media, Threads, Admin & Export, Report, and Leave & Forget. Avatar upload/removal, per-room notification mode picker, sole-admin leave warning, and member badge strip remain minor follow-ups.
-- **Settings:** `AdvancedSettingsSections` covers OIDC account link, bubble colors, opt-in link previews, MSC4380 invite blocking, notification keywords CRUD, search index controls, and account deactivation UIAA; E2EE identity reset and global Direct/Group notification defaults remain minor follow-ups.
-- **Stickers & Formatting:** Sticker panel, search, and Klipy inline/panel integration are implemented; inline MSC2545 custom emoji rendering inside text bubbles and full custom sticker-pack authoring UI remain minor follow-ups.
+All web-supported iOS parity follow-ups identified in this audit are implemented on `feat/web-ios-parity`:
+- Registration UIAA (`m.login.dummy`, `m.login.registration_token`, HTTPS-only `m.login.terms`, `m.login.email.identity`) and OIDC `prompt=create`. (CAPTCHA remains intentionally unsupported per security/anti-bot policy.)
+- Profile avatar upload/remove, room avatar upload/remove, per-room notification mode picker, sole-admin leave warning, and member badge strip.
+- Global Direct/Group notification defaults, mention rules, and E2EE Identity Reset (with password confirmation and new recovery key display).
+- Inline MSC2545 custom emoji rendering/sending (`data-mx-emoticon` + strict `mxc://` validation), Custom Emoji picker section, full personal sticker-pack authoring (rename, delete pack, remove sticker), and Save-to-stickers from timeline messages.
 
 ### P0 Correctness, Privacy & Interop Fixes (Milestone 1 — Done, `13e7cab4`)
 

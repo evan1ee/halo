@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type MouseEvent, type ReactNode } from 're
 import { EyeOff } from 'lucide-react';
 import { parseMatrixLink, type MatrixLinkTarget } from '@/domain/matrixLink';
 import { parseRichText, type RichNode } from '@/domain/richText';
+import { useMedia } from './useMedia';
 
 /** A message's text: with its formatting when the sender gave any that may be shown, else plain. */
 export function FormattedText({
@@ -76,6 +77,8 @@ function renderNode(node: Exclude<RichNode, string>, onMatrixLink?: (target: Mat
     }
     case 'spoiler':
       return <Spoiler reason={node.reason}>{render(node.children, onMatrixLink)}</Spoiler>;
+    case 'emoticon':
+      return <InlineEmoticon mxcUrl={node.mxcUrl} alt={node.alt} />;
     case 'paragraph':
       return <div>{render(node.children, onMatrixLink)}</div>;
     case 'heading':
@@ -151,4 +154,11 @@ function Spoiler({ reason, children }: { reason?: string; children: ReactNode })
       <button type="button" aria-expanded title="Hide" onClick={toggle} className={style}>{title}</button> {children}
     </>
   );
+}
+
+function InlineEmoticon({ mxcUrl, alt }: { mxcUrl: string; alt: string }) {
+  const { state } = useMedia({ source: { kind: 'plain', url: mxcUrl } });
+  const url = state && 'opened' in state && state.opened.type.startsWith('image/') ? state.opened.url : null;
+  if (!url) return <span>{alt}</span>;
+  return <img src={url} alt={alt} title={alt} className="inline-block h-5 w-5 align-text-bottom object-contain" loading="lazy" />;
 }

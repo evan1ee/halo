@@ -57,6 +57,27 @@ export function isRoomCreator(createContent: Record<string, unknown>, userId: st
   return creatorFallback === userId;
 }
 
+/**
+ * Returns true iff there is at least one other joined member, `myUserId` is an admin
+ * (power level >= 100 or Room v12 creator), and no other joined member is an admin.
+ */
+export function isSoleRoomAdmin(
+  members: ReadonlyArray<{ userId: string; membership: string; powerLevel: number }>,
+  myUserId: string,
+  createContent: Record<string, unknown>,
+  creatorFallback?: string,
+): boolean {
+  const joined = members.filter((m) => m.membership === 'join');
+  if (joined.length <= 1) return false;
+  const isV12 = roomVersionNumber(createContent) >= 12;
+  const isAdmin = (m: { userId: string; powerLevel: number }) =>
+    m.powerLevel >= 100 || (isV12 && isRoomCreator(createContent, m.userId, creatorFallback));
+
+  const me = joined.find((m) => m.userId === myUserId);
+  if (!me || !isAdmin(me)) return false;
+  return !joined.some((m) => m.userId !== myUserId && isAdmin(m));
+}
+
 export function computeRoomAdminCapabilities(
   input: RoomAdminInput,
   creatorFallback?: string,
