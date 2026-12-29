@@ -1,25 +1,35 @@
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowLeft,
   Award,
   BarChart3,
+  Bell,
   CheckSquare,
+  Clock,
   Coins,
   Dices,
   Edit3,
+  FileEdit,
+  Flag,
+  Forward,
   Gift,
   Info,
+  LayoutDashboard,
   Lock,
   MapPin,
   MessagesSquare,
+  Mic,
   Paperclip,
+  Pin,
   Plus,
   Receipt,
   Reply,
   RotateCw,
+  Search,
   Send,
   ShieldAlert,
+  Smile,
   SmilePlus,
   Sparkles,
   Trash2,
@@ -46,14 +56,37 @@ import { RoomDetailsDrawer } from '@/features/rooms/RoomDetailsDrawer';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
+import { canDeleteSelection, MESSAGE_SELECTION_LIMIT } from '@/domain/forwarding';
+import { extractKlipyMediaUrl } from '@/domain/klipy';
+import { extractPreviewableUrl, shouldFetchLinkPreview } from '@/domain/linkPreview';
+import type { MatrixLinkTarget } from '@/domain/matrixLink';
+import { filterMentionCandidates, findMentionQuery, insertMention } from '@/domain/mentions';
+import { groupTimelineRows } from '@/domain/photoStack';
+import { buildRoomDashboard } from '@/domain/roomDashboard';
+import { getRoomPinnedEventIds, pinEvent, unpinEvent } from '@/matrix/pins';
+import { HaloStorage } from '@/storage/haloDb';
+import { ArticleComposerModal } from './ArticleComposerModal';
+import { EmojiPickerPopover } from './EmojiPickerPopover';
 import { FormattedText } from './FormattedText';
+import { ForwardModal } from './ForwardModal';
+import { LinkPreviewCard } from './LinkPreviewCard';
 import { LocationCard } from './LocationCard';
+import { MatrixLinkModal } from './MatrixLinkModal';
 import { MediaAttachment } from './MediaAttachment';
+import { MessageInfoModal } from './MessageInfoModal';
 import { OutgoingAttachments } from './OutgoingAttachments';
+import { PhotoStackView } from './PhotoStackView';
+import { PinnedMessagesModal } from './PinnedMessagesModal';
 import { ReplyQuote } from './ReplyQuote';
+import { ReportModal } from './ReportModal';
+import { RoomDashboardModal } from './RoomDashboardModal';
+import { RoomLifecycleBanner } from './RoomLifecycleBanner';
+import { RoomSearchBar } from './RoomSearchBar';
+import { ScheduledSendModal } from './ScheduledSendModal';
 import { StickerMessage } from './StickerMessage';
 import { InThread, ThreadReplies } from './ThreadMarkers';
 import { ThreadPanel } from './ThreadPanel';
+import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
@@ -95,10 +128,10 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
 
   const [draftsByRoom, setDraftsByRoom] = useState<Record<string, string>>({});
   const draft = activeRoomId ? (draftsByRoom[activeRoomId] ?? '') : '';
-  const setDraft = (next: string) => {
+  const setDraft = useCallback((next: string) => {
     if (!activeRoomId) return;
     setDraftsByRoom((prev) => ({ ...prev, [activeRoomId]: next }));
-  };
+  }, [activeRoomId]);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -110,6 +143,24 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [pendingCaption, setPendingCaption] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
 
+  // Milestone 3 UI states
+  const [dragActive, setDragActive] = useState(false);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [articleOpen, setArticleOpen] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [scheduledOpen, setScheduledOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [pinsOpen, setPinsOpen] = useState(false);
+  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [infoItem, setInfoItem] = useState<TimelineItem | null>(null);
+  const [reportTarget, setReportTarget] = useState<{ eventId: string; sender: string } | null>(null);
+  const [forwardItems, setForwardItems] = useState<TimelineItem[] | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [matrixLinkTarget, setMatrixLinkTarget] = useState<MatrixLinkTarget | null>(null);
+  const [mentionPos, setMentionPos] = useState<number | null>(null);
+  const [pinsVersion, setPinsVersion] = useState(0);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -118,19 +169,86 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const activeRoom = rooms.find((r) => r.roomId === activeRoomId);
   const myUserId = session?.userId ?? '';
 
-  const roomMembers = (() => {
-    const client = haloMatrix.getClient();
-    const room = activeRoomId ? client?.getRoom(activeRoomId) : null;
-    if (!room) return myUserId ? [myUserId] : [];
-    return room.getJoinedMembers().map((m) => m.userId);
-  })();
+  const sdkClient = haloMatrix.getClient();
+  const sdkRoom = activeRoomId ? sdkClient?.getRoom(activeRoomId) ?? null : null;
+  const roomMembers = useMemo(() => {
+    if (!sdkRoom) return myUserId ? [myUserId] : [];
+    return sdkRoom.getJoinedMembers().map((m) => m.userId);
+  }, [sdkRoom, myUserId]);
+
+  const mentionCandidates = useMemo(() => {
+    if (!sdkRoom) return [];
+    return sdkRoom.getJoinedMembers().map((m) => ({
+      userId: m.userId,
+      displayName: m.name || m.userId,
+      avatarMxc: m.getMxcAvatarUrl() ?? null,
+    }));
+  }, [sdkRoom]);
+
+  const rowGroups = useMemo(() => groupTimelineRows(timeline), [timeline]);
+  const dashboardSnapshot = useMemo(() => {
+    const lists = timeline.flatMap((t) => (t.interactive?.kind === 'list' ? [t.interactive.state] : []));
+    const ledgers = timeline.flatMap((t) => (t.interactive?.kind === 'ledger' ? [t.interactive.state] : []));
+    const polls = timeline.flatMap((t) => (t.poll ? [t.poll] : []));
+    const cards = timeline.flatMap((t) => (t.interactive?.kind === 'card' ? [t.interactive.state] : []));
+    return buildRoomDashboard({
+      lists,
+      ledgers,
+      polls,
+      cards,
+      badges: activeBadges?.grants ?? [],
+      myUserId,
+      nowMs: 0,
+    });
+  }, [timeline, activeBadges, myUserId]);
+
+  const pins = useMemo(() => {
+    if (!sdkClient || !activeRoomId) return { roomPins: [], personalPins: [], merged: [] };
+    void pinsVersion;
+    return getRoomPinnedEventIds(sdkClient, activeRoomId);
+  }, [sdkClient, activeRoomId, pinsVersion]);
 
   const virtualizer = useVirtualizer({
-    count: timeline.length,
+    count: rowGroups.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 84,
     overscan: 8,
   });
+
+  // Load persisted draft when switching rooms
+  useEffect(() => {
+    if (!myUserId || !activeRoomId) return;
+    let active = true;
+    void HaloStorage.getDraft(myUserId, activeRoomId).then((saved) => {
+      if (active && saved) {
+        setDraftsByRoom((prev) => (prev[activeRoomId] ? prev : { ...prev, [activeRoomId]: saved }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [myUserId, activeRoomId]);
+
+  // Persist draft debounced
+  useEffect(() => {
+    if (!myUserId || !activeRoomId) return;
+    const timer = window.setTimeout(() => {
+      void HaloStorage.saveDraft(myUserId, activeRoomId, draft);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [myUserId, activeRoomId, draft]);
+
+  const jumpToEvent = useCallback(
+    (eventId: string) => {
+      const idx = rowGroups.findIndex((g) =>
+        g.kind === 'single' ? g.item.eventId === eventId : g.items.some((i) => i.eventId === eventId),
+      );
+      if (idx >= 0) {
+        virtualizer.scrollToIndex(idx, { align: 'center' });
+      }
+    },
+    [rowGroups, virtualizer],
+  );
 
   useEffect(() => {
     setActionsOpen(false);
@@ -138,6 +256,10 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     setActiveThreadRootId(null);
     setPendingFile(null);
     setPendingCaption('');
+    setSelectedIds([]);
+    setRecordingVoice(false);
+    setEmojiPickerOpen(false);
+    setSearchOpen(false);
   }, [activeRoomId]);
 
   useEffect(() => {
@@ -165,14 +287,14 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   }, [draft]);
 
   useEffect(() => {
-    if (timeline.length === 0) return;
+    if (rowGroups.length === 0) return;
     const el = scrollRef.current;
     if (!el) return;
     const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     if (distFromBottom < 260) {
-      virtualizer.scrollToIndex(timeline.length - 1, { align: 'end' });
+      virtualizer.scrollToIndex(rowGroups.length - 1, { align: 'end' });
     }
-  }, [timeline.length, activeRoomId, virtualizer]);
+  }, [rowGroups.length, activeRoomId, virtualizer]);
 
   if (!activeRoom || !activeRoomId) {
     return (
@@ -261,9 +383,115 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     }
   }
 
+  function handleDragOver(e: DragEvent<HTMLElement>) {
+    e.preventDefault();
+    if (!dragActive) setDragActive(true);
+  }
+
+  function handleDragLeave(e: DragEvent<HTMLElement>) {
+    if (e.currentTarget === e.target) setDragActive(false);
+  }
+
+  function handleDrop(e: DragEvent<HTMLElement>) {
+    e.preventDefault();
+    setDragActive(false);
+    if (!activeRoomId) return;
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      for (const file of files) addAttachment(activeRoomId, file);
+      return;
+    }
+    const text = e.dataTransfer.getData('text/plain');
+    if (text) setDraft(draft ? `${draft} ${text}` : text);
+  }
+
+  function handlePaste(e: ClipboardEvent<HTMLTextAreaElement>) {
+    if (!activeRoomId) return;
+    const files = Array.from(e.clipboardData.files);
+    if (files.length > 0) {
+      e.preventDefault();
+      for (const file of files) addAttachment(activeRoomId, file);
+    }
+  }
+
+  function handleVoiceSend(note: RecordedVoiceNote) {
+    setRecordingVoice(false);
+    if (!activeRoomId) return;
+    addAttachment(activeRoomId, note.file, 'Voice message');
+  }
+
+  function showToast(msg: string) {
+    setStatusToast(msg);
+    window.setTimeout(() => setStatusToast((cur) => (cur === msg ? null : cur)), 2500);
+  }
+
+  function toggleSelected(eventId: string) {
+    setSelectedIds((prev) => {
+      if (prev.includes(eventId)) return prev.filter((id) => id !== eventId);
+      if (prev.length >= MESSAGE_SELECTION_LIMIT) return prev;
+      return [...prev, eventId];
+    });
+  }
+
+  async function handlePin(eventId: string) {
+    if (!sdkClient || !activeRoomId) return;
+    const scope = await pinEvent(sdkClient, activeRoomId, eventId);
+    setPinsVersion((v) => v + 1);
+    showToast(scope === 'room' ? 'Pinned to room.' : 'Pinned for you.');
+  }
+
+  async function handleRemind(item: TimelineItem) {
+    if (!myUserId || !activeRoomId) return;
+    const fireAt = Date.now() + 3_600_000;
+    await HaloStorage.saveReminder({
+      userId: myUserId,
+      roomId: activeRoomId,
+      eventId: item.eventId,
+      senderName: item.senderName,
+      preview: item.body.slice(0, 200),
+      fireAt,
+      fired: false,
+      createdAt: Date.now(),
+    });
+    showToast('Reminder set for 1 hour from now (Today view).');
+  }
+
+  const mentionQuery = mentionPos !== null ? findMentionQuery(draft, mentionPos) : null;
+  const matchingMentions = mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.query) : [];
+  const selectedItems = timeline.filter((t) => selectedIds.includes(t.eventId));
+  const canDeleteSelected = canDeleteSelection(selectedItems, {
+    canRedactOwn: true,
+    canRedactOther: Boolean(sdkRoom?.currentState.hasSufficientPowerLevelFor('redact', sdkRoom.currentState.getMember(myUserId)?.powerLevel ?? 0)),
+  });
+  const canSendInRoom = !sdkRoom || sdkRoom.getMyMembership() === 'join';
+  const hasDashboardItems =
+    dashboardSnapshot.openTodosCount +
+      dashboardSnapshot.unsettledLedgersCount +
+      dashboardSnapshot.openPollsCount +
+      dashboardSnapshot.activeCardsCount +
+      dashboardSnapshot.pendingBadgesCount >
+    0;
+  const linkPreviewsActive = shouldFetchLinkPreview({
+    enabled: preferences.linkPreviewsEnabled,
+    inEncryptedChats: preferences.linkPreviewsInEncrypted,
+    isRoomEncrypted: activeRoom.isEncrypted,
+  });
+
   return (
     <div className="flex h-full min-w-0">
-    <section className="flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0">
+    <section
+      className="relative flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {dragActive && (
+        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[var(--halo-accent)]/15 backdrop-blur-xs">
+          <div className="rounded-2xl border-2 border-dashed border-[var(--halo-accent)] bg-[var(--halo-bg-elevated)] px-6 py-4 text-sm font-semibold">
+            Drop files to attach to {activeRoom.name}
+          </div>
+        </div>
+      )}
       <header className="flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-bg-primary)]/90 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           {onBackMobile && (
@@ -287,6 +515,21 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {(hasDashboardItems || dashboardSnapshot.needsMe) && (
+            <Button size="small" variant="secondary" onClick={() => setDashboardOpen(true)} title="Room Dashboard">
+              <LayoutDashboard className="h-3.5 w-3.5 text-[var(--halo-accent)]" />
+              {dashboardSnapshot.needsMe && <span className="h-1.5 w-1.5 rounded-full bg-[var(--halo-warning)]" />}
+            </Button>
+          )}
+          <Button size="iconSm" variant="ghost" onClick={() => setSearchOpen((v) => !v)} aria-label="Search in chat" title="Search in chat">
+            <Search className="h-4 w-4" />
+          </Button>
+          {pins.merged.length > 0 && (
+            <Button size="small" variant="secondary" onClick={() => setPinsOpen(true)} title="Pinned messages">
+              <Pin className="h-3.5 w-3.5 text-[var(--halo-accent)]" />
+              <span className="text-[11px] tabular-nums">{pins.merged.length}</span>
+            </Button>
+          )}
           <Button size="small" variant="secondary" onClick={() => setCoinOpen(true)} title="Halo Coin Ledger">
             <Coins className="h-3.5 w-3.5 text-[var(--halo-warning)]" />
             <span className="hidden sm:inline">Coin</span>
@@ -300,6 +543,46 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           </Button>
         </div>
       </header>
+
+      {searchOpen && myUserId && (
+        <RoomSearchBar
+          userId={myUserId}
+          roomId={activeRoomId}
+          onJump={jumpToEvent}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
+
+      {selectedIds.length > 0 && (
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--halo-border)] bg-[var(--halo-accent)]/10 px-4 py-2 text-xs">
+          <span className="font-semibold">{selectedIds.length} selected</span>
+          <div className="flex items-center gap-1.5">
+            <Button size="small" variant="accent" onClick={() => setForwardItems(selectedItems)}>
+              <Forward className="h-3.5 w-3.5" /> Forward
+            </Button>
+            {canDeleteSelected && (
+              <Button
+                size="small"
+                variant="danger"
+                onClick={() => {
+                  if (!window.confirm(`Delete ${selectedIds.length} selected message(s)?`)) return;
+                  for (const id of selectedIds) void haloMatrix.redactEvent(activeRoomId, id);
+                  setSelectedIds([]);
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </Button>
+            )}
+            <Button size="small" variant="ghost" onClick={() => setSelectedIds([])}>Cancel</Button>
+          </div>
+        </div>
+      )}
+
+      {statusToast && (
+        <div role="status" className="border-b border-[var(--halo-border)] bg-[var(--halo-accent)]/10 px-4 py-1.5 text-xs text-center">
+          {statusToast}
+        </div>
+      )}
 
       {(activeTrust.changedIdentities.length > 0 || (activeTrust.needsVerification && timeline.some((item) => item.isUnproven))) && (
         <div className="space-y-2 border-b border-[var(--halo-border)] px-4 py-2">
@@ -329,8 +612,47 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
             }}
           >
             {virtualizer.getVirtualItems().map((vItem) => {
-              const item = timeline[vItem.index]!;
+              const group = rowGroups[vItem.index]!;
+              if (group.kind === 'photoStack') {
+                const first = group.items[0]!;
+                return (
+                  <div
+                    key={`stack-${first.eventId}`}
+                    data-index={vItem.index}
+                    ref={virtualizer.measureElement}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${vItem.start}px)`,
+                    }}
+                    className="pb-2.5"
+                  >
+                    <div className={cn('flex items-end gap-2', first.isOwn ? 'flex-row-reverse' : 'flex-row')}>
+                      {!first.isOwn && (
+                        <HaloAvatar name={first.senderName} seed={first.sender} mxcUrl={first.senderAvatarMxc} size="xs" />
+                      )}
+                      <div className={cn('max-w-[82%] sm:max-w-[70%] flex flex-col', first.isOwn ? 'items-end' : 'items-start')}>
+                        {!first.isOwn && (
+                          <span className="text-[11px] font-medium text-[var(--halo-text-secondary)] mb-0.5 px-1">
+                            {first.senderName}
+                          </span>
+                        )}
+                        <PhotoStackView items={group.items} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+              const item = group.item;
               const isTodo = item.interactive?.kind === 'list';
+              const klipyMedia = !item.isRedacted && item.msgtype === 'm.text' ? extractKlipyMediaUrl(item.body) : null;
+              const previewUrl =
+                linkPreviewsActive && !item.isRedacted && !item.interactive && !item.poll && !klipyMedia && item.msgtype === 'm.text'
+                  ? extractPreviewableUrl(item.body)
+                  : null;
+              const isSelected = selectedIds.includes(item.eventId);
 
               return (
                 <div
@@ -344,7 +666,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                     width: '100%',
                     transform: `translateY(${vItem.start}px)`,
                   }}
-                  className="pb-2.5"
+                  className={cn('pb-2.5', isSelected && 'rounded-xl bg-[var(--halo-accent)]/8')}
                 >
                   <div
                     className={cn(
@@ -436,9 +758,30 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                               mimetype={item.mediaMimetype}
                               size={item.mediaSize}
                             />
+                          ) : klipyMedia ? (
+                            <img
+                              src={klipyMedia.url}
+                              alt={klipyMedia.kind === 'sticker' ? 'Sticker' : 'GIF'}
+                              loading="lazy"
+                              className="max-h-56 max-w-[260px] rounded-[var(--halo-radius-medium)] object-contain"
+                            />
                           ) : (
-                            <FormattedText html={item.formattedBody} body={item.body} />
+                            <FormattedText
+                              html={item.formattedBody}
+                              body={item.body}
+                              onMatrixLink={(target) => {
+                                if (target.kind === 'room') {
+                                  const existing = rooms.find((r) => r.roomId === target.roomIdOrAlias && r.membership === 'joined');
+                                  if (existing) {
+                                    void useMatrixStore.getState().selectRoom(existing.roomId);
+                                    return;
+                                  }
+                                }
+                                setMatrixLinkTarget(target);
+                              }}
+                            />
                           )}
+                          {previewUrl && <LinkPreviewCard url={previewUrl} ts={item.timestamp} />}
                         </div>
                       )}
 
@@ -558,6 +901,36 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                             <Trash2 className="h-3.5 w-3.5 text-[var(--halo-danger)]" />
                           </Button>
                         )}
+                        <Button variant="ghost" size="iconSm" onClick={() => setForwardItems([item])} title="Forward">
+                          <Forward className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="iconSm" onClick={() => void handlePin(item.eventId)} title="Pin message">
+                          <Pin className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="iconSm" onClick={() => void handleRemind(item)} title="Remind me in 1h">
+                          <Bell className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="iconSm" onClick={() => setInfoItem(item)} title="Message info">
+                          <Info className="h-3.5 w-3.5" />
+                        </Button>
+                        {!item.isOwn && (
+                          <Button
+                            variant="ghost"
+                            size="iconSm"
+                            onClick={() => setReportTarget({ eventId: item.eventId, sender: item.sender })}
+                            title="Report message"
+                          >
+                            <Flag className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="iconSm"
+                          onClick={() => toggleSelected(item.eventId)}
+                          title={isSelected ? 'Deselect' : 'Select'}
+                        >
+                          <CheckSquare className={cn('h-3.5 w-3.5', isSelected && 'text-[var(--halo-accent)]')} />
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -574,7 +947,10 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       )}
 
-      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      {!canSendInRoom ? (
+        <RoomLifecycleBanner roomId={activeRoomId} />
+      ) : (
+      <div className="relative border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
         {sendError && (
           <div
             role="alert"
@@ -649,7 +1025,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         )}
 
         {actionsOpen && (
-          <div className="mb-2.5 grid grid-cols-4 sm:grid-cols-8 gap-1.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-2">
+          <div className="mb-2.5 grid grid-cols-4 sm:grid-cols-10 gap-1.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-2">
             {[
               { id: 'poll', label: 'Poll', icon: BarChart3 },
               { id: 'list', label: 'Todo', icon: CheckSquare },
@@ -673,9 +1049,70 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                 <span className="truncate">{label}</span>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                setArticleOpen(true);
+              }}
+              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+            >
+              <FileEdit className="h-4 w-4 text-[var(--halo-accent)]" />
+              <span className="truncate">Article</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                setScheduledOpen(true);
+              }}
+              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+            >
+              <Clock className="h-4 w-4 text-[var(--halo-accent)]" />
+              <span className="truncate">Schedule</span>
+            </button>
           </div>
         )}
 
+        {emojiPickerOpen && (
+          <div className="absolute bottom-full left-3 mb-2 z-30">
+            <EmojiPickerPopover
+              onSelect={(emoji) => {
+                setDraft(`${draft}${emoji}`);
+                composerRef.current?.focus();
+              }}
+              onClose={() => setEmojiPickerOpen(false)}
+            />
+          </div>
+        )}
+
+        {mentionQuery && matchingMentions.length > 0 && (
+          <div className="absolute bottom-full left-12 mb-2 z-30 w-64 max-h-52 overflow-y-auto rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] shadow-xl divide-y divide-[var(--halo-border)]">
+            {matchingMentions.map((m) => (
+              <button
+                key={m.userId}
+                type="button"
+                onClick={() => {
+                  const { nextText, nextCaret } = insertMention(draft, mentionQuery.start, mentionPos ?? draft.length, m.userId);
+                  setDraft(nextText);
+                  setMentionPos(null);
+                  requestAnimationFrame(() => {
+                    composerRef.current?.focus();
+                    composerRef.current?.setSelectionRange(nextCaret, nextCaret);
+                  });
+                }}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left hover:bg-[var(--halo-secondary-bg)] cursor-pointer"
+              >
+                <span className="font-medium truncate">{m.displayName}</span>
+                <span className="text-[10px] font-mono text-[var(--halo-text-secondary)] truncate">{m.userId}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {recordingVoice ? (
+          <VoiceRecorderBar onSend={handleVoiceSend} onCancel={() => setRecordingVoice(false)} />
+        ) : (
         <div className="flex items-end gap-2">
           <Button
             variant={actionsOpen ? 'accent' : 'secondary'}
@@ -698,31 +1135,58 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           </Button>
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
 
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setEmojiPickerOpen((o) => !o)}
+            title="Insert emoji"
+            aria-label="Insert emoji"
+          >
+            <Smile className="h-4 w-4" />
+          </Button>
+
           <textarea
             ref={composerRef}
             rows={1}
             value={draft}
             onChange={(e) => {
               setDraft(e.target.value);
+              setMentionPos(e.target.selectionStart);
               notifyTyping();
             }}
+            onClick={(e) => setMentionPos(e.currentTarget.selectionStart)}
+            onPaste={handlePaste}
             onKeyDown={handleKeyDown}
             placeholder={`Message ${activeRoom.name}…`}
             className="flex-1 max-h-32 min-h-[38px] resize-none rounded-2xl border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-3.5 py-2 text-sm text-[var(--halo-text-primary)] placeholder:text-[var(--halo-text-secondary)] focus:outline-none focus:border-[var(--halo-accent)]"
           />
 
-          <Button
-            variant="accent"
-            size="icon"
-            disabled={!draft.trim() || sending}
-            onClick={() => void handleSend()}
-            title="Send message"
-            aria-label="Send message"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
+          {draft.trim() ? (
+            <Button
+              variant="accent"
+              size="icon"
+              disabled={sending}
+              onClick={() => void handleSend()}
+              title="Send message"
+              aria-label="Send message"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="icon"
+              onClick={() => setRecordingVoice(true)}
+              title="Record voice message"
+              aria-label="Record voice message"
+            >
+              <Mic className="h-4 w-4" />
+            </Button>
+          )}
         </div>
+        )}
       </div>
+      )}
 
       <HaloComposerModals
         roomId={activeRoomId}
@@ -751,6 +1215,75 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         onUpdated={refreshActiveTimeline}
       />
       <RoomDetailsDrawer open={detailsOpen} onOpenChange={setDetailsOpen} roomId={activeRoomId} />
+
+      <ArticleComposerModal
+        open={articleOpen}
+        onOpenChange={setArticleOpen}
+        onSend={async (markdown) => {
+          await haloMatrix.sendTextMessage(activeRoomId, markdown, { replyToEventId: replyingTo?.eventId });
+          setReplyingTo(null);
+        }}
+      />
+      <ScheduledSendModal
+        open={scheduledOpen}
+        onOpenChange={setScheduledOpen}
+        roomId={activeRoomId}
+        draft={draft}
+        replyToEventId={replyingTo?.eventId}
+        onScheduled={() => {
+          setDraft('');
+          setReplyingTo(null);
+          showToast('Message scheduled.');
+        }}
+      />
+      <PinnedMessagesModal
+        open={pinsOpen}
+        onOpenChange={setPinsOpen}
+        roomPins={pins.roomPins}
+        personalPins={pins.personalPins}
+        timeline={timeline}
+        onJump={jumpToEvent}
+        onUnpin={async (eventId) => {
+          if (!sdkClient) return;
+          await unpinEvent(sdkClient, activeRoomId, eventId);
+          setPinsVersion((v) => v + 1);
+        }}
+      />
+      <RoomDashboardModal
+        open={dashboardOpen}
+        onOpenChange={setDashboardOpen}
+        snapshot={dashboardSnapshot}
+        onOpenBadges={() => setBadgesOpen(true)}
+        onJump={jumpToEvent}
+      />
+      <MessageInfoModal
+        open={infoItem !== null}
+        onOpenChange={(openNow) => {
+          if (!openNow) setInfoItem(null);
+        }}
+        roomId={activeRoomId}
+        item={infoItem}
+        isPinned={infoItem ? pins.merged.includes(infoItem.eventId) : false}
+      />
+      <ReportModal
+        open={reportTarget !== null}
+        onOpenChange={(openNow) => {
+          if (!openNow) setReportTarget(null);
+        }}
+        roomId={activeRoomId}
+        eventId={reportTarget?.eventId}
+        targetUserId={reportTarget?.sender}
+      />
+      <ForwardModal
+        open={forwardItems !== null}
+        onOpenChange={(openNow) => {
+          if (!openNow) setForwardItems(null);
+        }}
+        sourceIsEncrypted={activeRoom.isEncrypted}
+        items={forwardItems ?? []}
+        onDone={() => setSelectedIds([])}
+      />
+      <MatrixLinkModal target={matrixLinkTarget} onClose={() => setMatrixLinkTarget(null)} />
     </section>
     {activeThreadRootId && (
       <ThreadPanel
