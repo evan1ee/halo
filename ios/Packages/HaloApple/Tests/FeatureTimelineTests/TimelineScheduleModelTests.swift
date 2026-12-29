@@ -25,7 +25,8 @@ struct TimelineScheduleModelTests {
             coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: room, threadRoot: thread), room: room, now: { noon },
             dependencies: TimelineDependencies(
                 ownUserID: nil, preferences: nil, customEffects: nil, linkPreviews: nil, sendsTypingNotices: { false }, makeReport: nil, forwarder: nil,
-                loadForwardTargets: nil, reminders: nil, scheduling: .init(coordinator: coordinator, isEncryptedGroup: { true }), transcripts: nil, translations: nil, stickers: nil, emojiStatuses: nil))
+                loadForwardTargets: nil, reminders: nil, scheduling: .init(coordinator: coordinator, isEncryptedGroup: { true }), transcripts: nil, translations: nil, stickers: nil, emojiStatuses: nil,
+                encryption: nil))
         return model
     }
 

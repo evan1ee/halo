@@ -114,6 +114,17 @@ public final class RecoveryViewModel {
         await coordinator.declineVerification()
     }
 
+    /// This device is verified and isn't waiting for its recovery key.
+    public var isUnlocked: Bool { isVerified && recoveryState != .incomplete }
+
+    /// Leaves the result of an earlier emoji comparison; one that is under way, or asked for by another device, stays.
+    public func clearFinishedVerification() async {
+        switch verificationPhase {
+        case .verified, .cancelled, .failed: await coordinator.cancelVerification()
+        case .idle, .incomingRequest, .waitingForOtherDevice, .startingSAS, .comparingEmojis, .comparingDecimals, .waitingForPartnerConfirmation: break
+        }
+    }
+
     /// Cancels an active SAS verification flow and resets to `.idle`.
     public func cancelVerification() async {
         await coordinator.cancelVerification()

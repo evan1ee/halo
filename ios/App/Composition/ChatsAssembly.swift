@@ -173,7 +173,8 @@ extension AppRoot {
             transcripts: voiceTranscripts,
             translations: .init(port: services.translation, target: { Locale.preferredLanguages.first ?? "en" }),
             stickers: stickers,
-            emojiStatuses: emojiStatusDirectory
+            emojiStatuses: emojiStatusDirectory,
+            encryption: encryption
         )
     }
 

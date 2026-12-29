@@ -2529,12 +2529,22 @@
         }
       }
     },
-    "Enter your recovery key to read older messages." : {
+    "Enter key" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter your recovery key to read older messages."
+            "value" : "Enter key"
+          }
+        }
+      }
+    },
+    "Enter recovery key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter recovery key"
           }
         }
       }
@@ -4301,12 +4311,32 @@
         }
       }
     },
-    "Not shown: the sender isn't verified." : {
+    "Not shown: the device you sent this from couldn't be confirmed." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not shown: the sender isn't verified."
+            "value" : "Not shown: the device you sent this from couldn't be confirmed."
+          }
+        }
+      }
+    },
+    "Not shown: the sender's device couldn't be confirmed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown: the sender's device couldn't be confirmed."
+          }
+        }
+      }
+    },
+    "Not shown: the sender's identity changed since you verified them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown: the sender's identity changed since you verified them."
           }
         }
       }
@@ -6583,6 +6613,26 @@
         }
       }
     },
+    "The sender only shares messages with verified devices." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sender only shares messages with verified devices."
+          }
+        }
+      }
+    },
+    "The sender's device didn't share the key. Ask them to send it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sender's device didn't share the key. Ask them to send it again."
+          }
+        }
+      }
+    },
     "The server can read the amounts, names and descriptions in this ledger. Use an encrypted chat to keep them private." : {
       "localizations" : {
         "en" : {
@@ -6729,6 +6779,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This list is no longer loaded"
+          }
+        }
+      }
+    },
+    "This message is damaged and can't be read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This message is damaged and can't be read."
+          }
+        }
+      }
+    },
+    "This message isn't available on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This message isn't available on this device."
           }
         }
       }
@@ -7133,6 +7203,36 @@
         }
       }
     },
+    "Verify" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify"
+          }
+        }
+      }
+    },
+    "Verify this device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify this device"
+          }
+        }
+      }
+    },
+    "Verify this device to read this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify this device to read this message."
+          }
+        }
+      }
+    },
     "Victory" : {
       "localizations" : {
         "en" : {
@@ -7281,16 +7381,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for location…"
-          }
-        }
-      }
-    },
-    "Waiting for the sender's device to share the key." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the sender's device to share the key."
           }
         }
       }
@@ -7591,6 +7681,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your device can't translate %1$@ into %2$@."
+          }
+        }
+      }
+    },
+    "Your other device didn't share this message's key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other device didn't share this message's key."
+          }
+        }
+      }
+    },
+    "Your other device only shares messages with verified devices." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other device only shares messages with verified devices."
+          }
+        }
+      }
+    },
+    "Your recovery key may unlock this message." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery key may unlock this message."
           }
         }
       }

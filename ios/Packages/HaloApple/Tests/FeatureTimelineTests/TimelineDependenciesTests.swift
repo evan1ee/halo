@@ -25,6 +25,7 @@ struct TimelineDependenciesTests {
         await reminders.attach(store: FakeMessageReminders(), scheduler: FakeLocalReminders())
         let transcripts = VoiceTranscriptCoordinator(speech: FakeSpeechTranscription(), isEnabled: { true })
         await transcripts.attach(store: FakeVoiceTranscripts())
+        let encryption = EncryptionCoordinator(port: FakeEncryptionPort(recoveryKey: nil), session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()))
         let model = TimelineViewModel(
             coordinator: TimelineCoordinator(port: port, room: room), room: room,
             dependencies: TimelineDependencies(
@@ -40,7 +41,8 @@ struct TimelineDependenciesTests {
                 reminders: .init(coordinator: reminders, requestAlerts: { true }, openSettings: {}),
                 scheduling: .init(coordinator: scheduled, isEncryptedGroup: { false }), transcripts: transcripts,
                 translations: .init(port: FakeMessageTranslation(), target: { "en" }),
-                stickers: nil, emojiStatuses: EmojiStatusDirectory(profiles: FakeProfilePort())))
+                stickers: nil, emojiStatuses: EmojiStatusDirectory(profiles: FakeProfilePort()),
+                encryption: encryption))
 
         #expect(model.interactive.ownUserID == me)
         #expect(model.interactive.customEffects === effects)
@@ -54,6 +56,7 @@ struct TimelineDependenciesTests {
         #expect(model.reminders.canRemind(theirs))
         #expect(model.scheduling.isAvailable)
         #expect(model.transcripts.isOn)
+        #expect(model.encryption === encryption)
         #expect(model.translations.canTranslate(TimelineRow(id: "1", style: .message, sender: "Ann", text: "Hallo")))
     }
 }

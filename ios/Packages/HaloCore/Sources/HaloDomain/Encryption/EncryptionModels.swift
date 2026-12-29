@@ -1,12 +1,12 @@
 /// Whether this device's identity is trusted by the account's cross-signing keys.
-public enum VerificationState: Sendable, Equatable {
+public enum VerificationState: Sendable, Hashable, CaseIterable {
     case unknown
     case verified
     case unverified
 }
 
 /// Whether secret storage (the recovery key) is set up on the account and usable here.
-public enum RecoveryState: Sendable, Equatable {
+public enum RecoveryState: Sendable, Hashable, CaseIterable {
     case unknown
     /// Set up, and this device has the secrets.
     case enabled
@@ -17,7 +17,7 @@ public enum RecoveryState: Sendable, Equatable {
 }
 
 /// Whether this account's message keys are backed up on the server, so a new device can read old messages.
-public enum BackupState: Sendable, Equatable {
+public enum BackupState: Sendable, Hashable, CaseIterable {
     case unknown
     /// No backup is running.
     case off
@@ -37,7 +37,7 @@ public enum IdentityResetRequirement: Sendable, Equatable {
     case approveInBrowser(approvalURL: String)
 }
 
-public struct EncryptionStatus: Sendable, Equatable {
+public struct EncryptionStatus: Sendable, Hashable {
     public let verification: VerificationState
     public let recovery: RecoveryState
     public let backup: BackupState

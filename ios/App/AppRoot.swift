@@ -42,6 +42,8 @@ final class AppRoot {
     var focus: FocusFilterState { services.focus }
     let sync: SyncCoordinator
     let recovery: RecoveryViewModel
+    /// Whether this device is verified and has its keys; `recovery` shows it, open chats explain unreadable messages with it.
+    let encryption: EncryptionCoordinator
     /// `nil` when no push gateway is configured (Beta/Release until one is deployed).
     let push: PushCoordinator?
     let readState: ReadStateCoordinator
@@ -274,6 +276,7 @@ final class AppRoot {
         roomAdminPort = MatrixRoomAdminPort(session: session)
         chatCreation = MatrixChatCreationPort(session: session)
         let encryption = EncryptionCoordinator(port: MatrixEncryptionPort(session: session), session: sessionCoordinator, log: log)
+        self.encryption = encryption
         recovery = RecoveryViewModel(coordinator: encryption)
         let search = MessageSearchEngine(
             source: MatrixMessageIndexSource(session: session), rooms: roomCoordinator, profiles: profilePort, encryption: encryption,
