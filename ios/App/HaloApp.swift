@@ -28,6 +28,7 @@ struct HaloApp: App {
         let coldStart = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1" ? nil : HaloSignpost.begin(.coldStart)
         // Not in a view: a background launch (silent push, app refresh) connects no scene, so no view ever appears.
         MainThreadHangs.startIfAsked()
+        BackMenuRemoval.install()
         let shell = AppShell()
         _shell = State(initialValue: shell)
         shell.active.coldStart = coldStart
