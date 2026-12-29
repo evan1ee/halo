@@ -509,29 +509,37 @@ public struct TimelineView: View {
                                 }
                                 bottomFollow.beginJumpToBottom()
                                 model.navigation.setAtBottom(true)
-                                let wasMoving = scrollMoving
-                                let initialTarget = model.lastRowID ?? last
-                                if wasMoving {
-                                    // Interrupt in-flight deceleration/animation synchronously on the tap frame.
-                                    proxy.scrollTo(model.entryID(ofRow: initialTarget), anchor: .bottom)
-                                }
+                                #if canImport(UIKit)
+                                scrollHandle.stopScrolling()  // a fling would carry on over the animation
+                                #endif
                                 jumpToBottomTask = Task { @MainActor in
-                                    defer { bottomFollow.cancelJumpToBottom() }
-                                    if wasMoving {
-                                        try? await Task.sleep(for: .milliseconds(50))
-                                    } else {
-                                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
+                                    await JumpToBottom.run(
+                                        scroll: {
+                                            HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
+                                                proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? last), anchor: .bottom)
+                                            }
+                                        },
+                                        position: {
+                                            #if canImport(UIKit)
+                                            scrollHandle.offsetY
+                                            #else
+                                            measuredGap.value?.visibleMaxY
+                                            #endif
+                                        },
+                                        isAtBottom: { bottomVisible },
+                                        settle: {
+                                            #if canImport(UIKit)
+                                            let moved = scrollHandle.moveToEnd { now in
+                                                if now != measuredGap.value { listMeasured(now, proxy: proxy) }
+                                            }
+                                            if !moved { proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? last), anchor: .bottom) }
+                                            #else
                                             proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? last), anchor: .bottom)
-                                        }
-                                        try? await Task.sleep(for: .milliseconds(120))
-                                    }
-                                    for _ in 0..<8 {
-                                        if Task.isCancelled || bottomVisible || !bottomFollow.jumpingToBottom { break }
-                                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) {
-                                            proxy.scrollTo(model.entryID(ofRow: model.lastRowID ?? last), anchor: .bottom)
-                                        }
-                                        try? await Task.sleep(for: .milliseconds(100))
-                                    }
+                                            #endif
+                                        },
+                                        pause: { try? await Task.sleep(for: $0) })
+                                    // A cancelled jump was replaced or stopped by the reader, who has reset the state already.
+                                    if !Task.isCancelled { bottomFollow.cancelJumpToBottom() }
                                 }
                             } label: {
                                 if model.navigation.isFocused {

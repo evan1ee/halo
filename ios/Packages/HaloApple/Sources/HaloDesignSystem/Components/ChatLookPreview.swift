@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Two sample messages in the chosen colours on the chosen background, so a look can be judged before going back to a chat.
 public struct ChatLookPreview: View {
+    /// How much of `BgPrimary` backs the controls drawn over the backdrop; `ColorContrastTests` checks text on it.
+    public static let controlFillOpacity = 0.76
+
     private let backdrop: RoomBackdrop?
     private let scopeLabel: String?
     private let showsRichSample: Bool
@@ -81,9 +84,10 @@ public struct ChatLookPreview: View {
                     .foregroundStyle(HaloColor.textPrimary)
                     .padding(.horizontal, HaloSpacing.s)
                     .padding(.vertical, HaloSpacing.xxs + 1)
-                    .background(HaloColor.bgPrimary.opacity(0.76), in: .capsule)
+                    .background(HaloColor.bgPrimary.opacity(Self.controlFillOpacity), in: .capsule)
                     .overlay(Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
                     .accessibilityHidden(true)
+                    .accessibilityIdentifier("bg-scope-label")
             }
             Spacer(minLength: HaloSpacing.xs)
             if isSceneActive, let showsPattern {
@@ -100,7 +104,7 @@ public struct ChatLookPreview: View {
                     .foregroundStyle(HaloColor.textPrimary)
                     .padding(.horizontal, HaloSpacing.s)
                     .padding(.vertical, HaloSpacing.xxs + 1)
-                    .background(HaloColor.bgPrimary.opacity(0.76), in: .capsule)
+                    .background(HaloColor.bgPrimary.opacity(Self.controlFillOpacity), in: .capsule)
                     .overlay(Capsule().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.capsule)
@@ -114,7 +118,7 @@ public struct ChatLookPreview: View {
                         .font(HaloTypography.captionEmphasis)
                         .foregroundStyle(HaloColor.textPrimary)
                         .padding(HaloSpacing.xs + 2)
-                        .background(HaloColor.bgPrimary.opacity(0.76), in: .circle)
+                        .background(HaloColor.bgPrimary.opacity(Self.controlFillOpacity), in: .circle)
                         .overlay(Circle().strokeBorder(HaloColor.textSecondary.opacity(0.18), lineWidth: 0.5))
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(.circle)

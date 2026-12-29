@@ -132,6 +132,18 @@ struct ColorContrastTests {
         }
     }
 
+    @Test("The preview's controls read over any picture: text on their fill, over black and over white, meets AA")
+    func previewControlsMeetWCAGAA() throws {
+        for mode in Mode.allCases {
+            var fill = try resolve("BgPrimary", mode: mode)
+            fill.a = ChatLookPreview.controlFillOpacity
+            for picture in [RGB(r: 0, g: 0, b: 0), RGB(r: 1, g: 1, b: 1)] {
+                let ratio = contrastRatio(try resolve("TextPrimary", mode: mode), fill.over(picture))
+                #expect(ratio >= 4.5, "\(mode.rawValue): TextPrimary on the preview control fill is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
     @Test("A destructive button reads on its own faint red fill, over each screen background")
     func destructiveButtonMeetsWCAGAA() throws {
         for mode in Mode.allCases {

@@ -74,6 +74,17 @@ struct FileRoomBackgroundStoreTests {
         #expect(try store.load().isEmpty)
     }
 
+    @Test("message colours round-trip and survive the pruning of unused files; a damaged file starts over")
+    func messageColors() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(try store.loadMessageColors().isEmpty)
+        try store.saveMessageColors(["!a:example.org": "ocean"])
+        _ = try store.load()
+        #expect(try store.loadMessageColors() == ["!a:example.org": "ocean"])
+        try Data("{".utf8).write(to: store.directory.appendingPathComponent("colors.json"))
+        #expect(try store.loadMessageColors().isEmpty)
+    }
+
     @Test("bytes that aren't a picture are refused, and a stored name can't lead out of the folder")
     func refuses() async throws {
         defer { try? FileManager.default.removeItem(at: root) }

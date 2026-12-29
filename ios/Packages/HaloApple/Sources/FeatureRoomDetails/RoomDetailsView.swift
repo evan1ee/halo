@@ -240,6 +240,17 @@ public struct RoomDetailsView: View {
                         )
                     }
                     .accessibilityIdentifier("roomBackground")
+
+                    NavigationLink {
+                        RoomMessageColorsPicker(store: backgrounds, room: model.room)
+                    } label: {
+                        RoomDetailsRow(
+                            systemImage: "paintpalette.fill", tone: .blue,
+                            title: String(localized: "Message colors", bundle: .module),
+                            value: RoomMessageColorsPicker.name(of: backgrounds.bubbleTheme(for: model.room))
+                        )
+                    }
+                    .accessibilityIdentifier("roomMessageColors")
                 }
 
                 if let onOpenThreads {

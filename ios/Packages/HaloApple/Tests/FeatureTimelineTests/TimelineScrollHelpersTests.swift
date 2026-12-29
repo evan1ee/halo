@@ -137,6 +137,52 @@ struct ShortRoomAlignmentTests {
     }
 }
 
+@Suite("JumpToBottom")
+@MainActor
+struct JumpToBottomTests {
+    /// Runs a jump whose position reads `positions` in turn (then stays), reaching the bottom after `settlesNeeded` corrections.
+    private func events(positions: [Double], settlesNeeded: Int) async -> [String] {
+        var events: [String] = []
+        var remaining = positions
+        var position = 0.0
+        var settles = 0
+        await JumpToBottom.run(
+            scroll: { events.append("scroll") },
+            position: {
+                if !remaining.isEmpty { position = remaining.removeFirst() }
+                events.append("at \(Int(position))")
+                return position
+            },
+            isAtBottom: { settles >= settlesNeeded },
+            settle: {
+                settles += 1
+                events.append("settle")
+            },
+            pause: { _ in })
+        return events
+    }
+
+    @Test("one animation, not restarted or corrected while the list is still moving")
+    func oneAnimationRunsToItsEnd() async {
+        let events = await events(positions: [100, 300, 300, 700, 900], settlesNeeded: 1)
+        #expect(events == ["scroll", "at 100", "at 300", "at 300", "at 700", "at 900", "at 900", "at 900", "settle"])
+    }
+
+    @Test("an animation that reaches the bottom needs no correction")
+    func landingNeedsNoCorrection() async {
+        let events = await events(positions: [500], settlesNeeded: 0)
+        #expect(events.filter { $0 == "scroll" }.count == 1)
+        #expect(!events.contains("settle"))
+    }
+
+    @Test("a list that never comes to rest is still brought to the bottom")
+    func endlessMovementIsBounded() async {
+        let events = await events(positions: (1...100).map(Double.init), settlesNeeded: 1)
+        #expect(events.last == "settle")
+        #expect(events.count < 50)
+    }
+}
+
 @Suite("BottomFollowState")
 struct BottomFollowStateTests {
     @Test("tapping jump-to-bottom while decelerating stays pinned across intermediate frames until reaching bottom")
