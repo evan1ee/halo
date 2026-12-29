@@ -33,13 +33,17 @@ extension HaloErrorCopy {
         case .invalidInput("QR_OTHER_SIGNED_IN"):
             coreString("The other device is already signed in. Scan the code of the device you want to add.")
         case .invalidInput("QR_EXPIRED"):
-            coreString("The code expired. Start again with a new one.")
+            coreString("The code expired: from the code to the approval, you have about a minute. Start again with both devices ready.")
+        case .invalidInput("QR_OTHER_ACCOUNT"):
+            coreString("The new device didn't sign in to this account. If the approval page shows another account, switch to this one there, then try again.")
         case .invalidInput("QR_APPROVAL_PAGE"):
             coreString("The approval page doesn't belong to your server, so Halo didn't open it. Nothing was approved.")
         case .crypto(.verificationFailed):
             coreString("The two devices couldn't confirm each other. Start again and check the two digits.")
         case .crypto(.unverifiedDevice):
             coreString("This device can't approve others until it's verified. Verify it first, then try again.")
+        case .crypto(.missingKeys):
+            coreString("This device doesn't have all your encryption keys, so it can't approve others. Use another verified device, or sign in on the new one with your recovery key.")
         case .forbidden:
             coreString("The sign-in wasn't approved.")
         case .cancelled:

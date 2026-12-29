@@ -111,6 +111,9 @@ public final class AuthViewModel {
     /// Whether to offer the QR sign-in here: before a server is chosen (a scanned code names its own), or on one that supports it.
     public var canSignInWithQR: Bool { camera != nil && (currentServer?.supportsQRSignIn ?? true) }
 
+    /// The chosen server can't do it: the sign-in screen says what it would need.
+    var explainsMissingQR: Bool { camera != nil && currentServer?.supportsQRSignIn == false }
+
     public func makeQRSignInViewModel() -> QRLinkViewModel? {
         guard let camera else { return nil }
         return QRLinkViewModel(signingIn: coordinator, canShowCode: currentServer?.supportsQRSignIn == true, camera: camera)

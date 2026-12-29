@@ -113,12 +113,13 @@ enum ErrorMapper {
     static func map(_ error: HumanQrGrantLoginError) -> HaloError {
         switch error {
         case .UnsupportedProtocol, .UnsupportedQrCodeType: .unsupported("QR_SIGN_IN")
-        case .MissingSecretsBackup: .crypto(.unverifiedDevice)
+        case .MissingSecretsBackup: .crypto(.missingKeys)  // asked only after this device proved to be verified
         case .Cancelled: .cancelled
         case .Expired, .NotFound: .invalidInput("QR_EXPIRED")
         case .InvalidCheckCode, .ConnectionInsecure: .crypto(.verificationFailed)
         case .OtherDeviceAlreadySignedIn: .invalidInput("QR_OTHER_SIGNED_IN")
-        case .DeviceIdAlreadyInUse, .DeviceNotFound: .internal(code: "QR_DEVICE")
+        case .DeviceNotFound: .invalidInput("QR_OTHER_ACCOUNT")  // signed in, but not to this account
+        case .DeviceIdAlreadyInUse: .internal(code: "QR_DEVICE")
         case .Unknown: .internal(code: "QR_UNKNOWN")
         }
     }

@@ -26,7 +26,7 @@ public protocol DeviceLinkPort: Sendable {
     /// Whether the account's server can sign devices in with a QR code.
     func isSupported() async -> Bool
     /// Runs one attempt until the new device is signed in and has the encryption keys. `.crypto(.unverifiedDevice)` when this device
-    /// doesn't hold them all. After `.approving`, nothing goes on until `approvalPageOpened()`.
+    /// isn't verified, `.crypto(.missingKeys)` when it is but doesn't hold them all. After `.approving`, nothing goes on until `approvalPageOpened()`.
     func link(_ method: QRSignInMethod, onStep: @escaping @Sendable (QRSignInStep) -> Void) async throws(HaloError)
     func submitDigits(_ digits: UInt8) async throws(HaloError)
     func approvalPageOpened() async throws(HaloError)

@@ -33,6 +33,11 @@ public struct QRLinkView: View {
         .interactiveDismissDisabled(model.isRunning)
         .task { await model.observe() }
         .onDisappear { Task { await model.close() } }
+        #if canImport(UIKit)
+        // Most steps wait for the other device without a touch; a phone that locks itself is suspended and loses the attempt.
+        .onChange(of: model.needsScreenOn, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        #endif
     }
 }
 
@@ -82,6 +87,8 @@ struct QRLinkContent: View {
                 String(localized: "Use a device that's signed in", bundle: .module),
                 String(localized: "In Halo on that device, open Settings, then Devices, then Link a device. No password or recovery key needed.", bundle: .module))
         }
+        // The server drops the exchange 60 s after the code was made, whatever happens in between (Synapse 1.165.0).
+        note(String(localized: "Have both devices ready: from the code to the approval, you have about a minute. If your server's page asks you to sign in, do that and then start again.", bundle: .module))
         if let problem = model.cameraProblem { cameraProblem(problem) }
         VStack(spacing: HaloSpacing.s) {
             // The new device scans by default, so the signed-in one shows.
@@ -93,6 +100,16 @@ struct QRLinkContent: View {
                 if model.canShowCode { showButton.buttonStyle(.haloSecondary) }
             }
         }
+        // Before a server is chosen Halo can't tell whether it supports this.
+        if model.side == .newDevice(canShowCode: false) {
+            note(String(localized: "QR code sign-in works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on.", bundle: .module))
+                .accessibilityIdentifier("qr-server-note")
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var showButton: some View {

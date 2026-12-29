@@ -8,6 +8,7 @@ public final class FakeDeviceLinkPort: DeviceLinkPort {
         var supported: Bool
         var attempt: (onStep: @Sendable (QRSignInStep) -> Void, end: CheckedContinuation<Result<Void, HaloError>, Never>)?
         var digitsError: HaloError?
+        var approvalError: HaloError?
         var calls: [String] = []
     }
 
@@ -18,6 +19,7 @@ public final class FakeDeviceLinkPort: DeviceLinkPort {
     public var calls: [String] { state.withLock { $0.calls } }
     public var isRunning: Bool { state.withLock { $0.attempt != nil } }
     public func failDigits(with error: HaloError) { state.withLock { $0.digitsError = error } }
+    public func failApproval(with error: HaloError) { state.withLock { $0.approvalError = error } }
     public func report(_ step: QRSignInStep) { state.withLock { $0.attempt }?.onStep(step) }
     public func end(_ result: Result<Void, HaloError>) {
         let attempt = state.withLock { state in
@@ -42,7 +44,13 @@ public final class FakeDeviceLinkPort: DeviceLinkPort {
         if let error { throw error }
     }
 
-    public func approvalPageOpened() async throws(HaloError) { state.withLock { $0.calls.append("approvalPageOpened") } }
+    public func approvalPageOpened() async throws(HaloError) {
+        let error = state.withLock { state in
+            state.calls.append("approvalPageOpened")
+            return state.approvalError
+        }
+        if let error { throw error }
+    }
 
     public func cancel() async {
         state.withLock { $0.calls.append("cancel") }

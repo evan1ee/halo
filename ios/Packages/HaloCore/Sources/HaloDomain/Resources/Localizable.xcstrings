@@ -2327,6 +2327,16 @@
         }
       }
     },
+    "The code expired: from the code to the approval, you have about a minute. Start again with both devices ready." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code expired: from the code to the approval, you have about a minute. Start again with both devices ready."
+          }
+        }
+      }
+    },
     "The GIF couldn't be sent." : {
       "localizations" : {
         "en" : {
@@ -2353,16 +2363,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The article couldn't be sent."
-          }
-        }
-      }
-    },
-    "The code expired. Start again with a new one." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The code expired. Start again with a new one."
           }
         }
       }
@@ -2483,6 +2483,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The new device couldn't be linked. Try again."
+          }
+        }
+      }
+    },
+    "The new device didn't sign in to this account. If the approval page shows another account, switch to this one there, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new device didn't sign in to this account. If the approval page shows another account, switch to this one there, then try again."
           }
         }
       }
@@ -2813,6 +2823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This device couldn't be verified. Try again."
+          }
+        }
+      }
+    },
+    "This device doesn't have all your encryption keys, so it can't approve others. Use another verified device, or sign in on the new one with your recovery key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device doesn't have all your encryption keys, so it can't approve others. Use another verified device, or sign in on the new one with your recovery key."
           }
         }
       }

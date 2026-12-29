@@ -30,7 +30,7 @@ struct QRLinkViewModelTests {
     private let calls = Calls()
     private let signInCode = QRSignInCode(bytes: Data("MATRIX".utf8) + [2, 3, 0xFF])
 
-    private func model(_ side: QRLinkViewModel.Side = .signedInDevice, camera: FakeCamera = FakeCamera()) -> QRLinkViewModel {
+    private func model(_ side: QRLinkViewModel.Side = .signedInDevice, camera: FakeCamera = FakeCamera(), stillWaiting: Bool = true) -> QRLinkViewModel {
         let calls = calls
         return QRLinkViewModel(
             side: side,
@@ -38,7 +38,10 @@ struct QRLinkViewModelTests {
                 steps: { AsyncStream { $0.finish() } },
                 start: { method in calls.add(method == .show ? "show" : "scan") },
                 submitDigits: { calls.add("digits \($0)") },
-                approvalPageOpened: { calls.add("opened") },
+                approvalPageOpened: {
+                    calls.add("opened")
+                    return stillWaiting
+                },
                 cancel: { calls.add("cancel") }),
             camera: camera,
             openPage: { calls.add("page \($0.absoluteString)") })
@@ -116,6 +119,30 @@ struct QRLinkViewModelTests {
         #expect(calls.all.filter { $0 == "page https://auth.example.org/link" }.count == 2)
     }
 
+    @Test("the approval page stays closed when the attempt ended before the tap")
+    func approvalTooLate() async throws {
+        let model = model(stillWaiting: false)
+        model.apply(.approving(page: try #require(URL(string: "https://auth.example.org/link")), opened: false))
+        await model.openApprovalPage()
+        #expect(calls.all == ["opened"])
+    }
+
+    @Test("the screen stays on while the camera looks and an attempt runs, and not before or after")
+    func screenOn() async {
+        let model = model()
+        #expect(!model.needsScreenOn)
+        await model.scanCode()
+        #expect(model.needsScreenOn)
+        for step in [QRSignInStep.starting, .showingDigits("07"), .waitingForApproval(userCode: "ABCD"), .syncingKeys] {
+            model.apply(step)
+            #expect(model.needsScreenOn, "\(step)")
+        }
+        for step in [QRSignInStep.done, .failed(.cancelled)] {
+            model.apply(step)
+            #expect(!model.needsScreenOn, "\(step)")
+        }
+    }
+
     @Test("a failure is explained for this side and starting over ends the attempt; so does closing the screen")
     func failure() async {
         let model = model()
@@ -164,14 +191,16 @@ struct AuthViewModelQRTests {
     @Test("offered before a server is chosen and on one that supports it; only the latter can show a code")
     func offered() throws {
         let coordinator = SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain())
-        #expect(!AuthViewModel(coordinator: coordinator).canSignInWithQR, "no camera was given")
+        let noCamera = AuthViewModel(coordinator: coordinator)
+        noCamera.apply(.choosingMethod(try details(qr: false), failure: nil))
+        #expect(!noCamera.canSignInWithQR && !noCamera.explainsMissingQR, "no camera was given")
         let model = AuthViewModel(coordinator: coordinator, camera: FakeCamera())
         model.apply(.signedOut(failure: nil))
-        #expect(model.canSignInWithQR && model.makeQRSignInViewModel()?.canShowCode == false)
+        #expect(model.canSignInWithQR && !model.explainsMissingQR && model.makeQRSignInViewModel()?.canShowCode == false)
         model.apply(.choosingMethod(try details(qr: true), failure: nil))
-        #expect(model.canSignInWithQR && model.makeQRSignInViewModel()?.canShowCode == true)
+        #expect(model.canSignInWithQR && !model.explainsMissingQR && model.makeQRSignInViewModel()?.canShowCode == true)
         model.apply(.choosingMethod(try details(qr: false), failure: nil))
-        #expect(!model.canSignInWithQR)
+        #expect(!model.canSignInWithQR && model.explainsMissingQR)
     }
 
     @Test("the sign-in screen stays behind the attempt, and its failure isn't shown there too")

@@ -196,6 +196,11 @@ struct SignInContent: View {
             .buttonStyle(.haloSecondary)
             .disabled(isBusy)
             .accessibilityIdentifier("qr-sign-in")
+        } else if model.explainsMissingQR {
+            Text("QR code sign-in works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on.", bundle: .module)
+                .font(HaloTypography.caption).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("qr-server-note")
         }
     }
 

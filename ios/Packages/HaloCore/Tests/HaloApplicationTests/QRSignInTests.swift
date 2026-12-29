@@ -147,8 +147,8 @@ struct DeviceLinkCoordinatorTests {
         await coordinator.submitDigits("12")
         try await report(.approving(page: page, opened: false))
         #expect(!port.calls.contains("approvalPageOpened"))
-        await coordinator.approvalPageOpened()
-        await coordinator.approvalPageOpened()
+        #expect(await coordinator.approvalPageOpened())
+        #expect(await coordinator.approvalPageOpened(), "going again is fine while it waits")
         #expect(await coordinator.step == .approving(page: page, opened: true))
         #expect(port.calls == ["link", "submitDigits(12)", "approvalPageOpened"])
         try await report(.syncingKeys)
@@ -170,6 +170,18 @@ struct DeviceLinkCoordinatorTests {
         port.end(.failure(.forbidden))
         await second.value
         #expect(await coordinator.step == .failed(.forbidden))
+    }
+
+    @Test("a page isn't opened for an attempt that ended, also when it ends at that moment")
+    func approvalTooLate() async throws {
+        #expect(await !coordinator.approvalPageOpened(), "nothing runs")
+        let run = try await begin()
+        try await report(.approving(page: page, opened: false))
+        port.failApproval(with: .internal(code: "QR_SEND"))
+        #expect(await !coordinator.approvalPageOpened())
+        await run.value
+        #expect(await coordinator.step == .failed(.internal(code: "QR_SEND")))
+        #expect(await !coordinator.approvalPageOpened())
     }
 
     @Test("digits that can't be sent end the attempt instead of leaving it waiting")

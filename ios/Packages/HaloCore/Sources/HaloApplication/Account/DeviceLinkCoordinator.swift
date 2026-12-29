@@ -50,12 +50,15 @@ public actor DeviceLinkCoordinator {
         do { try await port.submitDigits(digits) } catch { await abandon(error, attempt: current) }
     }
 
-    /// The person goes to the approval page, for the first time or again.
-    public func approvalPageOpened() async {
-        guard case .approving(let page, opened: false) = step else { return }
+    /// The person goes to the approval page, for the first time or again. `false` when the attempt no longer waits for it.
+    @discardableResult
+    public func approvalPageOpened() async -> Bool {
+        guard case .approving(let page, let opened) = step else { return false }
+        if opened { return true }
         let current = attempt
         step = .approving(page: page, opened: true)
         do { try await port.approvalPageOpened() } catch { await abandon(error, attempt: current) }
+        return current == attempt && step?.isFinal == false
     }
 
     /// Ends the attempt. A new device that isn't approved yet is refused.

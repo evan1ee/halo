@@ -16,10 +16,12 @@ the new one and hands over the encryption secrets, so the new device starts out 
 | `isLoginWithQrCodeSupported` needs OAuth and the `org.matrix.msc4108` flag; Synapse has it off by default | The server's admin must set `experimental_features.msc4108_enabled`. The MAS dev stack turns it on. |
 | The FFI's `generate` makes MSC4108 codes only | The successor, MSC4388, waits for an SDK upgrade. |
 | A code shown by a signed-in device names its server; one shown by a new device doesn't | Scanning on the new device needs no address. Showing a code there needs a server first, to host the exchange. |
-| The approving device must hold all cross-signing secrets (`MissingSecretsBackup`) | An unverified device can't approve. |
+| The approving device must hold all cross-signing secrets (`MissingSecretsBackup`) | An unverified device can't approve, nor a verified one still missing keys; each has its own message. |
 | The new device gets its token *before* the secrets | An attempt that ends in between leaves a signed-in, unverified device on the account. |
 | The approval page's address comes from the new device | It is untrusted input. |
 | MAS 1.29.0 sends no link with the code filled in and ignores one in the address | The person types the new device's code on the page. Other servers may fill it in, so the screens explain both. |
+| Synapse drops the exchange 60 s after the code is made; messages in between don't extend it (measured) | Scanning, digits, approval and keys must all fit. The screens say so before the start. Signing in to the server's page first makes it feasible. |
+| The approval page uses the browser's sign-in, which can be another account | The new device then isn't on this account; the error says to switch accounts there. |
 | The approval page also asks "I confirm this is my device" | A second check that Halo doesn't have to add. |
 
 ## Flows
@@ -61,7 +63,8 @@ session is in the Keychain. Every attempt has a generation; a late callback of a
 ## Failure handling
 
 Expired, declined, cancelled, wrong digits, not a Halo/Matrix code, wrong kind of code, unsupported server, unverified approver and no
-connection each get their own sentence in `HaloErrorCopy`. Password, browser and recovery key sign-in stay as they are.
+connection each get their own sentence in `HaloErrorCopy`. Where the server doesn't offer it, the sign-in and Devices screens say that it
+needs MAS with QR sign-in turned on. Password, browser and recovery key sign-in stay as they are.
 
 ## Tests
 

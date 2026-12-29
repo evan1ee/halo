@@ -581,6 +581,16 @@
         }
       }
     },
+    "Have both devices ready: from the code to the approval, you have about a minute. If your server's page asks you to sign in, do that and then start again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have both devices ready: from the code to the approval, you have about a minute. If your server's page asks you to sign in, do that and then start again."
+          }
+        }
+      }
+    },
     "Hide password" : {
       "localizations" : {
         "en" : {
@@ -917,6 +927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QR code for your other device"
+          }
+        }
+      }
+    },
+    "QR code sign-in works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR code sign-in works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on."
           }
         }
       }
