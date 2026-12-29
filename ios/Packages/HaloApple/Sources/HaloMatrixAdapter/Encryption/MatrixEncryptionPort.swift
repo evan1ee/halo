@@ -16,20 +16,43 @@ public final class MatrixEncryptionPort: EncryptionPort {
         var continuations: [UUID: AsyncStream<EncryptionStatus>.Continuation] = [:]
         var phaseContinuations: [UUID: AsyncStream<SessionVerificationPhase>.Continuation] = [:]
         var handles: [TaskHandle] = []
-        var controller: SessionVerificationController?
+        var controller: (any SessionVerificationControllerProtocol)?
         var delegate: VerificationDelegate?
+        /// Starts the comparison if the device that asked for it doesn't.
+        var lateStart: Task<Void, Never>?
+        /// What the person is approving, while the SDK takes the approval.
+        var approving: SessionVerificationPhase?
     }
 
+    /// How long the device that accepted a request leaves the start of the comparison to the one that asked.
+    static let startGrace: Duration = .seconds(10)
+
     private let session: MatrixSessionPort
+    private let makeController: @Sendable () async throws(HaloError) -> any SessionVerificationControllerProtocol
+    private let sleep: @Sendable (Duration) async throws -> Void
     private let state = Mutex(State())
 
-    public init(session: MatrixSessionPort) { self.session = session }
+    public convenience init(session: MatrixSessionPort) {
+        self.init(session: session, sleep: { try await Task.sleep(for: $0) }, makeController: { () async throws(HaloError) in
+            try await session.sessionVerificationController()
+        })
+    }
+
+    init(
+        session: MatrixSessionPort, sleep: @escaping @Sendable (Duration) async throws -> Void,
+        makeController: @escaping @Sendable () async throws(HaloError) -> any SessionVerificationControllerProtocol
+    ) {
+        self.session = session
+        self.sleep = sleep
+        self.makeController = makeController
+    }
 
     deinit {
         state.withLock { state in
             for handle in state.handles { handle.cancel() }
             state.handles.removeAll()
             state.controller?.setDelegate(delegate: nil)
+            state.lateStart?.cancel()
         }
     }
 
@@ -156,8 +179,8 @@ public final class MatrixEncryptionPort: EncryptionPort {
         let controller = try await ensureVerificationController()
         do {
             try await controller.acceptVerificationRequest()
-            updatePhase(.startingSAS)
-            try await controller.startSasVerification()
+            updatePhaseIfNotComparing(.startingSAS)
+            startLate(controller)
         } catch {
             let mapped = ErrorMapper.map(error)
             updatePhase(.failed(mapped.code))
@@ -167,6 +190,8 @@ public final class MatrixEncryptionPort: EncryptionPort {
 
     public func approveVerification() async throws(HaloError) {
         let controller = try await ensureVerificationController()
+        state.withLock { $0.approving = $0.phase }
+        defer { state.withLock { $0.approving = nil } }
         do {
             updatePhase(.waitingForPartnerConfirmation)
             try await controller.approveVerification()
@@ -222,9 +247,35 @@ public final class MatrixEncryptionPort: EncryptionPort {
         refresh(encryption)
     }
 
-    private func ensureVerificationController() async throws(HaloError) -> SessionVerificationController {
+    /// Only the device that asked for the verification starts the comparison, as soon as its request is accepted. When both
+    /// start, the SDK replaces one device's comparison with the other's, but if that device's own start returns after that, it
+    /// keeps the replaced one: approving it does nothing, and neither device finishes. Some clients wait for the other side to
+    /// start, so this device does it after a while; the SDK ignores that if the comparison has started by then.
+    private func startLate(_ controller: any SessionVerificationControllerProtocol) {
+        let sleep = sleep
+        let task = Task { [weak self] in
+            do { try await sleep(Self.startGrace) } catch { return }  // cancelled: the comparison started, or the request ended
+            guard !Task.isCancelled else { return }
+            do { try await controller.startSasVerification() } catch { self?.updatePhase(.failed(ErrorMapper.map(error).code)) }
+        }
+        let unneeded = state.withLock { state -> Task<Void, Never>? in
+            guard state.phase == .startingSAS else { return task }
+            defer { state.lateStart = task }
+            return state.lateStart
+        }
+        unneeded?.cancel()
+    }
+
+    private func cancelLateStart() {
+        state.withLock { state in
+            state.lateStart?.cancel()
+            state.lateStart = nil
+        }
+    }
+
+    private func ensureVerificationController() async throws(HaloError) -> any SessionVerificationControllerProtocol {
         if let existing = state.withLock({ $0.controller }) { return existing }
-        let controller = try await session.sessionVerificationController()
+        let controller = try await makeController()
         let delegate = VerificationDelegate(
             onRequest: { [weak self] details in
                 // Acknowledge the incoming request off the callback thread, then publish `.incomingRequest`.
@@ -247,10 +298,11 @@ public final class MatrixEncryptionPort: EncryptionPort {
                 }
             },
             onStartSAS: { [weak self] in
+                self?.cancelLateStart()
                 self?.updatePhaseIfNotComparing(.startingSAS)
             },
             onData: { [weak self] phase in
-                self?.updatePhase(phase)
+                self?.showComparison(phase)
             },
             onFail: { [weak self] in
                 self?.updatePhase(.failed("VERIFICATION_FAILED"))
@@ -298,9 +350,20 @@ public final class MatrixEncryptionPort: EncryptionPort {
     private func updatePhase(_ phase: SessionVerificationPhase) {
         let continuations = state.withLock { state -> [AsyncStream<SessionVerificationPhase>.Continuation] in
             state.phase = phase
+            if phase != .startingSAS {
+                state.lateStart?.cancel()
+                state.lateStart = nil
+            }
             return Array(state.phaseContinuations.values)
         }
         for continuation in continuations { continuation.yield(phase) }
+    }
+
+    /// The SDK reports the emoji again when the other device approves first. While this person's approval of the same emoji is
+    /// being taken, that isn't a new question. Different emoji, or the same ones once the approval was taken, always are.
+    private func showComparison(_ phase: SessionVerificationPhase) {
+        guard state.withLock({ $0.approving != phase }) else { return }
+        updatePhase(phase)
     }
 
     private func updatePhaseIfNotComparing(_ phase: SessionVerificationPhase) {
