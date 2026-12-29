@@ -20,7 +20,7 @@ struct NotificationAvatarModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task(id: inputs) {
-            guard inputs.isSignedIn, !inputs.appLockEnabled else { return }
+            // Also when signed out or locked: the publisher then forgets what it had copied.
             await root.notificationAvatars.update(rooms: await root.roomCoordinator.rooms)
         }
     }

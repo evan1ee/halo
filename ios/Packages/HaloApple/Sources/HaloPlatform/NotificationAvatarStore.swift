@@ -54,7 +54,9 @@ public struct NotificationAvatarStore: NotificationAvatarPort {
 
     // MARK: Writing (app)
 
-    public func has(_ avatar: MediaRef) -> Bool {
+    public var capacity: Int { Self.maximumCount }
+
+    @concurrent public func has(_ avatar: MediaRef) async -> Bool {
         let file = file(for: avatar)
         guard FileManager.default.fileExists(atPath: file.path) else { return false }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
@@ -63,8 +65,8 @@ public struct NotificationAvatarStore: NotificationAvatarPort {
 
     @concurrent public func prepare(_ data: Data) async -> Data? { Self.shrink(data) }
 
-    public func save(_ prepared: Data, for avatar: MediaRef) {
-        guard !isLocked(), prepared.count <= Self.maximumBytes else { return }
+    public func save(_ prepared: Data, for avatar: MediaRef) -> Bool {
+        guard !isLocked(), prepared.count <= Self.maximumBytes else { return false }
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -74,13 +76,15 @@ public struct NotificationAvatarStore: NotificationAvatarPort {
             try flagged.setResourceValues(values)
             // Readable while the phone is locked: that is when most notifications arrive.
             try prepared.write(to: file(for: avatar), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        } catch { return }
+        } catch { return false }
         // App Lock may have been turned on, and the folder emptied, between the check and the write.
-        if isLocked() { Self.removeAll(in: root) } else { evict() }
+        guard isLocked() else { return true }
+        Self.removeAll(in: root)
+        return false
     }
 
-    /// Drops the photos unused for longest beyond the limit.
-    private func evict() {
+    /// Drops the photos unused for longest beyond the limit. It only deletes, so it may run beside a sign-out.
+    @concurrent public func trim() async {
         let fm = FileManager.default
         let files = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         guard files.count > Self.maximumCount else { return }

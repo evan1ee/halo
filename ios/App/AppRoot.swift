@@ -95,7 +95,9 @@ final class AppRoot {
     lazy var notificationAvatars = NotificationAvatarPublisher(media: media) { [weak self] in
         guard let self, let account = accountHash.value, !appLock.isEnabled else { return nil }
         let flag = services.appLockFlag
-        return NotificationAvatarStore(root: NotificationAvatarStore.defaultRoot(), account: account, isLocked: { flag.isEnabled })
+        return .init(
+            store: NotificationAvatarStore(root: NotificationAvatarStore.defaultRoot(), account: account, isLocked: { flag.isEnabled }),
+            account: account, lockCount: appLock.timesTurnedOn)
     }
     let previewPolicy: any MediaPreviewPolicyPort
     let roomPort: MatrixRoomPort

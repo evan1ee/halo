@@ -177,6 +177,7 @@ struct AppLockCoordinatorTests {
         let rig = make(enabled: false)
         let changed = await rig.coordinator.setEnabled(true)
         #expect(changed && rig.coordinator.isEnabled && !rig.coordinator.isLocked)
+        #expect(rig.coordinator.timesTurnedOn == 1)
         #expect(rig.preferences.appLockEnabled && rig.flag.isEnabled)
         #expect(rig.authentication.prompts == ["Turn on App Lock"])
     }
@@ -186,7 +187,7 @@ struct AppLockCoordinatorTests {
         let failed = make(enabled: false, answers: [.forbidden])
         #expect(await failed.coordinator.setEnabled(true) == false)
         #expect(!failed.coordinator.isEnabled && !failed.preferences.appLockEnabled && !failed.flag.isEnabled)
-        #expect(failed.coordinator.message != nil)
+        #expect(failed.coordinator.message != nil && failed.coordinator.timesTurnedOn == 0)
 
         let dismissed = make(enabled: false, answers: [.cancelled])
         #expect(await dismissed.coordinator.setEnabled(true) == false)

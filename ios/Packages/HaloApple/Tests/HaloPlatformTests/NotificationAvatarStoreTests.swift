@@ -42,12 +42,12 @@ struct NotificationAvatarStoreTests {
         let root = makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }
         let store = store(root)
-        #expect(!store.has(photo))
+        #expect(await store.has(photo) == false)
         #expect(store.photo(for: photo) == nil)
         let small = try #require(await store.prepare(try testPicture()))
-        store.save(small, for: photo)
+        #expect(store.save(small, for: photo))
 
-        #expect(store.has(photo))
+        #expect(await store.has(photo))
         #expect(store.photo(for: photo) == small)
         #expect(small.count <= NotificationAvatarStore.maximumBytes)
         let source = try #require(CGImageSourceCreateWithData(small as CFData, nil))
@@ -66,7 +66,7 @@ struct NotificationAvatarStoreTests {
         let store = store(root)
         #expect(await store.prepare(Data("not a picture".utf8)) == nil)
         let small = try #require(await store.prepare(try testPicture()))
-        store.save(small, for: photo)
+        #expect(store.save(small, for: photo))
         for bad in [Data(), Data("x".utf8), small.prefix(small.count / 2), try testPicture(), small + Data(count: NotificationAvatarStore.maximumBytes)] {
             try bad.write(to: store.file(for: photo))
             #expect(store.photo(for: photo) == nil, "\(bad.count) bytes")
@@ -81,12 +81,13 @@ struct NotificationAvatarStoreTests {
         let small = try #require(await store.prepare(try testPicture(width: 8, height: 8)))
         let refs = (0..<NotificationAvatarStore.maximumCount).map { MediaRef(token: "p\($0)") }
         for (index, ref) in refs.enumerated() {
-            store.save(small, for: ref)
+            #expect(store.save(small, for: ref))
             try FileManager.default.setAttributes(
                 [.modificationDate: Date(timeIntervalSince1970: Double(index))], ofItemAtPath: store.file(for: ref).path)
         }
-        #expect(store.has(refs[0]), "asking for the oldest makes it a used one")
-        store.save(small, for: photo)
+        #expect(await store.has(refs[0]), "asking for the oldest makes it a used one")
+        #expect(store.save(small, for: photo))
+        await store.trim()
         #expect(store.photo(for: photo) != nil)
         #expect(store.photo(for: refs[0]) != nil)
         #expect(store.photo(for: refs[1]) == nil)
@@ -104,12 +105,12 @@ struct NotificationAvatarStoreTests {
         let flag = AppLockSharedFlag(suiteName: name, notificationAvatars: root)
         let stores = ["a", "b"].map { NotificationAvatarStore(root: root, account: $0, isLocked: { flag.isEnabled }) }
         let small = try #require(await stores[0].prepare(try testPicture()))
-        for store in stores { store.save(small, for: photo) }
-        #expect(stores.allSatisfy { $0.has(photo) })
+        for store in stores { #expect(store.save(small, for: photo)) }
+        for store in stores { #expect(await store.has(photo)) }
 
         flag.setEnabled(true)
         #expect(!FileManager.default.fileExists(atPath: root.path))
-        stores[0].save(small, for: photo)
+        #expect(!stores[0].save(small, for: photo))
         #expect(!FileManager.default.fileExists(atPath: root.path))
 
         // Left behind by a Halo that was killed while turning App Lock on: unreadable, and gone at the next launch.
@@ -133,12 +134,12 @@ struct NotificationAvatarStoreTests {
         let alice = try UserID("@alice:example.org"), bob = try UserID("@bob:example.org")
         let (a, b) = (store(root, account: AccountHash.of(alice)), store(root, account: AccountHash.of(bob)))
         let small = try #require(await a.prepare(try testPicture()))
-        a.save(small, for: photo)
-        b.save(small, for: photo)
+        #expect(a.save(small, for: photo))
+        #expect(b.save(small, for: photo))
 
         await AccountDataEraser.erase(locations, account: bob, keeping: [KeptAccount(userID: alice, storeID: "s")], keychain: InMemoryKeychain())
-        #expect(a.has(photo))
-        #expect(!b.has(photo))
+        #expect(await a.has(photo))
+        #expect(await b.has(photo) == false)
         await AccountDataEraser.erase(locations, account: alice, keychain: InMemoryKeychain())
         #expect(!FileManager.default.fileExists(atPath: root.path))
     }
