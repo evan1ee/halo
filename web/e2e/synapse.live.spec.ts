@@ -8,7 +8,7 @@ async function signIn(page: Page, user: string, password: string) {
   await page.goto('/');
   await page.getByRole('button', { name: /Local Synapse/i }).click();
   await page.getByLabel(/Username or Matrix ID/i).fill(user);
-  await page.getByLabel(/Password/i).fill(password);
+  await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByPlaceholder('Filter rooms…')).toBeVisible({ timeout: 25_000 });
 }
@@ -17,17 +17,18 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
   test.skip(!runLive, 'Set HALO_LIVE_SYNAPSE=1 with local Synapse on :8008 to run live integration tests');
 
   test('logs in, initializes Rust Crypto WASM, creates encrypted room, sends message + Todo + Coin Flip', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
-    await page.goto('/');
-    await page.getByRole('button', { name: /Local Synapse/i }).click();
-    await page.getByLabel(/Username or Matrix ID/i).fill(process.env.HALO_TEST_USER ?? 'halowebtest');
-    await page.getByLabel(/Password/i).fill(process.env.HALO_TEST_PASS ?? 'halo-web-test-pass');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-
-    await expect(page.getByPlaceholder('Filter rooms…')).toBeVisible({ timeout: 25_000 });
+    // Verified browser required to author Halo interactive widgets (Todo / Wheel).
+    verifiable = await createRecoveryAccount();
+    await signIn(page, verifiable.account.user, verifiable.account.password);
+    await page.getByTitle('Settings & Security').click();
+    await page.getByLabel('Recovery key').fill(verifiable.recoveryKey);
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(page.getByText(/^This browser is verified\./)).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
 
     await page.getByTitle('New Chat').click();
     await page.getByPlaceholder(/Design Team/i).fill('Halo Web Live Test');
@@ -52,7 +53,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await page.getByRole('button', { name: 'Wheel / Flip' }).click();
     await page.getByRole('button', { name: /Coin Flip/i }).click();
     await expect(page.getByText('Coin Flip', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Spin', exact: true }).click();
+    await page.getByRole('button', { name: /^Spin\b/ }).click();
     await expect(page.getByText(/Latest:/)).toBeVisible({ timeout: 15_000 });
 
     await page.getByTitle('Settings & Security').click();
@@ -68,7 +69,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await page.goto('/');
     await page.getByRole('button', { name: /Local Synapse/i }).click();
     await page.getByLabel(/Username or Matrix ID/i).fill(process.env.HALO_TEST_USER ?? 'halowebtest');
-    await page.getByLabel(/Password/i).fill(process.env.HALO_TEST_PASS ?? 'halo-web-test-pass');
+    await page.getByRole('textbox', { name: 'Password' }).fill(process.env.HALO_TEST_PASS ?? 'halo-web-test-pass');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByTitle('New Chat').click({ timeout: 25_000 });
     await page.getByPlaceholder(/Design Team/i).fill(roomName);
@@ -79,6 +80,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     const uploads = '**/_matrix/media/v3/upload*';
     await page.route(uploads, (route) => route.abort());
     await page.locator('input[type=file]').setInputFiles({ name: 'passport.txt', mimeType: 'text/plain', buffer: Buffer.from(secret) });
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByRole('alert')).toHaveText("This file couldn't be sent.");
     await page.unroute(uploads);
 
@@ -134,6 +136,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     const picker = page.locator('input[type=file]');
     await picker.setInputFiles({ name: 'cat.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     for (const viewer of [page, receiverPage]) {
       const image = viewer.getByRole('img', { name: 'cat.png' });
       await expect(image).toBeVisible({ timeout: 15_000 });
@@ -143,6 +146,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     // HTML can never open in Halo's origin: it arrives as a download with the original content.
     const html = '<script>alert(1)</script>';
     await picker.setInputFiles({ name: 'page.html', mimeType: 'text/html', buffer: Buffer.from(html) });
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     const link = receiverPage.getByRole('link', { name: /page\.html/ });
     await expect(link).toBeVisible({ timeout: 15_000 });
     const type = await link.evaluate(async (a: HTMLAnchorElement) => (await (await fetch(a.href)).blob()).type);
@@ -161,6 +165,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
       await route.fulfill({ response, body });
     });
     await picker.setInputFiles({ name: 'tampered.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(receiverPage.getByText("This file couldn't be decrypted.")).toBeVisible({ timeout: 15_000 });
     await expect(receiverPage.getByRole('img', { name: 'tampered.png' })).toHaveCount(0);
     await receiverContext.close();
@@ -235,7 +240,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     const other = await (await browser.newContext()).newPage();
     await signIn(other, user, password);
     await other.getByPlaceholder('Filter rooms…').fill(roomName);
-    await other.getByText(roomName).first().click();
+    await other.getByRole('button', { name: roomName }).first().click();
     await openLedger(other);
     await expect(other.getByText(/can't read how it started/)).toBeVisible({ timeout: 15_000 });
     await expect(other.getByRole('button', { name: /Initialize/ })).toHaveCount(0);
@@ -320,7 +325,7 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     await send('Lunch at one');
     await expect(room.getByText('Lunch at one', { exact: true })).toBeVisible({ timeout: 15_000 });
     await room.getByText('Lunch at one', { exact: true }).hover();
-    await room.getByTitle('Reply').click();
+    await room.getByTitle('Reply', { exact: true }).click();
     await send('See you there');
 
     for (const step of ['live', 'reloaded']) {

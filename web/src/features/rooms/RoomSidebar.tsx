@@ -327,6 +327,7 @@ export function RoomSidebar({
               key={space.roomId}
               type="button"
               onClick={() => (active ? onOpenSpaceHome(space.roomId) : setSelectedSpace(space.roomId))}
+              aria-label={active ? `${space.name} (open Space home)` : space.name}
               title={active ? 'Open Space home' : space.name}
               className={cn(
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',

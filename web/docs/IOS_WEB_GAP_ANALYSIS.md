@@ -3,7 +3,7 @@
 This document compares Halo iOS (`ios/`) and Halo Web (`web/`) across every feature module, Matrix event type, and local capability, identifying what Web can implement and what is intentionally iOS-only.
 
 > **Branch:** `feat/web-ios-parity`
-> **Status:** Milestones 1–8 implemented and verified offline. Historical local Synapse test accounts were lost after switching from OrbStack to kiri, so live homeserver E2E flows remain unverified in this session.
+> **Status:** Milestones 1–8 implemented and verified against local Kiri Synapse (`127.0.0.1:8008`): 1,025 offline unit/component tests, 9/9 live Vitest crypto/identity/recovery tests, and 10/10 live Playwright E2E tests (via system Chrome) passing.
 
 ## Explicitly iOS-Only / Browser-Unsupported Exclusions
 

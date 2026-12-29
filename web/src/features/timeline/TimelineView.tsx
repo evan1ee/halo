@@ -69,7 +69,8 @@ import type { MatrixLinkTarget } from '@/domain/matrixLink';
 import { filterMentionCandidates, findMentionQuery, insertMention } from '@/domain/mentions';
 import { groupTimelineRows } from '@/domain/photoStack';
 import { buildRoomDashboard } from '@/domain/roomDashboard';
-import { getRoomPinnedEventIds, pinEvent, unpinEvent } from '@/matrix/pins';
+import { ClientEvent, RoomStateEvent, type MatrixEvent } from 'matrix-js-sdk';
+import { getRoomPinnedEventIds, PERSONAL_PINS_ACCOUNT_DATA, pinEvent, unpinEvent } from '@/matrix/pins';
 import { HaloStorage } from '@/storage/haloDb';
 import { ArticleComposerModal } from './ArticleComposerModal';
 import { EmojiPickerPopover } from './EmojiPickerPopover';
@@ -273,6 +274,26 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       nowMs: 0,
     });
   }, [timeline, activeBadges, myUserId]);
+
+  useEffect(() => {
+    if (!sdkClient || !activeRoomId) return;
+    const onStateEvent = (event: MatrixEvent) => {
+      if (event.getRoomId() === activeRoomId && event.getType() === 'm.room.pinned_events') {
+        setPinsVersion((v) => v + 1);
+      }
+    };
+    const onAccountData = (event: MatrixEvent) => {
+      if (event.getType() === PERSONAL_PINS_ACCOUNT_DATA) {
+        setPinsVersion((v) => v + 1);
+      }
+    };
+    sdkClient.on(RoomStateEvent.Events, onStateEvent);
+    sdkClient.on(ClientEvent.AccountData, onAccountData);
+    return () => {
+      sdkClient.off(RoomStateEvent.Events, onStateEvent);
+      sdkClient.off(ClientEvent.AccountData, onAccountData);
+    };
+  }, [sdkClient, activeRoomId]);
 
   const pins = useMemo(() => {
     if (!sdkClient || !activeRoomId) return { roomPins: [], personalPins: [], merged: [] };
@@ -993,6 +1014,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           <Button
                             variant="ghost"
                             size="iconSm"
+                            disabled={!item.eventId.startsWith('$')}
                             onClick={() => setEditingItem(item)}
                             title="Edit"
                           >
@@ -1016,7 +1038,13 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         <Button variant="ghost" size="iconSm" onClick={() => setForwardItems([item])} title="Forward">
                           <Forward className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="iconSm" onClick={() => void handlePin(item.eventId)} title="Pin message">
+                        <Button
+                          variant="ghost"
+                          size="iconSm"
+                          disabled={!item.eventId.startsWith('$')}
+                          onClick={() => void handlePin(item.eventId)}
+                          title="Pin message"
+                        >
                           <Pin className="h-3.5 w-3.5" />
                         </Button>
                         <Button variant="ghost" size="iconSm" onClick={() => void handleRemind(item)} title="Remind me in 1h">
