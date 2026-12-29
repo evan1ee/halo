@@ -30,6 +30,11 @@ export async function scheduleTextMessage(
   delayMs: number,
   options?: { replyToEventId?: string },
 ): Promise<string> {
+  // Fail closed: never send plaintext in an encrypted room if crypto isn't initialized.
+  if (client.isRoomEncrypted(roomId) && !client.getCrypto()) {
+    throw new Error('Encryption is not ready; refusing to schedule plaintext message in an encrypted room.');
+  }
+
   const formatted = formatOutgoingMessage(body);
   const content: Record<string, unknown> = buildFormattedMessageFields(formatted);
   if (options?.replyToEventId) {
@@ -39,25 +44,16 @@ export async function scheduleTextMessage(
     content['m.mentions'] = { user_ids: formatted.mentions };
   }
 
-  const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
-  const token = client.getAccessToken();
-  const txnId = `halo_sched_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  const url = `${baseUrl}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${encodeURIComponent(txnId)}?org.matrix.msc4140.delay=${Math.round(delayMs)}`;
-
-  const resp = await fetch(url, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(content),
-  });
-  if (!resp.ok) {
-    throw new Error(`Could not schedule message (${resp.status}).`);
-  }
-  const json = (await resp.json()) as { delay_id?: string };
-  if (!json.delay_id) throw new Error('Homeserver did not return a delay_id.');
-  return json.delay_id;
+  // Routes through matrix-js-sdk's encryptEventIfNeeded so encrypted rooms send Megolm ciphertext.
+  const resp = await client._unstable_sendDelayedEvent(
+    roomId,
+    Math.round(delayMs),
+    null,
+    'm.room.message' as never,
+    content as never,
+  );
+  if (!resp.delay_id) throw new Error('Homeserver did not return a delay_id.');
+  return resp.delay_id;
 }
 
 export async function listScheduledEvents(client: MatrixClient): Promise<ScheduledEventSummary[]> {
