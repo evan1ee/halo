@@ -201,6 +201,7 @@ export function buildCardRootContent(params: {
   category: CardCategory;
   title: string;
   description?: string;
+  artTemplate?: string;
   emoji?: string;
   recipient: string;
   expiresAt?: number;
@@ -211,7 +212,7 @@ export function buildCardRootContent(params: {
     category: params.category,
     title: params.title.trim(),
     art: {
-      template: params.template,
+      template: params.artTemplate ?? params.template,
       ...(params.emoji ? { emoji: params.emoji } : {}),
     },
     recipient: params.recipient,

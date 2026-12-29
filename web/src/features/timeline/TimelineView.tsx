@@ -377,7 +377,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       {item.poll ? (
                         <PollCard roomId={activeRoomId} poll={item.poll} myUserId={myUserId} />
                       ) : item.interactive?.kind === 'list' ? (
-                        <ListCard roomId={activeRoomId} list={item.interactive.state} myUserId={myUserId} />
+                        <ListCard roomId={activeRoomId} list={item.interactive.state} myUserId={myUserId} roomMembers={roomMembers} />
                       ) : item.interactive?.kind === 'ledger' ? (
                         <LedgerCard
                           roomId={activeRoomId}

@@ -19,7 +19,11 @@ import { buildListRootContent, type ListMode } from '@/domain/interactive/list';
 import { buildLedgerRootContent } from '@/domain/interactive/ledger';
 import { buildCoinFlipRootContent, buildWheelRootContent } from '@/domain/interactive/wheel';
 import { buildCardRootContent, CARD_CATEGORIES, type CardCategory } from '@/domain/interactive/card';
+import { CARD_ARTWORKS, CARD_TEMPLATES, resolveCardArtwork, type CardArtworkId } from '@/domain/interactive/cardCatalog';
 import { buildPollStartContent } from '@/domain/interactive/poll';
+import { CustomEffectEditorModal } from '@/features/effects/CustomEffectEditorModal';
+import { HaloStorage, type CustomEffectRecord } from '@/storage/haloDb';
+import { useAuthStore } from '@/stores/authStore';
 import { generateRandomId, generateUuid } from '@/lib/utils';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { haloMatrix } from '@/matrix/client';
@@ -51,11 +55,13 @@ export function HaloComposerModals({
   activeModal,
   onClose,
 }: HaloComposerModalsProps) {
+  const { session, preferences, updatePreferences } = useAuthStore();
   const [busy, setBusy] = useState(false);
 
   const [pollQ, setPollQ] = useState('');
   const [pollOpts, setPollOpts] = useState(['', '']);
   const [pollSecret, setPollSecret] = useState(false);
+  const [pollMaxSel, setPollMaxSel] = useState(1);
 
   const [listTitle, setListTitle] = useState('');
   const [listMode, setListMode] = useState<ListMode>('todo');
@@ -65,19 +71,41 @@ export function HaloComposerModals({
   const [ledgerCurrency, setLedgerCurrency] = useState('USD');
 
   const [wheelTitle, setWheelTitle] = useState('');
-  const [wheelItemsText, setWheelItemsText] = useState('Ramen\nSushi\nTacos\nPizza');
-  const [wheelMaxPlays, setWheelMaxPlays] = useState('');
+  const [wheelDesc, setWheelDesc] = useState('');
+  const [wheelItems, setWheelItems] = useState<Array<{ label: string; weight: number; lose: boolean }>>([
+    { label: 'Ramen', weight: 1, lose: false },
+    { label: 'Sushi', weight: 1, lose: false },
+    { label: 'Tacos', weight: 1, lose: false },
+    { label: 'Pizza', weight: 1, lose: false },
+  ]);
+  const [wheelUnlimited, setWheelUnlimited] = useState(false);
+  const [wheelMaxPlays, setWheelMaxPlays] = useState('1');
 
   const [diceCount, setDiceCount] = useState(2);
   const [diceSides, setDiceSides] = useState(6);
 
   const [effectSearch, setEffectSearch] = useState('');
-  const [effectCategory, setEffectCategory] = useState<EffectCategory | 'all'>('all');
+  const [effectCategory, setEffectCategory] = useState<EffectCategory | 'all' | 'favorites' | 'mine'>('all');
   const [selectedEffect, setSelectedEffect] = useState('firework_burst');
+  const [customEffects, setCustomEffects] = useState<CustomEffectRecord[]>([]);
+  const [selectedCustomRecipe, setSelectedCustomRecipe] = useState<CustomEffectRecord | null>(null);
+  const [customEditorOpen, setCustomEditorOpen] = useState(false);
+  const [editingCustom, setEditingCustom] = useState<CustomEffectRecord | null>(null);
   const [effectIntensity, setEffectIntensity] = useState<1 | 2 | 3>(2);
   const [effectText, setEffectText] = useState('');
   const [previewRun, setPreviewRun] = useState(0);
   const [previewMessage, setPreviewMessage] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (activeModal !== 'effect' || !session?.userId) return;
+    let active = true;
+    void HaloStorage.listCustomEffects(session.userId).then((rows) => {
+      if (active) setCustomEffects(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeModal, session?.userId]);
 
   useEffect(() => {
     const trimmed = effectText.trim();
@@ -94,11 +122,18 @@ export function HaloComposerModals({
     return () => window.clearTimeout(timer);
   }, [effectText]);
 
+  const [cardTemplateId, setCardTemplateId] = useState('custom');
+  const [cardArtTemplate, setCardArtTemplate] = useState<CardArtworkId>('rose');
   const [cardTitle, setCardTitle] = useState('');
   const [cardDesc, setCardDesc] = useState('');
   const [cardCategory, setCardCategory] = useState<CardCategory>('gift');
-  const [cardEmoji, setCardEmoji] = useState('☕');
+  const [cardEmoji, setCardEmoji] = useState('🎁');
+  const [cardExpiryPreset, setCardExpiryPreset] = useState<'none' | '1w' | '1m' | '3m' | 'custom'>('none');
+  const [cardExpiryDate, setCardExpiryDate] = useState('');
   const [cardRecipientDraft, setCardRecipientDraft] = useState<{ roomId: string; value: string } | null>(null);
+  const isRoomEncrypted = useMatrixStore(
+    (s) => s.rooms.find((r) => r.roomId === roomId)?.isEncrypted ?? true,
+  );
 
   const [locationLat, setLocationLat] = useState('');
   const [locationLon, setLocationLon] = useState('');
@@ -124,10 +159,12 @@ export function HaloComposerModals({
         question: pollQ.trim(),
         answers: cleanOpts.map((text) => ({ id: generateRandomId(6), text })),
         kind: pollSecret ? 'undisclosed' : 'disclosed',
+        maxSelections: Math.max(1, Math.min(cleanOpts.length, pollMaxSel)),
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
       setPollQ('');
       setPollOpts(['', '']);
+      setPollMaxSel(1);
       onClose();
     } finally {
       setBusy(false);
@@ -173,17 +210,23 @@ export function HaloComposerModals({
   async function submitWheel(coinFlipPreset = false) {
     setBusy(true);
     try {
+      const cleanItems = wheelItems
+        .map((i) => ({ ...i, label: i.label.trim() }))
+        .filter((i) => i.label.length > 0)
+        .slice(0, 50);
+      if (!coinFlipPreset && cleanItems.length < 2) return;
       const content = coinFlipPreset
         ? buildCoinFlipRootContent()
         : buildWheelRootContent({
             title: wheelTitle.trim() || 'Lucky Wheel',
-            items: wheelItemsText
-              .split('\n')
-              .map((l) => l.trim())
-              .filter(Boolean)
-              .slice(0, 50)
-              .map((label) => ({ id: generateRandomId(6), label, weight: 1 })),
-            maxPlays: wheelMaxPlays ? Math.max(1, Math.min(100, Number(wheelMaxPlays))) : undefined,
+            description: wheelDesc.trim() || undefined,
+            items: cleanItems.map((i) => ({
+              id: generateRandomId(6),
+              label: i.label,
+              weight: Math.max(1, Math.min(10_000, Math.floor(i.weight || 1))),
+              lose: i.lose,
+            })),
+            maxPlays: wheelUnlimited ? undefined : Math.max(1, Math.min(100, Number(wheelMaxPlays) || 1)),
           });
       await haloMatrix.sendCustomEvent(roomId, 'm.room.message', content);
       onClose();
@@ -210,10 +253,16 @@ export function HaloComposerModals({
     setBusy(true);
     try {
       const content = buildEffectRootContent({
-        effectId: selectedEffect,
+        effectId: selectedCustomRecipe?.id ?? selectedEffect,
         text: trimmed || undefined,
         intensity: effectIntensity,
       });
+      if (selectedCustomRecipe) {
+        const inner = content['one.mbm.halo.interactive'] as Record<string, unknown>;
+        const data = inner.data as Record<string, unknown>;
+        data.recipe = selectedCustomRecipe.recipe;
+        content.body = `${selectedCustomRecipe.emoji} ${trimmed || `sent ${selectedCustomRecipe.name}`}`;
+      }
       await haloMatrix.sendCustomEvent(roomId, 'm.room.message', content);
       setEffectText('');
       setPreviewMessage(undefined);
@@ -228,14 +277,25 @@ export function HaloComposerModals({
     if (!cardTitle.trim() || !rec.startsWith('@') || rec === myUserId) return;
     setBusy(true);
     try {
+      let expiresAt: number | undefined;
+      const now = Date.now();
+      if (cardExpiryPreset === '1w') expiresAt = now + 7 * 86_400_000;
+      else if (cardExpiryPreset === '1m') expiresAt = now + 30 * 86_400_000;
+      else if (cardExpiryPreset === '3m') expiresAt = now + 90 * 86_400_000;
+      else if (cardExpiryPreset === 'custom' && cardExpiryDate) {
+        const parsed = Date.parse(`${cardExpiryDate}T23:59:59Z`);
+        if (Number.isFinite(parsed) && parsed > now) expiresAt = parsed;
+      }
       const content = buildCardRootContent({
         cardId: generateUuid(),
-        template: cardCategory,
+        template: cardTemplateId,
         category: cardCategory,
         title: cardTitle.trim(),
         description: cardDesc.trim() || undefined,
+        artTemplate: cardArtTemplate,
         emoji: cardEmoji.trim() || '🎁',
         recipient: rec,
+        expiresAt,
       });
       await haloMatrix.sendCustomEvent(roomId, 'm.room.message', content);
       setCardTitle('');
@@ -246,10 +306,15 @@ export function HaloComposerModals({
     }
   }
 
-  const filteredEffects = searchEffects(effectSearch).filter(
-    (e) => effectCategory === 'all' || e.category === effectCategory,
-  );
+  const favoriteSet = new Set(preferences.favoriteEffects);
+  const filteredEffects = searchEffects(effectSearch).filter((e) => {
+    if (effectCategory === 'all') return true;
+    if (effectCategory === 'favorites') return favoriteSet.has(e.id);
+    if (effectCategory === 'mine') return false;
+    return e.category === effectCategory;
+  });
   const selectedEffectEntry = EFFECT_BY_ID.get(selectedEffect);
+  const cardArt = resolveCardArtwork(cardArtTemplate, cardCategory);
   const effectTextLen = Array.from(effectText.trim()).length;
   const effectTextValid = effectTextLen <= EFFECT_PICKER_MAX_MESSAGE_LENGTH;
   const previewSeed = (BigInt(previewRun) * 0x9e37_79b9n + 1n) & 0xffff_ffff_ffff_ffffn;
@@ -279,11 +344,22 @@ export function HaloComposerModals({
                   placeholder={`Option ${idx + 1}`}
                 />
               ))}
-              {pollOpts.length < 8 && (
+              {pollOpts.length < 20 && (
                 <Button size="small" variant="secondary" onClick={() => setPollOpts([...pollOpts, ''])}>
-                  + Add option
+                  + Add option ({pollOpts.length}/20)
                 </Button>
               )}
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <label className="text-[var(--halo-text-secondary)]">Max selections per voter</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={Math.max(1, pollOpts.length)}
+                  value={pollMaxSel}
+                  onChange={(e) => setPollMaxSel(Math.max(1, Math.min(pollOpts.length, Number(e.target.value) || 1)))}
+                  className="h-8 w-20 text-xs"
+                />
+              </div>
               <label className="flex items-center gap-2 text-xs cursor-pointer">
                 <input
                   type="checkbox"
@@ -370,19 +446,64 @@ export function HaloComposerModals({
               </Button>
               <div className="text-center text-[11px] text-[var(--halo-text-secondary)]">or build a custom wheel</div>
               <Input value={wheelTitle} onChange={(e) => setWheelTitle(e.target.value)} placeholder="Wheel title (e.g. Lunch Roulette)" />
-              <textarea
-                value={wheelItemsText}
-                onChange={(e) => setWheelItemsText(e.target.value)}
-                rows={4}
-                placeholder="One option per line (2–50 items)"
-                className="w-full rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] p-3 text-sm focus:outline-none focus:border-[var(--halo-accent)]"
-              />
-              <Input
-                type="number"
-                value={wheelMaxPlays}
-                onChange={(e) => setWheelMaxPlays(e.target.value)}
-                placeholder="Max spins per person (optional)"
-              />
+              <Input value={wheelDesc} onChange={(e) => setWheelDesc(e.target.value)} placeholder="Optional description…" />
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                {wheelItems.map((slice, idx) => (
+                  <div key={idx} className="flex items-center gap-1.5 text-xs">
+                    <Input
+                      value={slice.label}
+                      onChange={(e) => setWheelItems((prev) => prev.map((it, i) => (i === idx ? { ...it, label: e.target.value } : it)))}
+                      placeholder={`Slice ${idx + 1}`}
+                      className="h-8 flex-1 text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={1}
+                      max={10000}
+                      value={slice.weight}
+                      onChange={(e) => setWheelItems((prev) => prev.map((it, i) => (i === idx ? { ...it, weight: Math.max(1, Number(e.target.value) || 1) } : it)))}
+                      title="Weight"
+                      aria-label={`Slice ${idx + 1} weight`}
+                      className="h-8 w-16 text-xs"
+                    />
+                    <label className="inline-flex items-center gap-1 text-[10px] text-[var(--halo-text-secondary)] whitespace-nowrap cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={slice.lose}
+                        onChange={(e) => setWheelItems((prev) => prev.map((it, i) => (i === idx ? { ...it, lose: e.target.checked } : it)))}
+                      />
+                      Miss
+                    </label>
+                    {wheelItems.length > 2 && (
+                      <Button size="small" variant="ghost" onClick={() => setWheelItems((prev) => prev.filter((_, i) => i !== idx))} className="h-7 px-1.5">
+                        ×
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {wheelItems.length < 50 && (
+                <Button size="small" variant="secondary" onClick={() => setWheelItems((prev) => [...prev, { label: '', weight: 1, lose: false }])}>
+                  + Add slice
+                </Button>
+              )}
+              <div className="flex items-center gap-3 text-xs">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" checked={wheelUnlimited} onChange={(e) => setWheelUnlimited(e.target.checked)} />
+                  Unlimited spins
+                </label>
+                {!wheelUnlimited && (
+                  <Input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={wheelMaxPlays}
+                    onChange={(e) => setWheelMaxPlays(e.target.value)}
+                    placeholder="Max spins/person"
+                    className="h-8 w-28 text-xs"
+                  />
+                )}
+              </div>
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
                 <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitWheel(false)}>
@@ -455,8 +576,9 @@ export function HaloComposerModals({
               >
                 <EffectPlayer
                   key={previewKey}
-                  effect={selectedEffect}
+                  effect={selectedCustomRecipe?.id ?? selectedEffect}
                   seed={previewSeed}
+                  recipe={selectedCustomRecipe?.recipe}
                   intensity={wireIntensityToPlayer(effectIntensity)}
                   message={previewMessage}
                   sound={false}
@@ -465,7 +587,9 @@ export function HaloComposerModals({
                 />
                 <div className="pointer-events-none absolute inset-x-3 bottom-2 flex items-center justify-between text-xs font-semibold text-white/95 drop-shadow">
                   <span>
-                    {selectedEffectEntry?.emoji} {selectedEffectEntry?.label}
+                    {selectedCustomRecipe
+                      ? `${selectedCustomRecipe.emoji} ${selectedCustomRecipe.name}`
+                      : `${selectedEffectEntry?.emoji} ${selectedEffectEntry?.label}`}
                   </span>
                 </div>
               </div>
@@ -528,6 +652,28 @@ export function HaloComposerModals({
                 >
                   All
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setEffectCategory('favorites')}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                    effectCategory === 'favorites'
+                      ? 'bg-[var(--halo-accent)] text-[var(--halo-on-accent)]'
+                      : 'bg-[var(--halo-bg-secondary)] text-[var(--halo-text-secondary)]'
+                  }`}
+                >
+                  ★ Saved ({preferences.favoriteEffects.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEffectCategory('mine')}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                    effectCategory === 'mine'
+                      ? 'bg-[var(--halo-accent)] text-[var(--halo-on-accent)]'
+                      : 'bg-[var(--halo-bg-secondary)] text-[var(--halo-text-secondary)]'
+                  }`}
+                >
+                  Mine ({customEffects.length})
+                </button>
                 {EFFECT_CATEGORY_ORDER.map((cat) => (
                   <button
                     key={cat}
@@ -544,26 +690,97 @@ export function HaloComposerModals({
                 ))}
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1">
-                {filteredEffects.map((ef) => (
-                  <button
-                    key={ef.id}
-                    type="button"
+              {effectCategory === 'mine' ? (
+                <div className="space-y-2">
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    className="w-full"
                     onClick={() => {
-                      setSelectedEffect(ef.id);
-                      setPreviewRun(0);
+                      setEditingCustom(null);
+                      setCustomEditorOpen(true);
                     }}
-                    className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs text-left cursor-pointer ${
-                      selectedEffect === ef.id
-                        ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/10 font-medium'
-                        : 'border-[var(--halo-border)] hover:bg-[var(--halo-bg-secondary)]'
-                    }`}
                   >
-                    <span>{ef.emoji}</span>
-                    <span className="truncate">{ef.label}</span>
-                  </button>
-                ))}
-              </div>
+                    + Create Custom Effect (Schema 5)
+                  </Button>
+                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
+                    {customEffects.map((cf) => (
+                      <div
+                        key={cf.id}
+                        className={`flex items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-xs ${
+                          selectedCustomRecipe?.id === cf.id
+                            ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/10 font-medium'
+                            : 'border-[var(--halo-border)]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCustomRecipe(cf);
+                            setPreviewRun(0);
+                          }}
+                          className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <span>{cf.emoji}</span>
+                          <span className="truncate">{cf.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCustom(cf);
+                            setCustomEditorOpen(true);
+                          }}
+                          className="text-[10px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1">
+                  {filteredEffects.map((ef) => {
+                    const isFav = favoriteSet.has(ef.id);
+                    return (
+                      <div
+                        key={ef.id}
+                        className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs text-left ${
+                          !selectedCustomRecipe && selectedEffect === ef.id
+                            ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/10 font-medium'
+                            : 'border-[var(--halo-border)] hover:bg-[var(--halo-bg-secondary)]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCustomRecipe(null);
+                            setSelectedEffect(ef.id);
+                            setPreviewRun(0);
+                          }}
+                          className="flex items-center gap-1 min-w-0 flex-1 cursor-pointer"
+                        >
+                          <span>{ef.emoji}</span>
+                          <span className="truncate">{ef.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={isFav ? `Unfavorite ${ef.label}` : `Favorite ${ef.label}`}
+                          onClick={() => {
+                            const next = isFav
+                              ? preferences.favoriteEffects.filter((id) => id !== ef.id)
+                              : [...preferences.favoriteEffects, ef.id];
+                            void updatePreferences({ favoriteEffects: next });
+                          }}
+                          className={`text-[11px] cursor-pointer ${isFav ? 'text-[var(--halo-warning)]' : 'text-[var(--halo-text-secondary)]/50 hover:text-[var(--halo-warning)]'}`}
+                        >
+                          {isFav ? '★' : '☆'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
@@ -587,6 +804,74 @@ export function HaloComposerModals({
               <DialogDescription>Issue a redeemable promise or gift card.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
+              {!isRoomEncrypted && (
+                <p role="note" className="rounded-lg border border-[var(--halo-warning)]/40 bg-[var(--halo-warning)]/10 px-3 py-1.5 text-[11px] text-[var(--halo-warning)]">
+                  This room is not encrypted. Card titles and notes will be visible to the homeserver.
+                </p>
+              )}
+
+              {/* Live preview */}
+              <div
+                className="rounded-[var(--halo-radius-medium)] p-4 space-y-1.5"
+                style={{
+                  background: cardArt.gradientCss,
+                  color: cardArt.usesDarkText ? '#1F1A14' : '#FFFFFF',
+                  boxShadow: `inset 0 0 0 1px ${cardArt.frameColor}`,
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">{cardEmoji || '🎁'}</span>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm truncate">{cardTitle || 'Card Title'}</div>
+                    <div className="text-[11px] opacity-80 capitalize">{cardCategory}</div>
+                  </div>
+                </div>
+                {cardDesc && <p className="text-xs opacity-90 line-clamp-2">{cardDesc}</p>}
+              </div>
+
+              {/* Template gallery */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {CARD_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => {
+                      setCardTemplateId(tpl.id);
+                      setCardCategory(tpl.category);
+                      setCardArtTemplate(tpl.artwork);
+                      setCardEmoji(tpl.emoji);
+                      if (tpl.id !== 'custom') {
+                        setCardTitle(tpl.title);
+                        setCardDesc(tpl.description);
+                      }
+                    }}
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] cursor-pointer ${
+                      cardTemplateId === tpl.id
+                        ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium'
+                        : 'border-[var(--halo-border)]'
+                    }`}
+                  >
+                    {tpl.emoji} {tpl.title}
+                  </button>
+                ))}
+              </div>
+
+              {/* Artwork swatches */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {CARD_ARTWORKS.map((art) => (
+                  <button
+                    key={art.id}
+                    type="button"
+                    title={art.label}
+                    onClick={() => setCardArtTemplate(art.id)}
+                    className={`h-7 w-10 shrink-0 rounded-md cursor-pointer ${
+                      cardArtTemplate === art.id ? 'ring-2 ring-[var(--halo-accent)] ring-offset-1' : 'opacity-80 hover:opacity-100'
+                    }`}
+                    style={{ background: art.gradientCss }}
+                  />
+                ))}
+              </div>
+
               <div className="flex gap-2">
                 <Input
                   value={cardEmoji}
@@ -594,37 +879,85 @@ export function HaloComposerModals({
                   className="w-16 text-center text-lg"
                   aria-label="Card emoji"
                 />
-                <Input
-                  value={cardTitle}
-                  onChange={(e) => setCardTitle(e.target.value)}
-                  placeholder="Card title (e.g. Free Coffee On Me)"
-                  className="flex-1"
-                />
+                <div className="flex-1 space-y-0.5">
+                  <Input
+                    value={cardTitle}
+                    onChange={(e) => setCardTitle(e.target.value.slice(0, 80))}
+                    maxLength={80}
+                    placeholder="Card title (e.g. Free Coffee On Me)"
+                  />
+                  <div className="text-right text-[10px] text-[var(--halo-text-secondary)]">{cardTitle.length}/80</div>
+                </div>
               </div>
-              <select
-                value={cardCategory}
-                onChange={(e) => setCardCategory(e.target.value as CardCategory)}
-                className="h-10 w-full rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 text-sm"
-              >
-                {CARD_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c.charAt(0).toUpperCase() + c.slice(1)}
-                  </option>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={cardCategory}
+                  onChange={(e) => setCardCategory(e.target.value as CardCategory)}
+                  className="h-9 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-2.5 text-xs"
+                >
+                  {CARD_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c.charAt(0).toUpperCase() + c.slice(1)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={cardRecipient}
+                  onChange={(e) => setCardRecipient(e.target.value)}
+                  aria-label="Recipient"
+                  className="h-9 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-2.5 text-xs"
+                >
+                  <option value="">Select recipient…</option>
+                  {roomMembers
+                    .filter((m) => m !== myUserId)
+                    .map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                </select>
+              </div>
+              <div className="space-y-0.5">
+                <Input
+                  value={cardDesc}
+                  onChange={(e) => setCardDesc(e.target.value.slice(0, 500))}
+                  maxLength={500}
+                  placeholder="Optional note or terms…"
+                />
+                <div className="text-right text-[10px] text-[var(--halo-text-secondary)]">{cardDesc.length}/500</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-[var(--halo-text-secondary)]">Expires:</span>
+                {([
+                  ['none', 'Never'],
+                  ['1w', '1 week'],
+                  ['1m', '1 month'],
+                  ['3m', '3 months'],
+                  ['custom', 'Date'],
+                ] as const).map(([preset, label]) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCardExpiryPreset(preset)}
+                    className={`rounded-full px-2 py-0.5 border cursor-pointer ${
+                      cardExpiryPreset === preset
+                        ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium'
+                        : 'border-[var(--halo-border)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
                 ))}
-              </select>
-              <Input
-                value={cardRecipient}
-                onChange={(e) => setCardRecipient(e.target.value)}
-                placeholder="Recipient (@user:server)"
-              />
-              <Input
-                value={cardDesc}
-                onChange={(e) => setCardDesc(e.target.value)}
-                placeholder="Optional note or terms…"
-              />
+                {cardExpiryPreset === 'custom' && (
+                  <input
+                    type="date"
+                    value={cardExpiryDate}
+                    onChange={(e) => setCardExpiryDate(e.target.value)}
+                    className="h-7 rounded border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-2 text-xs"
+                  />
+                )}
+              </div>
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="compact" onClick={onClose}>Cancel</Button>
-                <Button variant="accent" size="compact" disabled={busy || isHeldBack} onClick={() => void submitCard()}>
+                <Button variant="accent" size="compact" disabled={busy || isHeldBack || !cardTitle.trim() || !cardRecipient} onClick={() => void submitCard()}>
                   Issue Card
                 </Button>
               </div>
@@ -735,6 +1068,25 @@ export function HaloComposerModals({
           </>
         )}
       </DialogContent>
+
+      {session?.userId && (
+        <CustomEffectEditorModal
+          open={customEditorOpen}
+          onOpenChange={setCustomEditorOpen}
+          userId={session.userId}
+          initial={editingCustom}
+          onSaved={(saved) => {
+            setCustomEffects((prev) => [saved, ...prev.filter((c) => c.id !== saved.id)]);
+            setSelectedCustomRecipe(saved);
+            setEffectCategory('mine');
+            setPreviewRun(0);
+          }}
+          onDeleted={(id) => {
+            setCustomEffects((prev) => prev.filter((c) => c.id !== id));
+            if (selectedCustomRecipe?.id === id) setSelectedCustomRecipe(null);
+          }}
+        />
+      )}
     </Dialog>
   );
 }

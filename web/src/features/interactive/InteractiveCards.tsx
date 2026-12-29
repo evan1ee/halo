@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -24,6 +24,11 @@ import { buildPollEndContent, buildPollResponseContent, type PollState } from '@
 import { formatCoinAmount } from '@/domain/coin/protocol';
 import type { CoinLedgerState } from '@/domain/coin/reducer';
 import type { LifeShareSnapshot } from '@/domain/lifeshare/codec';
+import { formatDueDayLabel, isDueDayOverdue } from '@/domain/interactive/dueDay';
+import { allowedCardOps, resolveCardArtwork } from '@/domain/interactive/cardCatalog';
+import { CardDetailModal } from '@/features/cards/CardDetailModal';
+import { CoinEntryModal } from '@/features/coin/CoinEntryModal';
+import type { CoinChainEntry } from '@/domain/coin/reducer';
 import { cn, generateRandomId, generateUuid } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useMatrixStore } from '@/stores/matrixStore';
@@ -65,6 +70,7 @@ export function PollCard({
 
   async function endPoll() {
     if (busy || poll.ended) return;
+    if (!window.confirm('End this poll? Nobody will be able to vote after this.')) return;
     setBusy(true);
     try {
       const { eventType, content } = buildPollEndContent(poll.eventId, `Poll ended: ${poll.question}`);
@@ -146,16 +152,70 @@ export function ListCard({
   roomId,
   list,
   myUserId,
+  roomMembers = [],
 }: {
   roomId: string;
   list: ListState;
   myUserId: string;
+  roomMembers?: string[];
 }) {
   const [newText, setNewText] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [dueDraft, setDueDraft] = useState('');
+  const [assignDraft, setAssignDraft] = useState('');
   const isHeldBack = useIsHeldBack();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const doneCount = list.items.filter((i) => i.checked).length;
+
+  async function saveItemEdit(itemId: string, currentAssignee?: string, currentDue?: string) {
+    if (list.closed || busyId || isHeldBack) return;
+    const item = list.items.find((i) => i.id === itemId);
+    if (!item) return;
+    setBusyId(itemId);
+    try {
+      const trimmed = editDraft.trim();
+      if (trimmed && trimmed !== item.text) {
+        const { eventType, content } = buildListOp({
+          rootEventId: list.eventId,
+          op: 'item.edit',
+          opId: generateUuid(),
+          data: { item: itemId, text: trimmed },
+        });
+        await haloMatrix.sendCustomEvent(roomId, eventType, content);
+      }
+      if ((dueDraft || undefined) !== currentDue) {
+        const { eventType, content } = buildListOp({
+          rootEventId: list.eventId,
+          op: 'item.due',
+          opId: generateUuid(),
+          data: { item: itemId, due: dueDraft || null },
+        });
+        await haloMatrix.sendCustomEvent(roomId, eventType, content);
+      }
+      if ((assignDraft || undefined) !== currentAssignee) {
+        const notify =
+          assignDraft && assignDraft !== myUserId
+            ? {
+                body: `📋 Assigned "${trimmed || item.text}" to ${assignDraft.split(':')[0]}`,
+                mentions: [assignDraft],
+              }
+            : undefined;
+        const { eventType, content } = buildListOp({
+          rootEventId: list.eventId,
+          op: 'item.assign',
+          opId: generateUuid(),
+          data: { item: itemId, assignee: assignDraft || null },
+          notify,
+        });
+        await haloMatrix.sendCustomEvent(roomId, eventType, content);
+      }
+      setEditingId(null);
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function toggleCheck(itemId: string, checked: boolean) {
     if (list.closed || busyId || isHeldBack) return;
@@ -237,46 +297,135 @@ export function ListCard({
 
       <div className="space-y-1">
         {list.items.map((item) => {
-          const canDelete = myUserId === list.creator || myUserId === item.creator;
+          const canEdit = myUserId === list.creator || myUserId === item.creator;
+          const canDelete = canEdit;
+          const dueLabel = formatDueDayLabel(item.due, { isDone: item.checked });
+          const overdue = isDueDayOverdue(item.due, item.checked);
+          const isEditing = editingId === item.id;
           return (
-            <div
-              key={item.id}
-              className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-[var(--halo-secondary-bg)]"
-            >
-              <button
-                type="button"
-                disabled={list.closed || isHeldBack || busyId === item.id}
-                onClick={() => void toggleCheck(item.id, !item.checked)}
-                className={cn(
-                  'h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors cursor-pointer',
-                  item.checked
-                    ? 'bg-[var(--halo-success)] border-[var(--halo-success)] text-[var(--halo-on-success)]'
-                    : 'border-[var(--halo-border-strong)]',
-                )}
-              >
-                {item.checked && <Check className="h-3 w-3" />}
-              </button>
-              <span
-                className={cn(
-                  'flex-1 text-xs leading-snug',
-                  item.checked && 'line-through text-[var(--halo-text-secondary)]',
-                )}
-              >
-                {item.text}
-                {item.due && (
-                  <span className="ml-1.5 text-[10px] text-[var(--halo-text-secondary)]">({item.due})</span>
-                )}
-              </span>
-              {canDelete && !list.closed && (
+            <div key={item.id} className="space-y-1">
+              <div className="group flex items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-[var(--halo-secondary-bg)]">
                 <button
                   type="button"
-                  disabled={isHeldBack}
-                  onClick={() => void removeItem(item.id)}
-                  aria-label="Remove item"
-                  className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer"
+                  disabled={list.closed || isHeldBack || busyId === item.id}
+                  onClick={() => void toggleCheck(item.id, !item.checked)}
+                  className={cn(
+                    'mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors cursor-pointer',
+                    item.checked
+                      ? 'bg-[var(--halo-success)] border-[var(--halo-success)] text-[var(--halo-on-success)]'
+                      : 'border-[var(--halo-border-strong)]',
+                  )}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  {item.checked && <Check className="h-3 w-3" />}
                 </button>
+                <div className="flex-1 min-w-0">
+                  <div
+                    className={cn(
+                      'text-xs leading-snug break-words',
+                      item.checked && 'line-through text-[var(--halo-text-secondary)]',
+                    )}
+                  >
+                    {item.text}
+                  </div>
+                  {(dueLabel || item.assignee) && (
+                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px]">
+                      {dueLabel && (
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-0.2',
+                            overdue
+                              ? 'bg-[var(--halo-danger)]/15 text-[var(--halo-danger)] font-medium'
+                              : 'bg-[var(--halo-secondary-bg)] text-[var(--halo-text-secondary)]',
+                          )}
+                        >
+                          {dueLabel}
+                        </span>
+                      )}
+                      {item.assignee && (
+                        <span className="rounded bg-[var(--halo-accent)]/12 px-1.5 py-0.2 text-[var(--halo-accent)] font-medium">
+                          {item.assignee.split(':')[0]}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {canEdit && !list.closed && (
+                  <button
+                    type="button"
+                    disabled={isHeldBack}
+                    onClick={() => {
+                      if (isEditing) {
+                        setEditingId(null);
+                      } else {
+                        setEditingId(item.id);
+                        setEditDraft(item.text);
+                        setDueDraft(item.due ?? '');
+                        setAssignDraft(item.assignee ?? '');
+                      }
+                    }}
+                    aria-label="Edit item"
+                    className="opacity-0 group-hover:opacity-100 text-[10px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                )}
+                {canDelete && !list.closed && (
+                  <button
+                    type="button"
+                    disabled={isHeldBack}
+                    onClick={() => void removeItem(item.id)}
+                    aria-label="Remove item"
+                    className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              {isEditing && (
+                <div className="ml-6 space-y-1.5 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] p-2 text-xs">
+                  <Input
+                    value={editDraft}
+                    onChange={(e) => setEditDraft(e.target.value)}
+                    placeholder="Item text"
+                    className="h-7 text-xs"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="date"
+                      value={dueDraft}
+                      onChange={(e) => setDueDraft(e.target.value)}
+                      aria-label="Due date"
+                      className="h-7 rounded border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-2 text-[11px]"
+                    />
+                    <select
+                      value={assignDraft}
+                      onChange={(e) => setAssignDraft(e.target.value)}
+                      aria-label="Assignee"
+                      className="h-7 rounded border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-1.5 text-[11px]"
+                    >
+                      <option value="">Unassigned</option>
+                      {[...new Set([myUserId, ...roomMembers])].map((m) => (
+                        <option key={m} value={m}>
+                          {m.split(':')[0]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <Button size="small" variant="ghost" onClick={() => setEditingId(null)} className="h-6 px-2 text-[11px]">
+                      Cancel
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="accent"
+                      disabled={busyId === item.id}
+                      onClick={() => void saveItemEdit(item.id, item.assignee, item.due)}
+                      className="h-6 px-2 text-[11px]"
+                    >
+                      Save
+                    </Button>
+                  </div>
+                </div>
               )}
             </div>
           );
@@ -330,18 +479,34 @@ export function LedgerCard({
   myUserId: string;
   roomMembers: string[];
 }) {
+  const allMembers = useMemo(
+    () => [...new Set([myUserId, ...roomMembers].filter(Boolean))].slice(0, 50),
+    [myUserId, roomMembers],
+  );
   const [adding, setAdding] = useState(false);
   const [desc, setDesc] = useState('');
   const [amountStr, setAmountStr] = useState('');
+  const [payer, setPayer] = useState(myUserId);
+  const [splitMode, setSplitMode] = useState<'equal' | 'amounts'>('equal');
+  const [selectedMembers, setSelectedMembers] = useState<string[]>(allMembers);
+  const [customShares, setCustomShares] = useState<Record<string, string>>({});
+  const [showVoided, setShowVoided] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const isHeldBack = useIsHeldBack();
   const [sending, setBusy] = useState(false);
   const busy = sending || isHeldBack;
 
-  const activeExpenses = ledger.entries.filter((e) => !e.voided);
-
   const [amountError, setAmountError] = useState<string | null>(null);
   const digits = minorUnitsDigits(ledger.currency);
   const amountStep = digits === 0 ? '1' : `0.${'0'.repeat(digits - 1)}1`;
+
+  const visibleEntries = showVoided ? ledger.entries : ledger.entries.filter((e) => !e.voided);
+  const displayedEntries = showAll ? visibleEntries : visibleEntries.slice(-5);
+  const totalSpentMinor = ledger.entries.reduce(
+    (sum, e) => (!e.voided && e.kind === 'expense' ? sum + e.amountMinor : sum),
+    0,
+  );
+  const myBalance = ledger.balances.get(myUserId) ?? 0;
 
   async function addExpense() {
     setAmountError(null);
@@ -351,7 +516,32 @@ export function LedgerCard({
       setAmountError(digits === 0 ? 'Enter a whole positive amount.' : `Enter a positive amount (up to ${digits} decimals).`);
       return;
     }
-    const participants = roomMembers.length > 0 ? roomMembers.slice(0, 50) : [myUserId];
+
+    let split: { type: 'equal'; between: string[] } | { type: 'amounts'; shares: Record<string, number> };
+    if (splitMode === 'equal') {
+      const between = selectedMembers.length > 0 ? selectedMembers : allMembers;
+      split = { type: 'equal', between };
+    } else {
+      const shares: Record<string, number> = {};
+      let sum = 0;
+      for (const m of allMembers) {
+        const raw = (customShares[m] ?? '').trim();
+        if (!raw || raw === '0') continue;
+        const val = parseMinorAmount(raw, ledger.currency);
+        if (val === null) {
+          setAmountError(`Invalid custom share for ${m.split(':')[0]}.`);
+          return;
+        }
+        shares[m] = val;
+        sum += val;
+      }
+      if (sum !== amountMinor) {
+        setAmountError(`Custom shares must total ${formatMinorAmount(amountMinor, ledger.currency)}.`);
+        return;
+      }
+      split = { type: 'amounts', shares };
+    }
+
     setBusy(true);
     try {
       const { eventType, content } = buildLedgerOp({
@@ -361,17 +551,34 @@ export function LedgerCard({
         data: {
           expense: {
             id: generateRandomId(6),
-            payer: myUserId,
+            payer: payer || myUserId,
             amount_minor: amountMinor,
             description: desc.trim(),
-            split: { type: 'equal', between: participants },
+            split,
           },
         },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
       setDesc('');
       setAmountStr('');
+      setCustomShares({});
       setAdding(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function voidEntry(kind: 'expense' | 'settlement', id: string) {
+    if (!window.confirm(`Void this ${kind}?`)) return;
+    setBusy(true);
+    try {
+      const { eventType, content } = buildLedgerOp({
+        rootEventId: ledger.eventId,
+        op: kind === 'expense' ? 'expense.void' : 'settle.void',
+        opId: generateUuid(),
+        data: kind === 'expense' ? { expense: id } : { settlement: id },
+      });
+      await haloMatrix.sendCustomEvent(roomId, eventType, content);
     } finally {
       setBusy(false);
     }
@@ -399,8 +606,10 @@ export function LedgerCard({
     }
   }
 
+  const hasVoided = ledger.entries.some((e) => e.voided);
+
   return (
-    <div className="w-full max-w-[360px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-3">
+    <div className="w-full max-w-[380px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="font-semibold text-sm flex items-center gap-1.5">
           <Coins className="h-4 w-4 text-[var(--halo-warning)]" />
@@ -409,20 +618,69 @@ export function LedgerCard({
         <HaloPill tone="neutral">{ledger.currency}</HaloPill>
       </div>
 
-      {activeExpenses.length === 0 ? (
+      <div className="flex items-center justify-between text-[11px] rounded-lg bg-[var(--halo-bg-secondary)] px-2.5 py-1.5">
+        <span className="text-[var(--halo-text-secondary)]">
+          Total: <strong className="text-[var(--halo-text-primary)]">{formatMinorAmount(totalSpentMinor, ledger.currency)}</strong>
+        </span>
+        <span className={cn('font-semibold tabular-nums', myBalance > 0 ? 'text-[var(--halo-success)]' : myBalance < 0 ? 'text-[var(--halo-danger)]' : 'text-[var(--halo-text-secondary)]')}>
+          {myBalance > 0
+            ? `Owed ${formatMinorAmount(myBalance, ledger.currency)}`
+            : myBalance < 0
+              ? `Owe ${formatMinorAmount(-myBalance, ledger.currency)}`
+              : 'All square'}
+        </span>
+      </div>
+
+      {visibleEntries.length === 0 ? (
         <p className="text-xs text-[var(--halo-text-secondary)]">No expenses recorded yet.</p>
       ) : (
-        <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-          {activeExpenses.slice(-5).map((e) => (
-            <div key={`${e.kind}:${e.id}`} className="flex items-center justify-between text-xs py-1 border-b border-[var(--halo-border)]/50 last:border-0">
-              <span className="truncate pr-2">
-                {e.kind === 'expense' ? e.description : `Settled (${e.from.split(':')[0]} → ${e.to.split(':')[0]})`}
-              </span>
-              <span className="font-medium tabular-nums shrink-0">
-                {formatMinorAmount(e.amountMinor, ledger.currency)}
-              </span>
+        <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+          {displayedEntries.map((e) => {
+            const canVoid = !e.voided && (myUserId === e.addedBy || myUserId === ledger.creator);
+            return (
+              <div
+                key={`${e.kind}:${e.id}`}
+                className={cn(
+                  'group flex items-center justify-between gap-2 text-xs py-1 border-b border-[var(--halo-border)]/50 last:border-0',
+                  e.voided && 'line-through opacity-55',
+                )}
+              >
+                <span className="truncate">
+                  {e.kind === 'expense' ? `${e.description} (${e.payer.split(':')[0]})` : `Settled (${e.from.split(':')[0]} → ${e.to.split(':')[0]})`}
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-medium tabular-nums">
+                    {formatMinorAmount(e.amountMinor, ledger.currency)}
+                  </span>
+                  {canVoid && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void voidEntry(e.kind, e.id)}
+                      title="Void entry"
+                      className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </span>
+              </div>
+            );
+          })}
+          {(visibleEntries.length > 5 || hasVoided) && (
+            <div className="flex items-center justify-between text-[10px] pt-1">
+              {visibleEntries.length > 5 ? (
+                <button type="button" onClick={() => setShowAll((v) => !v)} className="text-[var(--halo-accent)] hover:underline cursor-pointer">
+                  {showAll ? 'Show recent' : `Show all (${visibleEntries.length})`}
+                </button>
+              ) : <span />}
+              {hasVoided && (
+                <button type="button" onClick={() => setShowVoided((v) => !v)} className="text-[var(--halo-text-secondary)] hover:underline cursor-pointer">
+                  {showVoided ? 'Hide voided' : 'Show voided'}
+                </button>
+              )}
             </div>
-          ))}
+          )}
         </div>
       )}
 
@@ -455,9 +713,9 @@ export function LedgerCard({
       )}
 
       {adding ? (
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2 pt-1 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] p-2.5">
           <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Description (e.g. Dinner)" className="h-8 text-xs" />
-          <div className="flex gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <Input
               type="number"
               step={amountStep}
@@ -470,18 +728,69 @@ export function LedgerCard({
               placeholder={`Amount (${ledger.currency})`}
               className="h-8 text-xs"
             />
-            <Button size="small" variant="accent" disabled={busy} onClick={() => void addExpense()}>
-              Add
+            <select
+              value={payer}
+              onChange={(e) => setPayer(e.target.value)}
+              aria-label="Paid by"
+              className="h-8 rounded border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-2 text-xs"
+            >
+              {allMembers.map((m) => (
+                <option key={m} value={m}>Paid by {m.split(':')[0]}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-1.5 text-[11px]">
+            <Button size="small" variant={splitMode === 'equal' ? 'accent' : 'secondary'} onClick={() => setSplitMode('equal')} className="h-6 px-2">
+              Equal Split
             </Button>
-            <Button size="small" variant="ghost" onClick={() => setAdding(false)}>
-              Cancel
+            <Button size="small" variant={splitMode === 'amounts' ? 'accent' : 'secondary'} onClick={() => setSplitMode('amounts')} className="h-6 px-2">
+              Custom Amounts
             </Button>
           </div>
+          {splitMode === 'equal' ? (
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {allMembers.map((m) => (
+                <label key={m} className="inline-flex items-center gap-1 rounded bg-[var(--halo-bg-primary)] px-2 py-0.5 cursor-pointer border border-[var(--halo-border)]">
+                  <input
+                    type="checkbox"
+                    checked={selectedMembers.includes(m)}
+                    onChange={() =>
+                      setSelectedMembers((prev) =>
+                        prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m],
+                      )
+                    }
+                  />
+                  <span>{m.split(':')[0]}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {allMembers.map((m) => (
+                <div key={m} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="truncate">{m.split(':')[0]}</span>
+                  <Input
+                    type="number"
+                    step={amountStep}
+                    min="0"
+                    value={customShares[m] ?? ''}
+                    onChange={(e) => setCustomShares((prev) => ({ ...prev, [m]: e.target.value }))}
+                    placeholder="0"
+                    className="h-7 w-24 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
           {amountError && <p role="alert" className="text-[11px] text-[var(--halo-danger)]">{amountError}</p>}
+          <div className="flex justify-end gap-1.5">
+            <Button size="small" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+            <Button size="small" variant="accent" disabled={busy} onClick={() => void addExpense()}>Add</Button>
+          </div>
         </div>
       ) : (
         <Button size="small" variant="secondary" className="w-full" onClick={() => setAdding(true)}>
-          <Plus className="h-3.5 w-3.5" /> Add Equal-Split Expense
+          <Plus className="h-3.5 w-3.5" /> Add Expense
         </Button>
       )}
     </div>
@@ -595,11 +904,45 @@ export function WheelCard({
       </div>
 
       {lastSpin && (
-        <div className="rounded-lg bg-[var(--halo-bg-secondary)] px-3 py-1.5 text-xs">
-          Latest: <strong>{lastSpin.winningItem.label}</strong>{' '}
+        <div
+          className={cn(
+            'rounded-lg px-3 py-1.5 text-xs',
+            lastSpin.winningItem.lose
+              ? 'bg-[var(--halo-secondary-bg)] text-[var(--halo-text-secondary)]'
+              : 'bg-[var(--halo-accent)]/12',
+          )}
+        >
+          {lastSpin.winningItem.lose ? 'No prize: ' : 'Latest: '}
+          <strong>{lastSpin.winningItem.label}</strong>{' '}
           <span className="text-[var(--halo-text-secondary)]">
             ({lastSpin.sender.split(':')[0]})
           </span>
+        </div>
+      )}
+
+      {wheel.items.some((i) => i.weight !== 1 || i.lose) && (
+        <div className="flex flex-wrap justify-center gap-1 text-[10px] text-[var(--halo-text-secondary)]">
+          {(() => {
+            const totalW = Math.max(1, wheel.items.reduce((s, i) => s + i.weight, 0));
+            return wheel.items.map((item) => (
+              <span key={item.id} className="rounded bg-[var(--halo-bg-secondary)] px-1.5 py-0.5">
+                {item.label}: {Math.round((item.weight / totalW) * 100)}%{item.lose ? ' (miss)' : ''}
+              </span>
+            ));
+          })()}
+        </div>
+      )}
+
+      {wheel.spins.length > 1 && (
+        <div className="max-h-20 overflow-y-auto text-left text-[10px] text-[var(--halo-text-secondary)] space-y-0.5 border-t border-[var(--halo-border)] pt-1.5">
+          {[...wheel.spins].reverse().slice(0, 8).map((s) => (
+            <div key={s.eventId} className="flex justify-between gap-2">
+              <span className="truncate">{s.sender.split(':')[0]}</span>
+              <span className={cn('truncate font-medium', !s.winningItem.lose && 'text-[var(--halo-text-primary)]')}>
+                {s.winningItem.label}
+              </span>
+            </div>
+          ))}
         </div>
       )}
 
@@ -650,13 +993,20 @@ export function GiveCardWidget({
 }) {
   const isHeldBack = useIsHeldBack();
   const [sending, setBusy] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const busy = sending || isHeldBack;
-  const [nowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!card.expiresAt) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [card.expiresAt]);
   const status = computeCardStatus(card, nowMs);
+  const ops = allowedCardOps(card, myUserId, nowMs);
+  const art = resolveCardArtwork(card.art.template, card.category);
   const isIssuer = myUserId === card.issuer;
-  const isRecipient = myUserId === card.recipient;
 
-  async function sendOp(op: CardOpName) {
+  async function sendOp(op: CardOpName, note?: string) {
     if (busy) return;
     setBusy(true);
     try {
@@ -667,6 +1017,7 @@ export function GiveCardWidget({
         opId: generateUuid(),
         cardTitle: card.title,
         counterparty,
+        note,
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
     } finally {
@@ -674,76 +1025,88 @@ export function GiveCardWidget({
     }
   }
 
-  const toneMap: Record<string, 'neutral' | 'accent' | 'success' | 'warning' | 'danger'> = {
-    issued: 'accent',
-    accepted: 'success',
-    redeemed: 'warning',
-    fulfilled: 'accent',
-    completed: 'success',
-    rejected: 'danger',
-    cancelled: 'neutral',
-    expired: 'neutral',
-  };
-
   return (
-    <div className="w-full max-w-[340px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-gradient-to-br from-[var(--halo-bg-elevated)] to-[var(--halo-bg-secondary)] p-4 space-y-2.5 shadow-xs">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">{card.art.emoji ?? '🎁'}</span>
-          <div>
-            <div className="font-semibold text-sm leading-tight">{card.title}</div>
-            <div className="text-[11px] text-[var(--halo-text-secondary)] capitalize">
-              {card.category} · For {card.recipient.split(':')[0]}
+    <>
+      <div
+        onClick={() => setDetailOpen(true)}
+        className="w-full max-w-[340px] rounded-[var(--halo-radius-medium)] p-4 space-y-2.5 shadow-sm cursor-pointer transition-transform hover:scale-[1.01]"
+        style={{
+          background: art.gradientCss,
+          color: art.usesDarkText ? '#1F1A14' : '#FFFFFF',
+          boxShadow: `inset 0 0 0 1px ${art.frameColor}`,
+        }}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-2xl shrink-0">{card.art.emoji ?? '🎁'}</span>
+            <div className="min-w-0">
+              <div className="font-semibold text-sm leading-tight truncate">{card.title}</div>
+              <div className="text-[11px] opacity-85 capitalize truncate">
+                {card.category} · For {card.recipient.split(':')[0]}
+              </div>
             </div>
           </div>
+          <HaloPill
+            tone="neutral"
+            className="capitalize shrink-0"
+            style={{
+              backgroundColor: art.usesDarkText ? 'rgba(0,0,0,0.08)' : 'rgba(0,0,0,0.28)',
+              color: art.usesDarkText ? '#1F1A14' : '#FFFFFF',
+              borderColor: art.frameColor,
+            }}
+          >
+            {status}
+          </HaloPill>
         </div>
-        <HaloPill tone={toneMap[status] ?? 'neutral'} className="capitalize">
-          {status}
-        </HaloPill>
-      </div>
 
-      {card.description && (
-        <p className="text-xs text-[var(--halo-text-secondary)] leading-relaxed">{card.description}</p>
-      )}
+        {card.description && (
+          <p className="text-xs opacity-90 leading-relaxed line-clamp-3">{card.description}</p>
+        )}
 
-      <div className="flex flex-wrap gap-1.5 pt-1">
-        {status === 'issued' && isRecipient && (
-          <>
-            <Button size="small" variant="accent" disabled={busy} onClick={() => void sendOp('accept')}>
-              Accept
-            </Button>
-            <Button size="small" variant="secondary" disabled={busy} onClick={() => void sendOp('reject')}>
-              Decline
-            </Button>
-          </>
-        )}
-        {status === 'issued' && isIssuer && (
-          <Button size="small" variant="secondary" disabled={busy} onClick={() => void sendOp('cancel')}>
-            Cancel
-          </Button>
-        )}
-        {status === 'accepted' && isRecipient && (
-          <Button size="small" variant="accent" disabled={busy} onClick={() => void sendOp('redeem')}>
-            <Gift className="h-3.5 w-3.5" /> Redeem Card
-          </Button>
-        )}
-        {status === 'redeemed' && isIssuer && (
-          <Button size="small" variant="accent" disabled={busy} onClick={() => void sendOp('fulfill')}>
-            Mark Fulfilled
-          </Button>
-        )}
-        {status === 'fulfilled' && isRecipient && (
-          <>
-            <Button size="small" variant="accent" disabled={busy} onClick={() => void sendOp('confirm')}>
-              Confirm Complete
-            </Button>
-            <Button size="small" variant="secondary" disabled={busy} onClick={() => void sendOp('dispute')}>
-              Not Yet
-            </Button>
-          </>
+        <div className="flex items-center justify-between text-[10px] opacity-75">
+          <span>{card.expiresAt ? `Expires ${new Date(card.expiresAt).toLocaleDateString()}` : 'No expiry'}</span>
+          <span>{card.history.length > 0 ? `${card.history.length} update${card.history.length === 1 ? '' : 's'} · Details` : 'Details'}</span>
+        </div>
+
+        {ops.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1" onClick={(e) => e.stopPropagation()}>
+            {ops.map((op) => (
+              <Button
+                key={op}
+                size="small"
+                variant={op === 'reject' || op === 'cancel' || op === 'dispute' ? 'secondary' : 'accent'}
+                disabled={busy}
+                onClick={() => void sendOp(op)}
+              >
+                {op === 'redeem' && <Gift className="h-3.5 w-3.5" />}
+                {op === 'accept'
+                  ? 'Accept'
+                  : op === 'reject'
+                    ? 'Decline'
+                    : op === 'cancel'
+                      ? 'Cancel'
+                      : op === 'redeem'
+                        ? 'Redeem Card'
+                        : op === 'fulfill'
+                          ? 'Mark Fulfilled'
+                          : op === 'confirm'
+                            ? 'Confirm Complete'
+                            : 'Not Yet'}
+              </Button>
+            ))}
+          </div>
         )}
       </div>
-    </div>
+      <CardDetailModal
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        card={card}
+        myUserId={myUserId}
+        nowMs={nowMs}
+        busy={busy}
+        onSendOp={sendOp}
+      />
+    </>
   );
 }
 
@@ -754,42 +1117,62 @@ export function CoinNoticeCard({
   notice: CoinNotice;
   ledger: CoinLedgerState | null;
 }) {
+  const [entryOpen, setEntryOpen] = useState(false);
   const status = verifyCoinNotice(notice, ledger);
   const formatted = formatCoinAmount(notice.amount, { code: notice.code, decimals: notice.decimals });
+  const matchedEntry: CoinChainEntry | null =
+    ledger?.entries.find((e) => e.seq === notice.seq && e.hash === notice.hash) ?? null;
 
   return (
-    <div className="w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold flex items-center gap-1.5">
-          <Coins className="h-4 w-4 text-[var(--halo-warning)]" /> {formatted}
-        </span>
-        <HaloPill
-          tone={
-            status === 'settled'
-              ? 'success'
-              : status === 'mismatch'
-                ? 'danger'
-                : 'warning'
-          }
-        >
-          {status === 'settled' ? (
-            <ShieldCheck className="h-3 w-3" />
-          ) : (
-            <ShieldAlert className="h-3 w-3" />
-          )}
-          {status === 'settled'
-            ? 'Verified on chain'
-            : status === 'checking'
-              ? 'Verifying…'
-              : status === 'mismatch'
-                ? 'Mismatch'
-                : 'Unverifiable'}
-        </HaloPill>
+    <>
+      <div
+        onClick={() => matchedEntry && setEntryOpen(true)}
+        className={cn(
+          'w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-1.5',
+          matchedEntry && 'cursor-pointer hover:border-[var(--halo-accent)]',
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold flex items-center gap-1.5">
+            <Coins className="h-4 w-4 text-[var(--halo-warning)]" /> {formatted}
+          </span>
+          <HaloPill
+            tone={
+              status === 'settled'
+                ? 'success'
+                : status === 'mismatch'
+                  ? 'danger'
+                  : 'warning'
+            }
+          >
+            {status === 'settled' ? (
+              <ShieldCheck className="h-3 w-3" />
+            ) : (
+              <ShieldAlert className="h-3 w-3" />
+            )}
+            {status === 'settled'
+              ? 'Verified on chain'
+              : status === 'checking'
+                ? 'Verifying…'
+                : status === 'mismatch'
+                  ? 'Mismatch'
+                  : 'Unverifiable'}
+          </HaloPill>
+        </div>
+        <div className="flex items-center justify-between text-xs text-[var(--halo-text-secondary)]">
+          <span>{notice.from.split(':')[0]} → {notice.to.split(':')[0]} · Seq #{notice.seq}</span>
+          {matchedEntry && <span className="text-[11px] text-[var(--halo-accent)]">Details</span>}
+        </div>
       </div>
-      <div className="text-xs text-[var(--halo-text-secondary)]">
-        {notice.from.split(':')[0]} → {notice.to.split(':')[0]} · Seq #{notice.seq}
-      </div>
-    </div>
+      {ledger && (
+        <CoinEntryModal
+          open={entryOpen}
+          onOpenChange={setEntryOpen}
+          entry={matchedEntry}
+          currency={ledger.currency}
+        />
+      )}
+    </>
   );
 }
 

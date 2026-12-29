@@ -76,6 +76,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     compactMode: false,
     sendOnEnter: true,
     effectSound: true,
+    favoriteEffects: [],
+    linkPreviewsEnabled: false,
+    linkPreviewsInEncrypted: false,
+    bubbleTheme: 'halo',
+    searchHistoryPaused: false,
+    mediaCacheMaxBytes: 1024 * 1024 * 1024,
+    mediaCacheMaxAgeDays: 30,
   },
   resolvedTheme: resolveTheme('system'),
 
