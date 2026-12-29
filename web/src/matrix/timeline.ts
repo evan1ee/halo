@@ -12,7 +12,7 @@ import { isPollEndEvent, isPollResponseEvent, isPollStartEvent, reducePoll, type
 import { WHEEL_KIND, reduceWheel, type WheelState } from '@/domain/interactive/wheel';
 import { parseLocation, type SharedLocation } from '@/domain/location';
 import { MATRIX_HTML_FORMAT } from '@/domain/richText';
-import { decodeLifeShare, LIFESHARE_CONTENT_KEY, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
+import { decodeLifeShareResult, LIFESHARE_CONTENT_KEY, type LifeShareSnapshot } from '@/domain/lifeshare/codec';
 import { mediaSource, type MediaSource } from './attachments';
 
 /**
@@ -69,6 +69,8 @@ export interface TimelineItem {
   interactive?: InteractiveState;
   poll?: PollState;
   lifeShare?: LifeShareSnapshot;
+  lifeShareSuperseded?: boolean;
+  lifeShareNewerVersion?: boolean;
   /** A card, list, ledger, wheel or LifeShare message whose sender can't be told: only its text shows, with a line that says so. */
   isUnproven: boolean;
 }
@@ -301,7 +303,9 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
   const sender = member(event.sender);
   const info = asRecord(content.info);
   // Never from an edit: a snapshot doesn't change after it was shared (ADR-0029).
-  const lifeShare = event.type === 'm.room.message' ? decodeLifeShare(event.content) : null;
+  const lifeResult = event.type === 'm.room.message' ? decodeLifeShareResult(event.content) : null;
+  const lifeShare = lifeResult?.kind === 'snapshot' ? lifeResult.snapshot : null;
+  const lifeShareNewerVersion = lifeResult?.kind === 'newerVersion';
   const isUnproven = !counts(event.origin) && (lifeShare !== null || collected.interactive.some(({ eventId, envelope }) => eventId === event.eventId && isProvenKind(envelope.kind)));
   const isReadable = !event.isRedacted && !event.isDecryptionFailure;
   const msgtype = typeof content.msgtype === 'string' ? content.msgtype : undefined;
@@ -339,6 +343,7 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
     interactive: interactive.get(event.eventId),
     poll: isPollStartEvent(event.type) ? (reducePoll(event, collected.polls) ?? undefined) : undefined,
     lifeShare: isUnproven ? undefined : (lifeShare ?? undefined),
+    lifeShareNewerVersion,
     isUnproven,
   };
 }

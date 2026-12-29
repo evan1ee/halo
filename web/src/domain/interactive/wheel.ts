@@ -213,6 +213,7 @@ export function buildCoinFlipRootContent(title = 'Coin Flip'): Record<string, un
       { id: 'heads1', label: 'Heads', weight: 1 },
       { id: 'tails1', label: 'Tails', weight: 1 },
     ],
+    maxPlays: 1,
   });
 }
 

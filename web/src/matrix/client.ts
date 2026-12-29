@@ -16,8 +16,9 @@ import { HaloStorage, type StoredSession } from '@/storage/haloDb';
 import { canChangePassword, changePassword } from './accountPassword';
 import { createAttachmentSend, type AttachmentSend } from './attachments';
 import { listManagedDevices, renameDevice, signOutDevice, type ManagedDevice } from './devices';
-import { createRecoveryKey, identityState, IdentityError, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
+import { createRecoveryKey, identityState, IdentityError, resetIdentity, setUpIdentity, type IdentityAttempt, type IdentityState } from './identity';
 import { isThisDeviceVerified } from './identityChanges';
+import { stopAllLiveLocationShares } from './liveLocation';
 import { MediaCache, type MediaRequest, type OpenMedia } from './mediaCache';
 import { recover, RecoveryError, RecoveryKeyHolder, type RecoveryResult } from './recovery';
 import { countsAsEncrypted } from './senderOrigin';
@@ -209,6 +210,7 @@ export class HaloMatrixService {
   }
 
   async stop(): Promise<void> {
+    await stopAllLiveLocationShares().catch(() => {});
     if (this.client) {
       try {
         this.client.stopClient();
@@ -224,6 +226,7 @@ export class HaloMatrixService {
   }
 
   async logout(): Promise<void> {
+    await stopAllLiveLocationShares().catch(() => {});
     if (this.client) {
       try {
         await this.client.logout(true);
@@ -247,10 +250,11 @@ export class HaloMatrixService {
       mentions?: string[];
       threadRootId?: string;
       latestThreadEventId?: string;
+      emoticons?: ReadonlyMap<string, string>;
     },
   ): Promise<string> {
     const client = this.requireClient();
-    const formatted = formatOutgoingMessage(body);
+    const formatted = formatOutgoingMessage(body, { emoticons: options?.emoticons });
     const content: Record<string, unknown> = buildFormattedMessageFields(formatted);
     if (options?.threadRootId) {
       if (options.replyToEventId) {
@@ -281,9 +285,14 @@ export class HaloMatrixService {
     return resp.event_id;
   }
 
-  async editTextMessage(roomId: string, targetEventId: string, newBody: string): Promise<string> {
+  async editTextMessage(
+    roomId: string,
+    targetEventId: string,
+    newBody: string,
+    options?: { emoticons?: ReadonlyMap<string, string> },
+  ): Promise<string> {
     const client = this.requireClient();
-    const formatted = formatOutgoingMessage(newBody);
+    const formatted = formatOutgoingMessage(newBody, { emoticons: options?.emoticons });
     const newContent = buildFormattedMessageFields(formatted);
     const content: Record<string, unknown> = {
       ...newContent,
@@ -618,6 +627,18 @@ export class HaloMatrixService {
     this.recovering = client;
     try {
       await setUpIdentity(client, this.recoveryKey, recoveryKey, { isActive: () => this.client === client, requestPassword });
+    } finally {
+      if (this.recovering === client) this.recovering = null;
+    }
+  }
+
+  /** Replaces the account's encryption identity and key backup, opened by a key from `createRecoveryKey`. */
+  async resetIdentity(recoveryKey: string, requestPassword: IdentityAttempt['requestPassword']): Promise<void> {
+    const client = this.requireClient();
+    if (this.recovering === client) throw new IdentityError('busy');
+    this.recovering = client;
+    try {
+      await resetIdentity(client, this.recoveryKey, recoveryKey, { isActive: () => this.client === client, requestPassword });
     } finally {
       if (this.recovering === client) this.recovering = null;
     }

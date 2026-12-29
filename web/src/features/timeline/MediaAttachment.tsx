@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { MediaSource } from '@/matrix/attachments';
+import { AudioPlayer } from './AudioPlayer';
 import { useMedia } from './useMedia';
 
 const formatSize = (bytes: number) =>
@@ -91,7 +92,7 @@ function LoadedAttachment({ msgtype, media, body, filename, mimetype, size }: Me
   if (shows('audio') && blobUrl) {
     return (
       <div className="mt-1">
-        <audio src={blobUrl} controls className="max-w-full" />
+        <AudioPlayer src={blobUrl} seed={downloadName} />
         {caption && <p className="mt-1.5 text-sm break-words">{caption}</p>}
       </div>
     );

@@ -62,6 +62,39 @@ export interface LedgerState {
 
 const CURRENCY_REGEX = /^[A-Z]{3}$/;
 
+const ZERO_DECIMAL_CURRENCIES = new Set([
+  'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW',
+  'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+]);
+
+const THREE_DECIMAL_CURRENCIES = new Set([
+  'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND',
+]);
+
+/** ISO-4217 minor-unit fractional digits (matching iOS `MinorUnits.digits`). */
+export function minorUnitsDigits(currency: string): number {
+  const code = currency.toUpperCase();
+  if (ZERO_DECIMAL_CURRENCIES.has(code)) return 0;
+  if (THREE_DECIMAL_CURRENCIES.has(code)) return 3;
+  return 2;
+}
+
+/**
+ * Parses a decimal string into integer minor units for `currency` without floating-point rounding bugs.
+ * Returns `null` when invalid, non-positive, has too many decimals, or exceeds `LEDGER_MAX_AMOUNT_MINOR`.
+ */
+export function parseMinorAmount(raw: string, currency: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const digits = minorUnitsDigits(currency);
+  const [wholePart, fracPart = ''] = trimmed.split('.');
+  if (fracPart.length > digits) return null;
+  const scaledStr = `${wholePart}${fracPart.padEnd(digits, '0')}`;
+  const value = Number(scaledStr);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > LEDGER_MAX_AMOUNT_MINOR) return null;
+  return value;
+}
+
 export function isValidCurrency(code: string): boolean {
   return CURRENCY_REGEX.test(code);
 }
@@ -309,7 +342,7 @@ export function reduceLedger(
   };
 }
 
-export function formatMinorAmount(amountMinor: number, currency: string, decimals = 2): string {
+export function formatMinorAmount(amountMinor: number, currency: string, decimals = minorUnitsDigits(currency)): string {
   const negative = amountMinor < 0;
   const abs = Math.abs(amountMinor);
   const divisor = 10 ** decimals;

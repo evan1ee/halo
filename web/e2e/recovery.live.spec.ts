@@ -19,10 +19,10 @@ test.describe('Recovery key against live Synapse', () => {
     await page.goto('/');
     await page.getByRole('button', { name: /Local Synapse/i }).click();
     await page.getByLabel(/Username or Matrix ID/i).fill(account.user);
-    await page.getByLabel(/Password/i).fill(account.password);
+    await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByPlaceholder('Filter rooms…').fill(roomName);
-    await page.getByText(roomName).first().click();
+    await page.getByRole('button', { name: roomName }).first().click();
     await expect(page.getByRole('heading', { name: roomName })).toBeVisible();
     const undecryptable = page.getByText(/Unable to decrypt message/);
     await expect(undecryptable.first()).toBeVisible();

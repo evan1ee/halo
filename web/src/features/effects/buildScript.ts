@@ -61,6 +61,7 @@ export function buildEffectScript(params: {
   density?: number;
   message?: string;
   recipe?: string;
+  variation?: number;
 }): EffectScript {
   const {
     effect,
@@ -71,6 +72,7 @@ export function buildEffectScript(params: {
     density = 1,
     message,
     recipe: recipeJson,
+    variation = 1,
   } = params;
 
   const recipe = parseCustomRecipe(recipeJson) ?? getSchema5Recipe(effect);
@@ -82,6 +84,7 @@ export function buildEffectScript(params: {
     width,
     height,
     intensity,
+    variation,
   });
 
   script.cues.sort((a, b) => a.time - b.time);

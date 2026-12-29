@@ -43,6 +43,7 @@ export async function discoverAuthCapabilities(homeserverInput: string): Promise
 export async function beginOidcLogin(
   homeserverInput: string,
   redirectUri: string,
+  prompt?: string,
 ): Promise<{ authorizationUrl: string }> {
   const { baseUrl } = await discoverHomeserver(homeserverInput);
   const tempClient = sdk.createClient({ baseUrl });
@@ -77,7 +78,7 @@ export async function beginOidcLogin(
 
   const oauth = new sdk.OAuth2(metadata, { clientId });
   const state = crypto.randomUUID();
-  const authorizationUrl = await oauth.generateAuthorizationCodeGrantUrl(state, redirectUri, 'query');
+  const authorizationUrl = await oauth.generateAuthorizationCodeGrantUrl(state, redirectUri, 'query', prompt);
 
   const pending: PendingOidcAuth = {
     state,

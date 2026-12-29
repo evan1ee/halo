@@ -86,6 +86,7 @@ export function EffectCard({
             key={inlineRequest.eventId}
             effect={inlineRequest.effect.id}
             seed={inlineRequest.seed}
+            variation={inlineRequest.variation}
             intensity={wireIntensityToPlayer(inlineRequest.intensity)}
             sound={soundEnabled}
             onFinished={() => onInlineFinished(inlineRequest)}

@@ -1,12 +1,26 @@
 import { Fragment, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { EyeOff } from 'lucide-react';
+import { parseMatrixLink, type MatrixLinkTarget } from '@/domain/matrixLink';
 import { parseRichText, type RichNode } from '@/domain/richText';
+import { useMedia } from './useMedia';
 
 /** A message's text: with its formatting when the sender gave any that may be shown, else plain. */
-export function FormattedText({ html, body }: { html?: string; body: string }) {
+export function FormattedText({
+  html,
+  body,
+  onMatrixLink,
+}: {
+  html?: string;
+  body: string;
+  onMatrixLink?: (target: MatrixLinkTarget) => void;
+}) {
   const nodes = useMemo(() => (html === undefined ? null : parseRichText(html)), [html]);
   if (!nodes) return <span className="whitespace-pre-wrap">{body}</span>;
-  return <div className="space-y-1.5">{hasBlocks(nodes) ? render(nodes) : <div>{render(nodes)}</div>}</div>;
+  return (
+    <div className="space-y-1.5">
+      {hasBlocks(nodes) ? render(nodes, onMatrixLink) : <div>{render(nodes, onMatrixLink)}</div>}
+    </div>
+  );
 }
 
 const BLOCKS = new Set(['paragraph', 'quote', 'heading', 'codeBlock', 'list', 'table', 'divider']);
@@ -16,47 +30,67 @@ function hasBlocks(nodes: RichNode[]): boolean {
 }
 
 /** Every node becomes an element made here: nothing the sender wrote is ever markup. */
-function render(nodes: RichNode[]): ReactNode {
-  return nodes.map((node, index) => <Fragment key={index}>{typeof node === 'string' ? node : renderNode(node)}</Fragment>);
+function render(nodes: RichNode[], onMatrixLink?: (target: MatrixLinkTarget) => void): ReactNode {
+  return nodes.map((node, index) => (
+    <Fragment key={index}>{typeof node === 'string' ? node : renderNode(node, onMatrixLink)}</Fragment>
+  ));
 }
 
-function renderNode(node: Exclude<RichNode, string>): ReactNode {
+function renderNode(node: Exclude<RichNode, string>, onMatrixLink?: (target: MatrixLinkTarget) => void): ReactNode {
   switch (node.kind) {
     case 'lineBreak':
       return <br />;
     case 'divider':
       return <hr className="border-[var(--halo-border-strong)]" />;
     case 'bold':
-      return <strong>{render(node.children)}</strong>;
+      return <strong>{render(node.children, onMatrixLink)}</strong>;
     case 'italic':
-      return <em>{render(node.children)}</em>;
+      return <em>{render(node.children, onMatrixLink)}</em>;
     case 'strike':
-      return <s>{render(node.children)}</s>;
+      return <s>{render(node.children, onMatrixLink)}</s>;
     case 'underline':
-      return <u>{render(node.children)}</u>;
+      return <u>{render(node.children, onMatrixLink)}</u>;
     case 'code':
-      return <code className="rounded bg-[var(--halo-secondary-bg)] px-1 py-0.5 font-mono text-[0.9em]">{render(node.children)}</code>;
-    case 'link':
+      return <code className="rounded bg-[var(--halo-secondary-bg)] px-1 py-0.5 font-mono text-[0.9em]">{render(node.children, onMatrixLink)}</code>;
+    case 'link': {
+      const matrixTarget = onMatrixLink ? parseMatrixLink(node.href) : null;
       return (
         // The title shows where a link really goes, whatever its text says.
-        <a href={node.href} title={node.href} target="_blank" rel="noopener noreferrer" className="text-[var(--halo-accent)] underline underline-offset-2 break-words">
-          {render(node.children)}
+        <a
+          href={node.href}
+          title={node.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={
+            matrixTarget && onMatrixLink
+              ? (e) => {
+                  e.preventDefault();
+                  onMatrixLink(matrixTarget);
+                }
+              : undefined
+          }
+          className="text-[var(--halo-accent)] underline underline-offset-2 break-words"
+        >
+          {render(node.children, onMatrixLink)}
         </a>
       );
+    }
     case 'spoiler':
-      return <Spoiler reason={node.reason}>{render(node.children)}</Spoiler>;
+      return <Spoiler reason={node.reason}>{render(node.children, onMatrixLink)}</Spoiler>;
+    case 'emoticon':
+      return <InlineEmoticon mxcUrl={node.mxcUrl} alt={node.alt} />;
     case 'paragraph':
-      return <div>{render(node.children)}</div>;
+      return <div>{render(node.children, onMatrixLink)}</div>;
     case 'heading':
       return (
         <div role="heading" aria-level={node.level} className={node.level <= 2 ? 'text-base font-semibold' : 'font-semibold'}>
-          {render(node.children)}
+          {render(node.children, onMatrixLink)}
         </div>
       );
     case 'quote':
       return (
         <blockquote className="space-y-1.5 border-l-2 border-[var(--halo-accent)] pl-2.5 text-[var(--halo-text-secondary)]">
-          {render(node.children)}
+          {render(node.children, onMatrixLink)}
         </blockquote>
       );
     case 'codeBlock':
@@ -69,7 +103,7 @@ function renderNode(node: Exclude<RichNode, string>): ReactNode {
         </div>
       );
     case 'list': {
-      const items = node.items.map((item, index) => <li key={index}>{render(item)}</li>);
+      const items = node.items.map((item, index) => <li key={index}>{render(item, onMatrixLink)}</li>);
       return node.start === undefined ? (
         <ul className="list-disc space-y-0.5 pl-5">{items}</ul>
       ) : (
@@ -86,7 +120,7 @@ function renderNode(node: Exclude<RichNode, string>): ReactNode {
                   <tr key={row} className="border-b border-[var(--halo-border)] last:border-b-0">
                     {cells.map(({ isHeader, children }, column) => {
                       const Cell = isHeader ? 'th' : 'td';
-                      return <Cell key={column} className="min-w-16 max-w-52 px-2.5 py-1 text-left align-top">{render(children)}</Cell>;
+                      return <Cell key={column} className="min-w-16 max-w-52 px-2.5 py-1 text-left align-top">{render(children, onMatrixLink)}</Cell>;
                     })}
                   </tr>
                 ))}
@@ -120,4 +154,11 @@ function Spoiler({ reason, children }: { reason?: string; children: ReactNode })
       <button type="button" aria-expanded title="Hide" onClick={toggle} className={style}>{title}</button> {children}
     </>
   );
+}
+
+function InlineEmoticon({ mxcUrl, alt }: { mxcUrl: string; alt: string }) {
+  const { state } = useMedia({ source: { kind: 'plain', url: mxcUrl } });
+  const url = state && 'opened' in state && state.opened.type.startsWith('image/') ? state.opened.url : null;
+  if (!url) return <span>{alt}</span>;
+  return <img src={url} alt={alt} title={alt} className="inline-block h-5 w-5 align-text-bottom object-contain" loading="lazy" />;
 }

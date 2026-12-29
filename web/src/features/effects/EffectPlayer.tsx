@@ -8,6 +8,7 @@ import type { EffectPlayerIntensity } from './effectScript';
 export interface EffectPlayerProps {
   effect: string;
   seed: bigint;
+  variation?: number;
   intensity?: EffectPlayerIntensity;
   message?: string;
   recipe?: string;
@@ -40,6 +41,7 @@ function isLightTheme(): boolean {
 export function EffectPlayer({
   effect,
   seed,
+  variation = 1,
   intensity = 'normal',
   message,
   recipe,
@@ -95,6 +97,7 @@ export function EffectPlayer({
       density: 1,
       message,
       recipe,
+      variation,
     });
 
     if (script.duration <= 0) {
@@ -153,7 +156,7 @@ export function EffectPlayer({
         window.setTimeout(() => handle.stop(), 600);
       }
     };
-  }, [effect, seed, intensity, message, recipe, sound, haptics, reducedMotion]);
+  }, [effect, seed, variation, intensity, message, recipe, sound, haptics, reducedMotion]);
 
   if (reducedMotion) {
     const trimmed = message?.trim();

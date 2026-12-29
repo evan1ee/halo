@@ -39,7 +39,10 @@ interface PlaceholderToken {
  * bold/italic/strikethrough, safe Markdown links, and `@user:server` mentions.
  * Leaves `formattedBody` undefined when no formatting, spoiler, or mention was used.
  */
-export function formatOutgoingMessage(raw: string): OutgoingMessageContent {
+export function formatOutgoingMessage(
+  raw: string,
+  options?: { emoticons?: ReadonlyMap<string, string> },
+): OutgoingMessageContent {
   let msgtype: 'm.text' | 'm.emote' = 'm.text';
   let source = raw;
   const emoteMatch = /^\/me\s+([\s\S]+)$/.exec(raw);
@@ -114,9 +117,17 @@ export function formatOutgoingMessage(raw: string): OutgoingMessageContent {
       formatted = true;
       return `<del>${inner}</del>`;
     });
-    return withStrike.replace(ITALIC_RE, (_m, inner: string) => {
+    const withItalic = withStrike.replace(ITALIC_RE, (_m, inner: string) => {
       formatted = true;
       return `<em>${inner}</em>`;
+    });
+    const emoticons = options?.emoticons;
+    if (!emoticons || emoticons.size === 0) return withItalic;
+    return withItalic.replace(/:([A-Za-z0-9_+-]{1,64}):/g, (full, code: string) => {
+      const mxcUrl = emoticons.get(code);
+      if (!mxcUrl || !mxcUrl.startsWith('mxc://')) return full;
+      formatted = true;
+      return `<img data-mx-emoticon src="${escapeAttr(mxcUrl)}" alt=":${escapeAttr(code)}:" title=":${escapeAttr(code)}:" height="24" />`;
     });
   };
 
@@ -238,5 +249,7 @@ function nodeToMarkdown(node: RichNode): string {
       return node.rows
         .map((row) => row.cells.map((cell) => nodesToMarkdown(cell.children).trim()).join(' | '))
         .join('\n');
+    case 'emoticon':
+      return node.alt;
   }
 }

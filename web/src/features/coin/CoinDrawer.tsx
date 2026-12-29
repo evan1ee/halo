@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Coins, Lock, Send, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { Coins, Flame, Lock, Send, ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HaloPill } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,6 +11,7 @@ import {
   formatCoinAmount,
   parseCoinAmount,
 } from '@/domain/coin/protocol';
+import type { CoinChainEntry } from '@/domain/coin/reducer';
 import { buildCoinNoticeRootContent } from '@/domain/interactive/coinNotice';
 import { generateUuid } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
@@ -18,6 +19,7 @@ import type { CoinRoomView, CoinSettlementOp } from '@/matrix/coinHistory';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { CoinEntryModal } from './CoinEntryModal';
 import { COIN_STATUS_TEXT, coinErrorText, coinExplanation } from './coinText';
 
 interface CoinDrawerProps {
@@ -47,6 +49,7 @@ export function CoinDrawer({
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<CoinChainEntry | null>(null);
 
   const [code, setCode] = useState('HALO');
   const [name, setName] = useState('Halo Coin');
@@ -62,16 +65,14 @@ export function CoinDrawer({
   const [amountStr, setAmountStr] = useState('');
   const [memo, setMemo] = useState('');
 
+  const isMember = roomMembers.length === 0 || roomMembers.includes(myUserId);
   const isCoordinatorDevice =
     Boolean(ledger) &&
     ledger!.coordinator.user === myUserId &&
     ledger!.coordinator.device === myDeviceId;
 
-  // A balance is only known on a ledger read to its end, so nothing is asked for or added on any other.
-  const canWrite = ledger?.status === 'complete';
-  // The coordinator's next entry takes the place that unproven ones claim.
-  const canMint = canWrite || (ledger !== null && isCoordinatorDevice && ledger.isHeldByUnprovenOnly);
-  // While entries are missing, what was verified so far isn't anybody's balance.
+  const canWrite = isMember && ledger?.status === 'complete';
+  const canMint = isMember && (canWrite || (ledger !== null && isCoordinatorDevice && ledger.isHeldByUnprovenOnly));
   const showsBalances = ledger !== null && ledger.status !== 'incomplete' && ledger.status !== 'rebuilding';
 
   async function handleRetry() {
@@ -79,7 +80,6 @@ export function CoinDrawer({
     await onUpdated();
   }
 
-  /** Adds an entry to the ledger as this screen shows it. */
   async function append(op: CoinSettlementOp, fields: Record<string, unknown>) {
     if (!ledger || !coinHistory) throw new Error('No ledger is open');
     return coinHistory.append(roomId, ledger.head, op, fields, (type, content) =>
@@ -91,6 +91,10 @@ export function CoinDrawer({
     if (!coinHistory) return;
     if (!isEncrypted) {
       setError('Halo Coin requires an encrypted room to keep balances private.');
+      return;
+    }
+    if (!isMember) {
+      setError('You must be a member of this room to create a ledger.');
       return;
     }
     setError(null);
@@ -106,7 +110,6 @@ export function CoinDrawer({
         coordinator: { user: myUserId, device: myDeviceId },
         supplyCap,
       });
-      // Two ledgers would compete: everyone uses the earliest one, whatever this device can see of it.
       await coinHistory.requireNoLedger(roomId);
       await haloMatrix.createCoinLedger(roomId, genesis);
       await onUpdated();
@@ -117,9 +120,9 @@ export function CoinDrawer({
     }
   }
 
-  async function handleMint() {
+  async function handleMint(toTreasury = false) {
     if (!ledger || !isCoordinatorDevice) return;
-    const recipient = targetUser.trim() || myUserId;
+    const recipient = toTreasury ? 'treasury' : targetUser.trim() || myUserId;
     const amt = parseCoinAmount(amountStr, ledger.currency.decimals);
     if (amt === null) {
       setError('Enter a positive amount.');
@@ -169,13 +172,41 @@ export function CoinDrawer({
     }
   }
 
+  async function handleSendBurnIntent() {
+    if (!ledger || !canWrite || !coinHistory) return;
+    const amt = parseCoinAmount(amountStr, ledger.currency.decimals);
+    if (amt === null) {
+      setError('Enter a positive amount to give back.');
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      await coinHistory.requireVerified();
+      const content = buildCoinIntentContent({
+        genesisEventId: ledger.genesisEventId,
+        opId: generateUuid(),
+        action: 'burn',
+        amount: amt,
+        memo: memo.trim() || undefined,
+      });
+      await haloMatrix.sendCustomEvent(roomId, COIN_EVENT_TYPES.intent, content);
+      setAmountStr('');
+      setMemo('');
+      await onUpdated();
+    } catch (err) {
+      setError(coinErrorText(err, "The give-back request couldn't be sent."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSettleIntent(intentId: string, from: string, to: string, amount: number) {
     if (!ledger || !isCoordinatorDevice) return;
     setError(null);
     setBusy(true);
     try {
       const after = await append('transfer', { intent: intentId, from, to, amount });
-      // Also emit visible `manage.coin` transfer notice
       const notice = buildCoinNoticeRootContent({
         ledger: ledger.genesisEventId,
         seq: after.head.seq,
@@ -187,7 +218,6 @@ export function CoinDrawer({
         decimals: ledger.currency.decimals,
       });
       await haloMatrix.sendCustomEvent(roomId, 'm.room.message', notice).catch(() => {
-        // The points have moved: only the message about it is missing.
         setError("The transfer is settled, but the message about it couldn't be posted.");
       });
       await onUpdated();
@@ -198,9 +228,37 @@ export function CoinDrawer({
     }
   }
 
+  async function handleSettleBurn(intentId: string, from: string, amount: number) {
+    if (!ledger || !isCoordinatorDevice) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await append('burn', { intent: intentId, from, amount });
+      await onUpdated();
+    } catch (err) {
+      setError(coinErrorText(err, "The burn request couldn't be settled."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRejectIntent(intentId: string) {
+    if (!ledger || !isCoordinatorDevice) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await append('reject', { intent: intentId, reason: 'declined' });
+      await onUpdated();
+    } catch (err) {
+      setError(coinErrorText(err, "The request couldn't be rejected."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(94vw,600px)]">
+      <DialogContent className="w-[min(94vw,620px)] max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Coins className="h-5 w-5 text-[var(--halo-warning)]" /> Halo Coin Ledger
@@ -252,7 +310,7 @@ export function CoinDrawer({
               <Input value={capStr} onChange={(e) => setCapStr(e.target.value)} placeholder="Supply cap (optional)" />
             </div>
             {error && <p className="text-xs text-[var(--halo-danger)]">{error}</p>}
-            <Button variant="accent" className="w-full" disabled={busy} onClick={() => void handleCreateLedger()}>
+            <Button variant="accent" className="w-full" disabled={busy || !isMember} onClick={() => void handleCreateLedger()}>
               <Sparkles className="h-4 w-4" /> Initialize Halo Coin Ledger
             </Button>
           </div>
@@ -292,7 +350,9 @@ export function CoinDrawer({
 
             {showsBalances && (
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">{ledger.status === 'complete' ? 'Verified Balances' : 'Last Verified Balances'}</div>
+                <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">
+                  {ledger.status === 'complete' ? 'Verified Balances' : 'Last Verified Balances'}
+                </div>
                 {ledger.balances.size === 0 ? (
                   <p className="text-xs text-[var(--halo-text-secondary)]">No non-zero balances yet.</p>
                 ) : (
@@ -313,7 +373,7 @@ export function CoinDrawer({
             {ledger.pendingIntents.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">
-                  Pending Transfer Intents ({ledger.pendingIntents.length})
+                  Pending Requests ({ledger.pendingIntents.length})
                 </div>
                 <div className="space-y-1.5">
                   {ledger.pendingIntents.map((intent) => (
@@ -323,20 +383,42 @@ export function CoinDrawer({
                     >
                       <div className="min-w-0">
                         <div className="font-medium truncate">
-                          {intent.sender.split(':')[0]} → {intent.action === 'transfer' ? intent.to.split(':')[0] : 'burn'}:{' '}
+                          {intent.sender.split(':')[0]} → {intent.action === 'transfer' ? intent.to.split(':')[0] : 'give back'}:{' '}
                           {formatCoinAmount(intent.amount, ledger.currency)}
                         </div>
                         {intent.memo && <div className="text-[11px] text-[var(--halo-text-secondary)]">{intent.memo}</div>}
                       </div>
-                      {isCoordinatorDevice && intent.action === 'transfer' && (
-                        <Button
-                          size="small"
-                          variant="accent"
-                          disabled={busy || !canWrite}
-                          onClick={() => void handleSettleIntent(intent.eventId, intent.sender, intent.to, intent.amount)}
-                        >
-                          Settle
-                        </Button>
+                      {isCoordinatorDevice && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          {intent.action === 'transfer' ? (
+                            <Button
+                              size="small"
+                              variant="accent"
+                              disabled={busy || !canWrite}
+                              onClick={() => void handleSettleIntent(intent.eventId, intent.sender, intent.to, intent.amount)}
+                            >
+                              Settle
+                            </Button>
+                          ) : (
+                            <Button
+                              size="small"
+                              variant="accent"
+                              disabled={busy || !canWrite}
+                              onClick={() => void handleSettleBurn(intent.eventId, intent.sender, intent.amount)}
+                            >
+                              Settle Burn
+                            </Button>
+                          )}
+                          <Button
+                            size="iconSm"
+                            variant="ghost"
+                            title="Reject request"
+                            disabled={busy || !canWrite}
+                            onClick={() => void handleRejectIntent(intent.eventId)}
+                          >
+                            <X className="h-3.5 w-3.5 text-[var(--halo-danger)]" />
+                          </Button>
+                        </div>
                       )}
                     </div>
                   ))}
@@ -346,28 +428,84 @@ export function CoinDrawer({
 
             <div className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
               <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">
-                Transfer or Mint ({isCoordinatorDevice ? 'Coordinator Device Active' : `Coordinator: ${ledger.coordinator.device}`})
+                Transfer, Give Back, or Mint ({isCoordinatorDevice ? 'Coordinator Device Active' : `Coordinator: ${ledger.coordinator.device}`})
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Input value={targetUser} onChange={(e) => setTargetUser(e.target.value)} placeholder="@recipient:server" className="h-9 text-xs" />
-                <Input type="number" step="0.01" value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder={`Amount (${ledger.currency.code})`} className="h-9 text-xs" />
+                <Input type="number" step="any" value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder={`Amount (${ledger.currency.code})`} className="h-9 text-xs" />
               </div>
               <Input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Optional memo…" className="h-9 text-xs" />
-              {error && <p className="text-xs text-[var(--halo-danger)]">{error}</p>}
+              {error && <p role="alert" className="text-xs text-[var(--halo-danger)]">{error}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button size="compact" variant="accent" disabled={busy || !canWrite} onClick={() => void handleSendTransferIntent()}>
                   <Send className="h-3.5 w-3.5" /> Request Transfer
                 </Button>
+                <Button size="compact" variant="secondary" disabled={busy || !canWrite} onClick={() => void handleSendBurnIntent()}>
+                  <Flame className="h-3.5 w-3.5" /> Give Back
+                </Button>
                 {isCoordinatorDevice && (
-                  <Button size="compact" variant="secondary" disabled={busy || !canMint} onClick={() => void handleMint()}>
-                    Mint to User
-                  </Button>
+                  <>
+                    <Button size="compact" variant="secondary" disabled={busy || !canMint} onClick={() => void handleMint(false)}>
+                      Mint to User
+                    </Button>
+                    <Button size="compact" variant="secondary" disabled={busy || !canMint} onClick={() => void handleMint(true)}>
+                      Mint to Treasury
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
+
+            {ledger.entries.length > 0 && (
+              <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
+                <div className="text-xs font-semibold text-[var(--halo-text-secondary)]">
+                  Ledger History ({ledger.entries.length})
+                </div>
+                <div className="max-h-48 overflow-y-auto rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] divide-y divide-[var(--halo-border)]">
+                  {[...ledger.entries].reverse().map((entry) => {
+                    const op = entry.operation;
+                    const to = 'to' in op ? op.to : undefined;
+                    const amount = 'amount' in op ? op.amount : undefined;
+                    return (
+                      <button
+                        key={entry.eventId}
+                        type="button"
+                        onClick={() => setSelectedEntry(entry)}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left hover:bg-[var(--halo-bg-secondary)] cursor-pointer"
+                      >
+                        <span className="truncate">
+                          <span className="font-mono text-[10px] text-[var(--halo-text-secondary)] mr-1.5">#{entry.seq}</span>
+                          <span className="capitalize font-medium">{op.op.replace('_', ' ')}</span>
+                          {to && <span className="text-[var(--halo-text-secondary)]"> → {to.split(':')[0]}</span>}
+                        </span>
+                        <span className="font-semibold tabular-nums shrink-0">
+                          {amount !== undefined ? formatCoinAmount(amount, ledger.currency) : ''}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </DialogContent>
+
+      {ledger && (
+        <CoinEntryModal
+          open={selectedEntry !== null}
+          onOpenChange={(openNow) => {
+            if (!openNow) setSelectedEntry(null);
+          }}
+          entry={selectedEntry}
+          prevHash={
+            selectedEntry
+              ? ledger.entries[ledger.entries.findIndex((e) => e.eventId === selectedEntry.eventId) - 1]?.hash
+              : undefined
+          }
+          currency={ledger.currency}
+        />
+      )}
     </Dialog>
   );
 }

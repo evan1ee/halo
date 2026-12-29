@@ -2,14 +2,20 @@ import { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Check,
-  CreditCard,
+  CheckCheck,
+  ChevronDown,
+  ChevronRight,
+  Compass,
+  Grid,
   Lock,
   Plus,
   Search,
   Settings,
+  Star,
   X,
 } from 'lucide-react';
 import { HaloAvatar } from '@/components/ui/avatar';
+import { HaloPill } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -22,19 +28,30 @@ import { useMatrixStore, type RoomFilterTab, type RoomSummary } from '@/stores/m
 
 interface RoomSidebarProps {
   onOpenSearch: () => void;
-  onOpenCards: () => void;
+  onOpenServices: () => void;
   onOpenSettings: () => void;
+  onOpenCreateSpace: () => void;
+  onOpenSpaceHome: (spaceId: string) => void;
+  onOpenExplore: () => void;
 }
 
 const FILTER_TABS: Array<{ id: RoomFilterTab; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'unread', label: 'Unread' },
+  { id: 'favourites', label: 'Favs' },
   { id: 'dm', label: 'DMs' },
   { id: 'groups', label: 'Groups' },
   { id: 'invites', label: 'Invites' },
 ];
 
-export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomSidebarProps) {
+export function RoomSidebar({
+  onOpenSearch,
+  onOpenServices,
+  onOpenSettings,
+  onOpenCreateSpace,
+  onOpenSpaceHome,
+  onOpenExplore,
+}: RoomSidebarProps) {
   const { session, syncState } = useAuthStore();
   const {
     rooms,
@@ -58,6 +75,15 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
   const [newRoomEncrypted, setNewRoomEncrypted] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [lowPriorityOpen, setLowPriorityOpen] = useState(false);
+  const [invitePreview, setInvitePreview] = useState<{
+    room: RoomSummary;
+    name: string;
+    topic: string;
+    memberCount: number;
+    isEncrypted: boolean;
+    loading: boolean;
+  } | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -67,6 +93,7 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
     return rooms.filter((r) => {
       if (spaceRooms && !spaceRooms.has(r.roomId)) return false;
       if (roomFilter === 'unread' && !r.readState.attention && !r.readState.hasUnread) return false;
+      if (roomFilter === 'favourites' && !r.isFavourite) return false;
       if (roomFilter === 'dm' && !r.isDirect) return false;
       if (roomFilter === 'groups' && (r.isDirect || r.membership === 'invited')) return false;
       if (roomFilter === 'invites' && r.membership !== 'invited') return false;
@@ -77,12 +104,68 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
     });
   }, [rooms, spaces, selectedSpaceId, roomFilter, roomQuery]);
 
+  const splitLowPriority = roomFilter === 'all' && !roomQuery.trim();
+  const primaryRooms = useMemo(
+    () => (splitLowPriority ? filteredRooms.filter((r) => !r.isLowPriority) : filteredRooms),
+    [filteredRooms, splitLowPriority],
+  );
+  const lowPriorityRooms = useMemo(
+    () => (splitLowPriority ? filteredRooms.filter((r) => r.isLowPriority) : []),
+    [filteredRooms, splitLowPriority],
+  );
+
   const rowVirtualizer = useVirtualizer({
-    count: filteredRooms.length,
+    count: primaryRooms.length,
     getScrollElement: () => listRef.current,
     estimateSize: () => 70,
     overscan: 10,
   });
+
+  function openInvitePreview(room: RoomSummary) {
+    setInvitePreview({
+      room,
+      name: room.name,
+      topic: room.topic,
+      memberCount: room.memberCount,
+      isEncrypted: room.isEncrypted,
+      loading: true,
+    });
+    const client = haloMatrix.getClient();
+    if (!client) {
+      setInvitePreview((cur) => (cur && cur.room.roomId === room.roomId ? { ...cur, loading: false } : cur));
+      return;
+    }
+    const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
+    const token = client.getAccessToken();
+    void fetch(`${baseUrl}/_matrix/client/v1/rooms/${encodeURIComponent(room.roomId)}/summary`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then(async (resp) => {
+        if (!resp.ok) return null;
+        return (await resp.json()) as {
+          name?: string;
+          topic?: string;
+          num_joined_members?: number;
+          encryption?: string;
+        };
+      })
+      .then((summary) => {
+        setInvitePreview((cur) => {
+          if (!cur || cur.room.roomId !== room.roomId) return cur;
+          return {
+            ...cur,
+            name: summary?.name || cur.name,
+            topic: summary?.topic ?? cur.topic,
+            memberCount: typeof summary?.num_joined_members === 'number' ? summary.num_joined_members : cur.memberCount,
+            isEncrypted: Boolean(summary?.encryption) || cur.isEncrypted,
+            loading: false,
+          };
+        });
+      })
+      .catch(() => {
+        setInvitePreview((cur) => (cur && cur.room.roomId === room.roomId ? { ...cur, loading: false } : cur));
+      });
+  }
 
   async function handleCreateRoom() {
     setCreateError(null);
@@ -165,15 +248,33 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} aria-label="Search messages" title="Search messages (⌘K)">
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} aria-label="Search messages" title="Quick Switcher / Search (⌘K)">
             <Search className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="iconSm" onClick={onOpenCards} aria-label="Halo Cards Collection" title="Halo Cards Collection">
-            <CreditCard className="h-4 w-4" />
+          <Button variant="ghost" size="iconSm" onClick={onOpenServices} aria-label="Services Hub" title="Services (Today, Cards, Coin, Badges)">
+            <Grid className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="iconSm" onClick={onOpenExplore} aria-label="Explore public rooms" title="Explore public rooms">
+            <Compass className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="iconSm" onClick={() => setShowNewRoom(true)} aria-label="New Chat" title="New Chat">
             <Plus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="iconSm"
+            onClick={() => {
+              const readReceipts = useMatrixStore.getState().readReceipts;
+              if (!readReceipts) return;
+              for (const r of rooms) {
+                if (r.readState.hasUnread || r.readState.attention) void readReceipts.readToEnd(r.roomId);
+              }
+            }}
+            aria-label="Mark all read"
+            title="Mark all chats read"
+          >
+            <CheckCheck className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="iconSm" onClick={onOpenSettings} aria-label="Settings and Security" title="Settings & Security">
             <Settings className="h-4 w-4" />
@@ -204,40 +305,51 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
         </div>
       </div>
 
-      {spaces.length > 0 && (
-        <div className="flex items-center gap-1 px-3 pb-1.5 overflow-x-auto no-scrollbar" aria-label="Spaces">
-          <button
-            type="button"
-            onClick={() => setSelectedSpace(null)}
-            className={cn(
-              'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
-              selectedSpaceId === null
-                ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
-                : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
-            )}
-          >
-            All Chats
-          </button>
-          {spaces.map((space) => {
-            const active = selectedSpaceId === space.roomId;
-            return (
-              <button
-                key={space.roomId}
-                type="button"
-                onClick={() => setSelectedSpace(space.roomId)}
-                className={cn(
-                  'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
-                  active
-                    ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
-                    : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
-                )}
-              >
-                {space.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="flex items-center gap-1 px-3 pb-1.5 overflow-x-auto no-scrollbar" aria-label="Spaces">
+        <button
+          type="button"
+          onClick={() => setSelectedSpace(null)}
+          className={cn(
+            'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+            selectedSpaceId === null
+              ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
+              : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+          )}
+        >
+          All Chats
+        </button>
+        {spaces.map((space) => {
+          const active = selectedSpaceId === space.roomId;
+          const descIds = collectDescendantRoomIds(space.roomId, spaces);
+          const hasSpaceUnread = rooms.some((r) => descIds.has(r.roomId) && !r.isLowPriority && r.readState.hasUnread);
+          return (
+            <button
+              key={space.roomId}
+              type="button"
+              onClick={() => (active ? onOpenSpaceHome(space.roomId) : setSelectedSpace(space.roomId))}
+              aria-label={active ? `${space.name} (open Space home)` : space.name}
+              title={active ? 'Open Space home' : space.name}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                active
+                  ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
+                  : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+              )}
+            >
+              <span>{space.name}</span>
+              {hasSpaceUnread && <span className="h-1.5 w-1.5 rounded-full bg-[var(--halo-accent)]" />}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onOpenCreateSpace}
+          title="Create Space"
+          className="px-2 py-1 rounded-full text-xs text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] whitespace-nowrap cursor-pointer"
+        >
+          + Space
+        </button>
+      </div>
 
       <div className="flex items-center gap-1 px-3 pb-2.5 overflow-x-auto no-scrollbar">
         {FILTER_TABS.map((tab) => {
@@ -262,45 +374,139 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
       </div>
 
       <div ref={listRef} className="flex-1 overflow-y-auto px-2 pb-3">
-        {filteredRooms.length === 0 ? (
+        {primaryRooms.length === 0 && lowPriorityRooms.length === 0 ? (
           <div className="py-12 px-4 text-center text-xs text-[var(--halo-text-secondary)]">
             No rooms match this filter.
           </div>
         ) : (
-          <div
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: '100%',
-              position: 'relative',
-            }}
-          >
-            {rowVirtualizer.getVirtualItems().map((vRow) => {
-              const room = filteredRooms[vRow.index]!;
-              return (
-                <div
-                  key={room.roomId}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: `${vRow.size}px`,
-                    transform: `translateY(${vRow.start}px)`,
-                  }}
+          <>
+            {primaryRooms.length > 0 && (
+              <div
+                style={{
+                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  width: '100%',
+                  position: 'relative',
+                }}
+              >
+                {rowVirtualizer.getVirtualItems().map((vRow) => {
+                  const room = primaryRooms[vRow.index]!;
+                  return (
+                    <div
+                      key={room.roomId}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: `${vRow.size}px`,
+                        transform: `translateY(${vRow.start}px)`,
+                      }}
+                    >
+                      <RoomRow
+                        room={room}
+                        selected={room.roomId === activeRoomId}
+                        onSelect={() => {
+                          if (room.membership === 'invited') openInvitePreview(room);
+                          else void selectRoom(room.roomId);
+                        }}
+                        onAcceptInvite={() => void handleAcceptInvite(room.roomId)}
+                        onDeclineInvite={() => void handleDeclineInvite(room.roomId)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {lowPriorityRooms.length > 0 && (
+              <div className="mt-2 border-t border-[var(--halo-border)] pt-2">
+                <button
+                  type="button"
+                  onClick={() => setLowPriorityOpen((v) => !v)}
+                  className="flex w-full items-center gap-1.5 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer"
                 >
-                  <RoomRow
-                    room={room}
-                    selected={room.roomId === activeRoomId}
-                    onSelect={() => void selectRoom(room.roomId)}
-                    onAcceptInvite={() => void handleAcceptInvite(room.roomId)}
-                    onDeclineInvite={() => void handleDeclineInvite(room.roomId)}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                  {lowPriorityOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                  Low Priority ({lowPriorityRooms.length})
+                </button>
+                {lowPriorityOpen && (
+                  <div className="mt-1 space-y-0.5">
+                    {lowPriorityRooms.map((room) => (
+                      <RoomRow
+                        key={room.roomId}
+                        room={room}
+                        selected={room.roomId === activeRoomId}
+                        onSelect={() => {
+                          if (room.membership === 'invited') openInvitePreview(room);
+                          else void selectRoom(room.roomId);
+                        }}
+                        onAcceptInvite={() => void handleAcceptInvite(room.roomId)}
+                        onDeclineInvite={() => void handleDeclineInvite(room.roomId)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
+
+      <Dialog open={invitePreview !== null} onOpenChange={(isOpen) => !isOpen && setInvitePreview(null)}>
+        <DialogContent className="w-[min(94vw,420px)]">
+          {invitePreview && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-3">
+                  <HaloAvatar name={invitePreview.name} seed={invitePreview.room.roomId} mxcUrl={invitePreview.room.avatarMxc} size="md" />
+                  <div className="min-w-0 text-left">
+                    <DialogTitle className="truncate">{invitePreview.name}</DialogTitle>
+                    <DialogDescription className="font-mono text-[11px] truncate">{invitePreview.room.roomId}</DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+              <div className="space-y-3 text-xs">
+                <div className="flex flex-wrap gap-1.5">
+                  <HaloPill tone={invitePreview.isEncrypted ? 'success' : 'neutral'}>
+                    {invitePreview.isEncrypted ? 'Encrypted' : 'Unencrypted'}
+                  </HaloPill>
+                  <HaloPill tone="neutral">{invitePreview.memberCount} members</HaloPill>
+                  {invitePreview.loading && <HaloPill tone="neutral">Loading summary…</HaloPill>}
+                </div>
+                {invitePreview.room.inviter && (
+                  <p className="text-[var(--halo-text-secondary)]">
+                    Invited by <span className="font-mono text-[var(--halo-text-primary)]">{invitePreview.room.inviter}</span>
+                  </p>
+                )}
+                {invitePreview.topic && <p className="whitespace-pre-wrap text-[var(--halo-text-secondary)]">{invitePreview.topic}</p>}
+                <div className="flex justify-end gap-2 pt-2 border-t border-[var(--halo-border)]">
+                  <Button
+                    size="compact"
+                    variant="danger"
+                    onClick={() => {
+                      const id = invitePreview.room.roomId;
+                      setInvitePreview(null);
+                      void handleDeclineInvite(id);
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" /> Decline
+                  </Button>
+                  <Button
+                    size="compact"
+                    variant="accent"
+                    onClick={() => {
+                      const id = invitePreview.room.roomId;
+                      setInvitePreview(null);
+                      void handleAcceptInvite(id);
+                    }}
+                  >
+                    <Check className="h-3.5 w-3.5" /> Accept Invite
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showNewRoom} onOpenChange={setShowNewRoom}>
         <DialogContent>
@@ -448,6 +654,9 @@ function RoomRow({
               room.readState.hasUnread ? 'font-semibold text-[var(--halo-text-primary)]' : 'font-medium text-[var(--halo-text-primary)]',
             )}
           >
+            {room.isFavourite && (
+              <Star className="h-3 w-3 shrink-0 text-[var(--halo-warning)] fill-[var(--halo-warning)]" aria-label="Favourite" />
+            )}
             {room.isEncrypted && (
               <Lock className="h-3 w-3 shrink-0 text-[var(--halo-text-secondary)]" aria-label="Encrypted" />
             )}
