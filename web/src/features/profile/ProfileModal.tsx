@@ -116,7 +116,9 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
         ? await fetch(url, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-            body: JSON.stringify({ emoji, text: formatStatusExpiryText(expiresAtMs) }),
+            body: JSON.stringify({
+              'org.matrix.msc4426.status': { emoji, text: formatStatusExpiryText(expiresAtMs) },
+            }),
           })
         : await fetch(url, { method: 'DELETE', headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) {

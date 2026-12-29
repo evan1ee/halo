@@ -40,8 +40,13 @@ export async function fetchUserMoodStatus(
       cache.set(userId, { status: null, fetchedAtMs: nowMs });
       return null;
     }
-    const json = (await resp.json()) as { emoji?: string; text?: string };
-    const parsed = parseEmojiStatus(json.emoji, json.text);
+    const json = (await resp.json()) as {
+      'org.matrix.msc4426.status'?: { emoji?: string; text?: string };
+      emoji?: string;
+      text?: string;
+    };
+    const payload = json['org.matrix.msc4426.status'] ?? json;
+    const parsed = parseEmojiStatus(payload.emoji, payload.text);
     cache.set(userId, { status: parsed, fetchedAtMs: nowMs });
     const shown = shownStatusEmoji(parsed, nowMs);
     return shown && parsed ? { emoji: shown, expiresAtMs: parsed.expiresAtMs } : null;
