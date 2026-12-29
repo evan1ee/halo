@@ -94,6 +94,10 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
 
     /// Set for `.placeholder` rows.
     public var placeholder: Placeholder?
+    /// Set for `.unreadable` placeholders: why, and what could help.
+    public var unreadable: UnreadableMessage?
+    /// The button this row shows. Set per snapshot, after the row cache, because only one row of a run has it.
+    public var unlockAction: UnreadableMessage.Action?
     /// Set for text messages and notices.
     public let source: Source?
     /// The interactive object this message is the root of, with every loaded update applied (ADR-0028); `nil` for other

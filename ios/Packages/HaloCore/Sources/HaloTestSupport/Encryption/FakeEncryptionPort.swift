@@ -14,6 +14,7 @@ public final class FakeEncryptionPort: EncryptionPort {
         var requirement = IdentityResetRequirement.password
         var resetPrepared = false
         var resets: [String?] = []
+        var cancelledVerifications = 0
         var continuations: [UUID: AsyncStream<EncryptionStatus>.Continuation] = [:]
         var phaseContinuations: [UUID: AsyncStream<SessionVerificationPhase>.Continuation] = [:]
     }
@@ -27,6 +28,7 @@ public final class FakeEncryptionPort: EncryptionPort {
     }
 
     public var status: EncryptionStatus { state.withLock { $0.status } }
+    public var cancelledVerifications: Int { state.withLock { $0.cancelledVerifications } }
     public var verificationPhase: SessionVerificationPhase { state.withLock { $0.phase } }
     /// What `prepareIdentityReset` asks for.
     public func setIdentityResetRequirement(_ requirement: IdentityResetRequirement) { state.withLock { $0.requirement = requirement } }
@@ -178,6 +180,7 @@ public final class FakeEncryptionPort: EncryptionPort {
     }
 
     public func cancelVerification() async throws(HaloError) {
+        state.withLock { $0.cancelledVerifications += 1 }
         if let error = state.withLock({ state -> HaloError? in
             defer { state.nextError = nil }
             return state.nextError

@@ -55,15 +55,20 @@ struct ErrorMapperTests {
 
 @Suite("TimelineMapper UTD reasons")
 struct UTDReasonTests {
-    @Test("the SDK's cause maps to Halo's reason; non-megolm or unknown causes are .unknown")
-    func reasons() {
-        func reason(_ cause: UtdCause) -> UTDReason { TimelineMapper.reason(of: .megolmV1AesSha2(sessionId: "s", cause: cause)) }
-        #expect(reason(.sentBeforeWeJoined) == .sentBeforeJoining)
-        #expect(reason(.unsignedDevice) == .keysNotShared)
-        #expect(reason(.unknownDevice) == .keysNotShared)
-        #expect(reason(.verificationViolation) == .senderVerificationProblem)
-        #expect(reason(.historicalMessageAndBackupIsDisabled) == .backupDisabled)
-        #expect(reason(.unknown) == .unknown)
+    @Test("each SDK cause maps to its own reason; trust failures are never called missing keys; a non-megolm event is .unknown", arguments: [
+        (UtdCause.unknown, UTDReason.unknown),
+        (.sentBeforeWeJoined, .sentBeforeJoining),
+        (.verificationViolation, .senderIdentityChanged),
+        (.unsignedDevice, .senderDeviceUnconfirmed),
+        (.unknownDevice, .senderDeviceUnconfirmed),
+        (.historicalMessageAndBackupIsDisabled, .historyNotBackedUp),
+        (.historicalMessageAndDeviceIsUnverified, .historyNeedsVerification),
+        (.withheldForUnverifiedOrInsecureDevice, .withheldFromUnverifiedDevice),
+        (.withheldBySender, .withheldBySender),
+        (.malformed, .malformed),
+    ])
+    func reasons(cause: UtdCause, reason: UTDReason) {
+        #expect(TimelineMapper.reason(of: .megolmV1AesSha2(sessionId: "s", cause: cause)) == reason)
         #expect(TimelineMapper.reason(of: .unknown) == .unknown)
     }
 

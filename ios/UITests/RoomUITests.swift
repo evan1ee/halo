@@ -66,7 +66,7 @@ final class RoomUITests: HaloUITestCase {
             add(shot)
             // Test data can gain messages (another run may post into these rooms); the empty state is checked only
             // while the room has no message rows. Responsiveness below is checked either way.
-            let hasMessages = app.staticTexts["Waiting for this message's key"].exists
+            let hasMessages = app.descendants(matching: .any)["unreadable-message"].firstMatch.exists
                 || app.descendants(matching: .any).matching(identifier: "message-row").firstMatch.exists
                 || app.images.firstMatch.exists  // photos (other tests post some into this room)
             if !hasMessages { XCTAssertTrue(emptyState, "\(name): an empty room says so instead of a blank list") }

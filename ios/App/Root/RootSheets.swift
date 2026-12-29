@@ -90,6 +90,10 @@ struct RootSheetsModifier: ViewModifier {
                 sheets.present(.deviceVerification)
             }
         }
+        // The recovery key worked: the screen has nothing more to ask. Comparing emoji ends on its own "Device verified".
+        .onChange(of: root.recovery.isUnlocked) { _, unlocked in
+            if unlocked, root.recovery.verificationPhase == .idle { sheets.close(.deviceVerification) }
+        }
         // Share extension: what another app shared waits in the App Group inbox until the person picks a chat.
         .task(id: root.auth.screen) {
             if case .signedIn = root.auth.screen { await root.shareHandoff.refresh() }

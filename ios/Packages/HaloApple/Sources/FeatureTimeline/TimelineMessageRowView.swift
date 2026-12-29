@@ -1231,8 +1231,14 @@ private struct EmoteRowContent: View {
     }
 }
 
+public extension EnvironmentValues {
+    /// Opens the app's verification and recovery-key screen for an unreadable message; `nil` hides the buttons.
+    @Entry var unlockMessages: (@MainActor (UnreadableMessage.Action) -> Void)?
+}
+
 private struct PlaceholderRowContent: View {
     let row: TimelineRow
+    @Environment(\.unlockMessages) private var unlockMessages
 
     var body: some View {
         // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
@@ -1241,14 +1247,52 @@ private struct PlaceholderRowContent: View {
             if !row.isOwn { Color.clear.frame(width: SenderAvatar.messageSize, height: 1) }
             VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
                 if !row.isOwn, !row.continuesRun, let sender = row.sender { SenderNameLabel(name: sender, ink: AnyShapeStyle(.foreground)).font(HaloTypography.senderName).haloBackdropCaption().timelineMetadata() }
-                Label(row.text, systemImage: RowView.placeholderSymbol(row.placeholder))
-                    .font(.footnote).italic().haloBackdropCaption()
+                explanation
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .overlay(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous).strokeBorder(HaloColor.textSecondary.opacity(0.4)))
             }
             .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
         }
         .padding(row.isOwn ? .leading : .trailing, 48)
+    }
+
+    @ViewBuilder private var explanation: some View {
+        let label = Label(row.text, systemImage: RowView.placeholderSymbol(row.placeholder))
+            .font(.footnote).italic().haloBackdropCaption()
+            .accessibilityIdentifier(row.unreadable == nil ? "placeholder-message" : "unreadable-message")
+        if let action = row.unlockAction, let unlockMessages {
+            VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 0) {
+                label
+                Button { unlockMessages(action) } label: {
+                    Text(Self.title(of: action))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(HaloColor.accent)
+                        .frame(minWidth: 44, minHeight: 44, alignment: row.isOwn ? .trailing : .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.haloPress)
+                .accessibilityLabel(Self.spokenTitle(of: action))
+                .accessibilityIdentifier("unlock-messages")
+                .padding(.bottom, -6)
+            }
+        } else {
+            label
+        }
+    }
+
+    private static func title(of action: UnreadableMessage.Action) -> String {
+        switch action {
+        case .verifyDevice: String(localized: "Verify", bundle: .module)
+        case .enterRecoveryKey: String(localized: "Enter key", bundle: .module)
+        }
+    }
+
+    /// Says what the short title leaves to the sentence above it.
+    private static func spokenTitle(of action: UnreadableMessage.Action) -> String {
+        switch action {
+        case .verifyDevice: String(localized: "Verify this device", bundle: .module)
+        case .enterRecoveryKey: String(localized: "Enter recovery key", bundle: .module)
+        }
     }
 }
 

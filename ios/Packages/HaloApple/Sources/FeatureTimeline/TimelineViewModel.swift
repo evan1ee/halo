@@ -60,6 +60,10 @@ public final class TimelineViewModel {
     public internal(set) var linkPreviews: LinkPreviewCoordinator?
     var emojiStatuses: EmojiStatusDirectory?
     var stickers: StickerLibrary?
+    var encryption: EncryptionCoordinator?
+    /// What unreadable messages are explained with (`UnreadableMessagePolicy`).
+    var encryptionStatus = EncryptionStatus.unknown
+    var encryptionObservation: Task<Void, Never>?
 
     func loadMembersIfNeeded() {
         guard !composer.membersRequested else { return }
@@ -295,6 +299,7 @@ public final class TimelineViewModel {
         translations.use(dependencies.translations)
         stickers = dependencies.stickers
         emojiStatuses = dependencies.emojiStatuses
+        encryption = dependencies.encryption
     }
 
     /// Wires multi-select to this timeline: its rows, the room's redaction power levels, and one redaction at a time.
@@ -325,6 +330,7 @@ public final class TimelineViewModel {
 
     isolated deinit {
         observation?.cancel()
+        encryptionObservation?.cancel()
         dwellTask?.cancel()
     }
 
@@ -441,8 +447,12 @@ public final class TimelineViewModel {
         navigation.reset()
         // A `stop()` that came while this was waiting cancels the start: nothing is followed or opened for a closed screen.
         guard !Task.isCancelled else { return await draftRestored.value }
+        await followEncryption()
         let statuses = await coordinator.statuses()
-        guard !Task.isCancelled else { return await draftRestored.value }
+        guard !Task.isCancelled else {
+            encryptionObservation?.cancel()
+            return await draftRestored.value
+        }
         observation = Task { [weak self] in
             for await status in statuses { self?.apply(status) }
         }
@@ -450,6 +460,17 @@ public final class TimelineViewModel {
         pinnedEventIDs = await coordinator.pinnedEventIDs()
         await draftRestored.value
         clearMarkedUnreadIfVisible()
+    }
+
+    /// The status is read once before the first rows, so they don't appear with one explanation and change to another.
+    private func followEncryption() async {
+        guard let encryption else { return }
+        noteEncryption(await encryption.snapshot.status)
+        let snapshots = await encryption.snapshots()
+        encryptionObservation?.cancel()
+        encryptionObservation = Task { [weak self] in
+            for await snapshot in snapshots { self?.noteEncryption(snapshot.status) }
+        }
     }
 
     /// Opens the timeline before its screen exists: the screen pushed later shows rows on its first frame. Until
@@ -506,6 +527,7 @@ public final class TimelineViewModel {
         composer.removePendingVideos()
         observation?.cancel()
         observation = nil
+        encryptionObservation?.cancel()
         clearedMarkedUnread = false
         await coordinator.close()
     }

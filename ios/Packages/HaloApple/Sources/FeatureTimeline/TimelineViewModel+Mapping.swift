@@ -50,6 +50,21 @@ extension TimelineViewModel {
         noteIfShowable()
     }
 
+    /// The device was verified, or got its keys: unreadable messages are explained again. No other row changes.
+    func noteEncryption(_ status: EncryptionStatus) {
+        guard status != encryptionStatus else { return }
+        encryptionStatus = status
+        guard case .live(_, let isPaginating, let canLoadEarlier, let paginationError) = content,
+              lastItems.contains(where: { Self.unreadableReason(of: $0) != nil }) else { return }
+        let rows = buildRows(lastItems)
+        entries = TimelineEntry.entries(for: rows)
+        content = .live(rows: rows, isPaginating: isPaginating, canLoadEarlier: canLoadEarlier, paginationError: paginationError)
+    }
+
+    private static func unreadableReason(of item: TimelineItem) -> UTDReason? {
+        if case .event(let event) = item.content, case .undecryptable(let reason) = event.kind { reason } else { nil }
+    }
+
     private struct SnapshotScan {
         var profiles: [UserID: (name: String?, avatar: MediaRef?)] = [:]
         var senderNames: [UserID: String] = [:]
@@ -161,7 +176,8 @@ extension TimelineViewModel {
 
     /// Narrow external dependency fingerprint for one row: only changes that actually affect `item`
     /// invalidate its cached row (day rollover for date dividers, reader profiles for
-    /// that event's readers, sender names for that event's send failure).
+    /// that event's readers, sender names for that event's send failure, this device's encryption status for an unreadable
+    /// message).
     private func rowContext(for item: TimelineItem, dayStart: Date) -> Int {
         switch item.content {
         case .virtual(.dateDivider):
@@ -191,6 +207,9 @@ extension TimelineViewModel {
                 case .needsVerification, .sessionExpired, .mediaGone, .other:
                     break
                 }
+            }
+            if case .undecryptable = event.kind {
+                hasher.combine(encryptionStatus)
             }
             return hasher.finalize()
         }
@@ -309,8 +328,22 @@ extension TimelineViewModel {
         for index in rows.indices {
             rows[index].showsReadStatus = (index == latestReceiptIndex)
         }
+        Self.offerUnlocking(in: &rows)
         rowCache = nextCache
         return rows
+    }
+
+    /// One button per action for a run of unreadable messages, on the newest that needs it: that is where a chat opens, and
+    /// older pages loaded above don't move it. Room events, day separators and deleted messages don't end a run.
+    private static func offerUnlocking(in rows: inout [TimelineRow]) {
+        var offered: Set<UnreadableMessage.Action> = []
+        for index in rows.indices.reversed() {
+            if let action = rows[index].unreadable?.action {
+                rows[index].unlockAction = offered.insert(action).inserted ? action : nil
+            } else if rows[index].isConversation, rows[index].placeholder == nil {
+                offered = []
+            }
+        }
     }
 
     /// The newest LifeShare revision per sender and snapshot (ADR-0029); `nil` when the snapshot holds no
@@ -531,7 +564,10 @@ extension TimelineViewModel {
             case .redacted:
                 return TimelineRow(id: id, style: .placeholder, sender: name, text: String(localized: "Message deleted", bundle: .module), isOwn: event.isOwn, placeholder: .deleted)
             case .undecryptable(let reason):
-                return TimelineRow(id: id, style: .placeholder, sender: name, text: Self.text(for: reason), isOwn: event.isOwn, placeholder: .unreadable)
+                let unreadable = UnreadableMessagePolicy.explain(reason, status: encryptionStatus)
+                var row = TimelineRow(id: id, style: .placeholder, sender: name, text: Self.text(for: unreadable.kind, isOwn: event.isOwn), isOwn: event.isOwn, placeholder: .unreadable)
+                row.unreadable = unreadable
+                return row
             case .membership(_, let displayName, let change):
                 let who = displayName ?? name
                 return TimelineRow(id: id, style: .state, sender: nil, text: "\(who) \(Self.phrase(change))")
@@ -683,15 +719,26 @@ extension TimelineViewModel {
         }
     }
 
-    /// The reason is shown honestly; where the user can do something about it, the text says what.
-    static func text(for reason: UTDReason) -> String {
-        switch reason {
-        // Short enough for one line in a bubble; each still says what the reader can expect or do.
-        case .unknown: String(localized: "Waiting for this message's key", bundle: .module)
+    /// Short enough for a line or two in a bubble; each still says what the reader can expect or do.
+    /// - Parameter isOwn: sent from another device of the reader, so there is no other person to name or to ask.
+    static func text(for kind: UnreadableMessage.Kind, isOwn: Bool) -> String {
+        switch kind {
+        case .waitingForKey: String(localized: "Waiting for this message's key", bundle: .module)
         case .sentBeforeJoining: String(localized: "Sent before you joined, so you can't read it.", bundle: .module)
-        case .keysNotShared: String(localized: "Waiting for the sender's device to share the key.", bundle: .module)
-        case .senderVerificationProblem: String(localized: "Not shown: the sender isn't verified.", bundle: .module)
-        case .backupDisabled: String(localized: "Enter your recovery key to read older messages.", bundle: .module)
+        case .needsVerification: String(localized: "Verify this device to read this message.", bundle: .module)
+        case .mayNeedRecoveryKey: String(localized: "Your recovery key may unlock this message.", bundle: .module)
+        case .notOnThisDevice: String(localized: "This message isn't available on this device.", bundle: .module)
+        case .onlyForVerifiedDevices:
+            isOwn ? String(localized: "Your other device only shares messages with verified devices.", bundle: .module)
+                : String(localized: "The sender only shares messages with verified devices.", bundle: .module)
+        case .keyNotShared:
+            isOwn ? String(localized: "Your other device didn't share this message's key.", bundle: .module)
+                : String(localized: "The sender's device didn't share the key. Ask them to send it again.", bundle: .module)
+        case .senderIdentityChanged: String(localized: "Not shown: the sender's identity changed since you verified them.", bundle: .module)
+        case .senderDeviceUnconfirmed:
+            isOwn ? String(localized: "Not shown: the device you sent this from couldn't be confirmed.", bundle: .module)
+                : String(localized: "Not shown: the sender's device couldn't be confirmed.", bundle: .module)
+        case .damaged: String(localized: "This message is damaged and can't be read.", bundle: .module)
         }
     }
 

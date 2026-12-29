@@ -218,16 +218,25 @@ public enum TimelineEventKind: Sendable, Equatable {
 
 /// Why an event can't be read. The SDK retries by itself when keys
 /// arrive, and the row then turns into the decrypted message (AC-E2EE-3).
-public enum UTDReason: Sendable, Equatable {
+public enum UTDReason: Sendable, Equatable, CaseIterable {
+    /// The key is missing and the SDK can't say why; it may be in the key backup.
     case unknown
     /// Sent before this user joined the room: the keys were never shared with them.
     case sentBeforeJoining
-    /// The sender's device didn't share keys with this device, or it is unknown/unsigned.
-    case keysNotShared
-    /// The sender's identity changed or is unverified in a way that blocks decryption.
-    case senderVerificationProblem
-    /// An old message whose keys would be in a key backup, which is not enabled.
-    case backupDisabled
+    /// Sent before this device existed. A key backup exists, but this device can't use it until it is verified.
+    case historyNeedsVerification
+    /// Sent before this device existed, and the account has no key backup: no recovery key can bring it back.
+    case historyNotBackedUp
+    /// The sender's device refused to share the key because this device doesn't meet its security rules.
+    case withheldFromUnverifiedDevice
+    /// The sender's device couldn't, or chose not to, share the key with this device.
+    case withheldBySender
+    /// Refused for trust: the sender was verified before and now has another identity.
+    case senderIdentityChanged
+    /// Refused for trust: the sending device isn't signed by its owner, or can't be found.
+    case senderDeviceUnconfirmed
+    /// The event's encrypted content is damaged.
+    case malformed
 }
 
 public enum MediaKind: Sendable, Equatable { case image, video, audio, file }
