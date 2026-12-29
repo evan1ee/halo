@@ -29,6 +29,61 @@ export function ForwardModal({ open, onOpenChange, sourceIsEncrypted, items, onD
   const targetRooms = rooms.filter((r) => selectedRoomIds.includes(r.roomId));
   const downgrades = willDowngradeEncryption(sourceIsEncrypted, targetRooms);
 
+  async function forwardItem(targetRoomId: string, item: TimelineItem) {
+    if (item.location) {
+      await haloMatrix.sendLocation(targetRoomId, {
+        latitude: item.location.latitude,
+        longitude: item.location.longitude,
+        label: item.location.title,
+      });
+      return;
+    }
+
+    if (item.isSticker && item.media?.kind === 'plain') {
+      const client = haloMatrix.getClient();
+      if (!client) throw new Error('Matrix client is not connected.');
+      await client.sendEvent(
+        targetRoomId,
+        'm.sticker' as never,
+        {
+          body: item.body,
+          url: item.media.url,
+          info: {
+            mimetype: item.mediaMimetype || 'image/png',
+            ...(item.mediaSize ? { size: item.mediaSize } : {}),
+          },
+        } as never,
+      );
+      return;
+    }
+
+    const isMediaItem =
+      item.media &&
+      item.media.kind !== 'invalid' &&
+      (item.isSticker || (item.msgtype !== undefined && ['m.image', 'm.video', 'm.audio', 'm.file'].includes(item.msgtype)));
+
+    if (isMediaItem && item.media) {
+      const opened = await haloMatrix.openMedia({
+        source: item.media,
+        mimetype: item.mediaMimetype,
+        size: item.mediaSize,
+        allowLarge: true,
+      });
+      try {
+        const blob = await (await fetch(opened.url)).blob();
+        const filename = item.mediaFilename || item.body || 'attachment';
+        const caption = item.mediaFilename && item.body && item.body !== item.mediaFilename ? item.body : undefined;
+        const file = new File([blob], filename, { type: item.mediaMimetype || opened.type || blob.type });
+        await haloMatrix.createAttachmentSend(targetRoomId, file, caption).send();
+      } finally {
+        opened.release();
+      }
+      return;
+    }
+
+    await haloMatrix.sendTextMessage(targetRoomId, item.body);
+  }
+
   async function handleForward() {
     if (selectedRoomIds.length === 0 || items.length === 0) return;
     setBusy(true);
@@ -36,15 +91,7 @@ export function ForwardModal({ open, onOpenChange, sourceIsEncrypted, items, onD
     for (const targetRoomId of selectedRoomIds) {
       try {
         for (const item of items) {
-          if (item.location) {
-            await haloMatrix.sendLocation(targetRoomId, {
-              latitude: item.location.latitude,
-              longitude: item.location.longitude,
-              label: item.location.title,
-            });
-          } else {
-            await haloMatrix.sendTextMessage(targetRoomId, item.body);
-          }
+          await forwardItem(targetRoomId, item);
         }
       } catch {
         failed.push(targetRoomId);
