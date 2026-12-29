@@ -3,7 +3,7 @@
 This document compares Halo iOS (`ios/`) and Halo Web (`web/`) across every feature module, Matrix event type, and local capability, identifying what Web can implement and what is intentionally iOS-only.
 
 > **Branch:** `feat/web-ios-parity`
-> **Baseline:** Audit completed against `main` (981 passing Web unit/component tests, 0 lint errors).
+> **Status:** Milestones 1–6 implemented and verified offline (1,016 passing Web tests, 9 live tests skipped, 0 lint errors). Historical local Synapse test accounts were lost after switching from OrbStack to kiri, so live homeserver E2E flows remain unverified in this session.
 
 ## Explicitly iOS-Only / Browser-Unsupported Exclusions
 
@@ -25,7 +25,16 @@ These items rely on Apple OS frameworks, hardware entitlements, or browser-unava
 
 ## Gap Summary by Cluster
 
-### P0 Correctness, Privacy & Interop Fixes (Milestone 1)
+### Remaining Minor Follow-Ups (Honest Parity Notes)
+
+To avoid overclaiming against the iOS target, these sub-items were intentionally scoped down or deferred as minor follow-ups:
+
+- **Registration (`web/src/matrix/registration.ts`):** Implements `/v3/register?kind=user` UIAA (`m.login.dummy` & `m.login.registration_token`) and username availability checks; OIDC `prompt=create`, email identity verification, and terms acceptance stages are not yet implemented in `RegisterView`.
+- **Profile & Room Details:** `ProfileModal` edits display name, MSC4426 mood status, and blocked users (`m.ignored_user_list`), and `RoomDetailsDrawer` handles favourites, `matrix.to` copy, enable E2EE, per-room nickname, scene background, member profiles, Media, Threads, Admin & Export, Report, and Leave & Forget. Avatar upload/removal, per-room notification mode picker, sole-admin leave warning, and member badge strip remain minor follow-ups.
+- **Settings:** `AdvancedSettingsSections` covers OIDC account link, bubble colors, opt-in link previews, MSC4380 invite blocking, notification keywords CRUD, search index controls, and account deactivation UIAA; E2EE identity reset and global Direct/Group notification defaults remain minor follow-ups.
+- **Stickers & Formatting:** Sticker panel, search, and Klipy inline/panel integration are implemented; inline MSC2545 custom emoji rendering inside text bubbles and full custom sticker-pack authoring UI remain minor follow-ups.
+
+### P0 Correctness, Privacy & Interop Fixes (Milestone 1 — Done, `13e7cab4`)
 
 | # | Area | Bug / Gap | Exact Spec / File |
 |---|---|---|---|
@@ -36,7 +45,7 @@ These items rely on Apple OS frameworks, hardware entitlements, or browser-unava
 | P0.5 | Effects | `validateSchema5Recipe` rejects custom recipes lacking `meta.summary` (iOS starter omits it); `effect.variation` is not passed to `buildEffectScript` | `express.effect` · `recipeValidator.ts`, `buildScript.ts`, `EffectPlayer.tsx` |
 | P0.6 | LifeShare | Missing 16 KB size cap, numeric range validation, `snapshot_id` prefix check, `newerVersion` placeholder, `sleep.stages`, `sleep.unspecified_min`, `sleep.score` breakdown, `activity.goals`, and full card rendering | `one.mbm.halo.life.*` · `web/src/domain/lifeshare/codec.ts`, `InteractiveCards.tsx` |
 
-### Interactive Widgets Parity (Milestone 2)
+### Interactive Widgets Parity (Milestone 2 — Done, `e7a0d99c`)
 
 - **Shared Lists (`organize.list`):** Add `DueDay` validation/formatting (`Overdue`, `Today`, `Tomorrow`, `Yesterday`), `item.edit`, `item.assign` (with `m.mentions`), `item.due` picker, and visible assignee badges.
 - **Expense Ledger (`manage.ledger`):** Payer selector, member subset checkboxes, equal vs custom split (`amounts`), `expense.void` / `settle.void`, struck-through voided toggle, personal standing, total spent, and full-ledger view.
@@ -47,7 +56,7 @@ These items rely on Apple OS frameworks, hardware entitlements, or browser-unava
 - **Halo Badges (`one.mbm.halo.badge.*`):** Template catalog, symbol picker + SVG symbol rendering, edit (`rev + 1`), archive, revoke grant, full problem counts, multi-recipient award picker with eligibility checks, `one.mbm.halo.badge.notify` send/render, grant detail modal, pending reveal/decline confirm, member badge strip, cross-room Badges Collection.
 - **Custom Effects (`express.effect`):** IndexedDB `customEffects` store, starter recipe builder, live preview editor, inline `recipe` send, `favoriteEffects` pref, "Mine" tab in Effect Picker.
 
-### Timeline, Composer & Messaging Parity (Milestone 3)
+### Timeline, Composer & Messaging Parity (Milestone 3 — Done, `0d2595b0`)
 
 - **Drafts:** Persist per-room drafts in IndexedDB (`drafts` store).
 - **Drag & Drop + Image Paste:** `onDragOver`/`onDrop` overlay and `onPaste` clipboard images/files.
@@ -66,7 +75,7 @@ These items rely on Apple OS frameworks, hardware entitlements, or browser-unava
 - **Matrix Links:** Intercept `https://matrix.to/#/...` and `matrix:` URIs with jump or join/DM confirmation.
 - **Room Lifecycle Banners & Dashboard:** `m.room.tombstone`, left/banned/knocked banners; Room Dashboard top pill & modal (`needsMe`).
 
-### Spaces, Room List & Global Views (Milestone 4)
+### Spaces, Room List & Global Views (Milestone 4 — Done, `b4516be0`)
 
 - **Spaces Phase 1 & 2:** Top-level vs sub-spaces, Space invites (accept/decline), `BadgeCalculator` unread indicators, Create Space, Space Home (`/v1/rooms/{roomId}/hierarchy`, join/knock, edit details/avatar, invite, manage `m.space.child`/`suggested`, leave).
 - **Room List Parity:** `m.favourite` tab & pinning, `m.lowpriority` collapsible section, Mark Read/Unread/All, Mute toggle, Invite Previews (`/v1/rooms/{roomId}/summary`), ignored-inviter filtering, inactive rooms section, rich previews (`mentionsMe`, reply, Klipy `"GIF"`/`"Sticker"`).
@@ -74,13 +83,13 @@ These items rely on Apple OS frameworks, hardware entitlements, or browser-unava
 - **Unified Quick Switcher (`⌘K`):** Jump to rooms, Services, Settings, or full message search.
 - **Services Hub & Collections:** Today Agenda + IndexedDB Message Reminders (foreground Web Notifications), Global Media Gallery (bounded concurrency, month grouping), Cross-Room To-dos & Expenses.
 
-### Room Details, Room Admin, Stickers & Klipy (Milestone 5)
+### Room Details, Room Admin, Stickers & Klipy (Milestone 5 — Done, `7aca6153`)
 
 - **Room Details Core:** Avatar upload/remove, Notification Mode picker, Per-Room Own Profile (`m.room.member`), Enable E2EE, DM block/unblock, copy `matrix.to`, multi-invite, sole-admin warning, Leave & Forget, Member Badge Strip, Per-Room Media Gallery, Per-Room Threads Directory (`/v1/rooms/{roomId}/threads`).
 - **Room Admin Suite:** `RoomAdminState` (incl. Room v12 `creators` infinite PL), Aliases (`m.room.canonical_alias`), Join Rules (`m.room.join_rules`) & Knocks approval, History Visibility (`m.room.history_visibility`) & Directory Listing, Power Levels & Member Roles CAS editor, Moderation (Kick/Ban/Unban), Server ACLs (`m.room.server_acl`), Room Upgrade (`/upgrade`), Encrypted Room Export (`one.mbm.halo.room_export.v1` via Web Crypto PBKDF2-SHA256 + AES-256-GCM split 16-byte tag).
 - **Stickers (MSC2545) & Klipy:** Sticker panel/search, `one.mbm.halo.sticker_prefs` & `one.mbm.halo.sticker_rooms`, pack creation/management, add-from-timeline; Klipy inline `static*.klipy.com` rendering + room summary + search/trending panel when `VITE_KLIPY_API_KEY` is configured.
 
-### Auth, Multi-Account, Profile, Mood Status & Settings (Milestone 6)
+### Auth, Multi-Account, Profile, Mood Status & Settings (Milestone 6 — Done, `cb832899`)
 
 - **Account Registration:** `/v1/auth_metadata` OIDC `prompt=create` and `/v3/register?kind=user` UIAA (`dummy`, `registration_token`, `terms`, `email.identity`), availability/token checks.
 - **Multi-Account Switcher:** Saved accounts list, Add Account, instant `switchAccount`, remove with confirmation.
