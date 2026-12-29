@@ -3,6 +3,32 @@ import XCTest
 
 /// An open room: where it opens, how it follows the keyboard, its messages and its info page.
 final class RoomUITests: HaloUITestCase {
+    /// Holding back must open nothing: iOS's history list was a long blank bubble over Halo's untitled screens. A list
+    /// covers the button, so it staying hittable says none opened. A tap and the edge swipe still go back.
+    @MainActor
+    func testHoldingBackOpensNoMenu() async throws {
+        let name = "Back button chat"
+        try await Self.fixtureRoom(named: name, messages: 2, threadReplies: 2)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let replies = app.buttons["thread-replies"].firstMatch
+        XCTAssertTrue(replies.waitForExistence(timeout: 10), "The message that started the thread says so")
+        replies.tap()
+        let thread = app.navigationBars.staticTexts["Thread"]
+        XCTAssertTrue(thread.waitForExistence(timeout: 10), "The thread is open, with two screens underneath")
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        // The finger leaves the button before it lifts, which would keep a list open instead of going back.
+        back.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.5, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)))
+        XCTAssertTrue(back.isHittable, "Nothing opened over the back button")
+        back.tap()
+        XCTAssertTrue(app.buttons["roomInfo"].waitForExistence(timeout: 10), "The tap goes back to the chat")
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        XCTAssertTrue(chatsRoot(app).waitForExistence(timeout: 10), "A swipe from the edge goes back to the chat list")
+    }
+
     /// Founder report (2026-11-23): opening a room without messages froze the app (seen in a room whose only event
     /// is the join). Opens the chats named "Empty…" (rooms without messages; `create-fixtures.py` makes one) and checks each shows
     /// its empty state and stays responsive.
