@@ -19,6 +19,8 @@ final class AppServices {
     let customEffects: CustomEffectStore
     /// App Lock: one lock for every account.
     let appLock: AppLockCoordinator
+    /// What the extensions read of it.
+    let appLockFlag: AppLockSharedFlag
     /// Turns voice messages into words, on this device.
     let speech: any SpeechTranscriptionPort
     /// Translates messages, on this device.
@@ -55,7 +57,8 @@ final class AppServices {
         let chatShortcutStore = SystemChatShortcutStore(file: SystemChatShortcutStore.defaultFile())
         self.chatShortcutStore = chatShortcutStore
         chatShortcuts = ChatShortcutPublisher(port: chatShortcutStore)
-        let appLockFlag = AppLockSharedFlag(suiteName: suite)
+        let appLockFlag = AppLockSharedFlag(suiteName: suite, notificationAvatars: NotificationAvatarStore.defaultRoot())
+        self.appLockFlag = appLockFlag
         reminderScheduler = ReminderScheduler(hidesContent: { appLockFlag.isEnabled })
         #if DEBUG
         ScriptedAuthenticationPort.resetIfRequested(sharedFlag: appLockFlag)  // before anything reads the preferences

@@ -15,6 +15,11 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Message notifications show their sender through this intent; it is never donated (ADR-0048). -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
 	<key>HaloNamespace</key>
 	<string>$(HALO_NAMESPACE)</string>
 	<key>NSCameraUsageDescription</key>

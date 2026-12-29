@@ -63,7 +63,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         let content = genericWithoutBadge(request.content)
         let suite = "group.\(HaloShared.namespace())"
         do {
-            let appLockEnabled = AppLockSharedFlag(suiteName: suite).isEnabled
+            let appLock = AppLockSharedFlag(suiteName: suite)
             let keychain = HaloShared.keychain()
             let sessionKeychain = SessionKeychain(keychain: keychain)
             let registry = AccountRegistryStore(suiteName: suite).load()
@@ -73,10 +73,10 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             let stored = account.session
             // Each account's counts and foreground flag are its own; the icon adds up every account's.
             let attention = AttentionCache(suiteName: suite, account: AccountHash.of(stored.userID))
-            if !appLockEnabled, registry.profiles.count > 1, registry.activeID != stored.userID {
-                // Only a notification for an account not shown in the app names it, and never while App Lock is on.
-                content.subtitle = account.profile?.displayName ?? stored.userID.rawValue
-            }
+            // Only a notification for an account not shown in the app names it, and never while App Lock is on.
+            let accountName = registry.profiles.count > 1 && registry.activeID != stored.userID
+                ? account.profile?.displayName ?? stored.userID.rawValue : nil
+            if !appLock.isEnabled, let accountName { content.subtitle = accountName }
             metrics.step("keychain")
             let key = SessionKey(userID: stored.userID, deviceID: stored.deviceID)
             let runtime = try await Self.runtimeCache.value(for: key) {
@@ -106,22 +106,20 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             let decision = await processor.process(room: room, event: event)
             metrics.step("fetch")
             switch decision {
-            case .deliver(let title, let body, let threadID, let badge, let outcome, let attentionCounts):
-                if appLockEnabled {
-                    content.title = String(localized: "Halo")
-                    content.subtitle = ""
-                    content.body = String(localized: "New message")
-                } else {
-                    content.title = title
-                    content.body = body
-                    content.threadIdentifier = threadID
-                    content.categoryIdentifier = NotificationActions.messageCategory  // Reply and Mark as read
-                }
+            case .deliver(let title, let body, _, let badge, let outcome, let attentionCounts, let message):
                 content.userInfo[PushPayloadKey.account] = AccountHash.of(stored.userID)  // a tap opens this account
                 // This account's count was just stored; the icon shows every account's.
                 content.badge = badge.map { _ in NSNumber(value: AttentionCache(suiteName: suite).combinedTotal()) }
                 if attentionCounts != nil { WidgetCenter.shared.reloadAllTimelines() }
-                deliver(content, outcome: outcome, metrics: metrics)
+                let avatars = NotificationAvatarStore(
+                    root: NotificationAvatarStore.defaultRoot(), account: AccountHash.of(stored.userID), isLocked: { appLock.isEnabled })
+                let builder = MessageNotificationContent(
+                    account: stored.userID, accountName: accountName, room: room, photo: { avatars.photo(for: $0) })
+                // Read last: App Lock may have been turned on while the message was fetched.
+                let locked = appLock.isEnabled ? MessageNotificationContent.Plain(title: String(localized: "Halo"), body: String(localized: "New message")) : nil
+                let final = builder.content(from: content, plain: .init(title: title, body: body), message: message, locked: locked)
+                metrics.step("content")
+                deliver(final, outcome: outcome, metrics: metrics)
             case .suppressed(let outcome):
                 // Empty, silent, passive content: suppresses delivery completely once Apple's
                 // com.apple.developer.usernotifications.filtering entitlement is granted.

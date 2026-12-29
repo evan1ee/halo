@@ -43,6 +43,18 @@ struct TimelineChildModelsTests {
         #expect(composer.pendingMentions.map(\.user) == [alice.user])
     }
 
+    @Test("a photo of a person shown in the chat is reported, so notifications can show it too (ADR-0048)")
+    func mediaModelReportsAvatars() async {
+        let ref = MediaRef(token: "mxc://x.org/alice")
+        let port = FakeMediaPort()
+        port.add(ref, data: Data([1]))
+        let mediaState = TimelineMediaModel(media: MediaLoader(port: port))
+        var shown: [MediaRef] = []
+        mediaState.onAvatarShown = { shown.append($0) }
+        #expect(await mediaState.avatarData(ref) == Data([1]))
+        #expect(shown == [ref])
+    }
+
     @Test("TimelineMediaModel gates hidden previews and reveals per MediaRef")
     func mediaModelPreviewGating() {
         let mediaState = TimelineMediaModel()

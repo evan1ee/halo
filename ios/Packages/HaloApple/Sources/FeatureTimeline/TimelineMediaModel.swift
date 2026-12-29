@@ -23,6 +23,9 @@ public final class TimelineMediaModel {
     public internal(set) var previewsHidden = false
     var revealedPreviews: Set<MediaRef> = []
 
+    /// Told which people's photos the chat shows, so notifications can show them too.
+    @ObservationIgnored public var onAvatarShown: (@MainActor (MediaRef) -> Void)?
+
     var openFileTask: Task<Void, Never>?
     public internal(set) var openedFile: TimelineViewModel.OpenedFile?
     public internal(set) var openingRow: String?
@@ -299,6 +302,7 @@ public final class TimelineMediaModel {
 
     public func avatarData(_ ref: MediaRef) async -> Data? {
         guard let media else { return nil }
+        onAvatarShown?(ref)
         return try? await media.thumbnail(ref, width: 64, height: 64)  // best-effort: a picture that can't load shows its placeholder; nothing changes
     }
 

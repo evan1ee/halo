@@ -7,7 +7,10 @@ import Synchronization
 public enum NotificationDecision: Sendable, Equatable {
     /// Rewrite the notification content. `badge` and `attentionCounts` are `nil` when the app is foregrounded
     /// (avoiding an overwrite race) or when the event does not add attention to the room under `ReadStatePolicy`.
-    case deliver(title: String, body: String, threadID: String, badge: Int?, outcome: String, attentionCounts: [RoomID: Int]? = nil)
+    /// `message` is the same message with its sender on their own; `title` and `body` are what to show without it.
+    case deliver(
+        title: String, body: String, threadID: String, badge: Int?, outcome: String, attentionCounts: [RoomID: Int]? = nil,
+        message: NotificationMessage? = nil)
     /// Nothing should be shown (filtered out, redacted, or duplicate push).
     case suppressed(outcome: String)
     /// Fetch failed: deliver the original generic content with no badge.
@@ -68,18 +71,24 @@ public struct NotificationProcessor: Sendable {
             guard case .recorded(let fallback) = committed else { return .suppressed(outcome: "duplicate") }
             return .deliver(
                 title: display.title, body: display.body, threadID: room.rawValue,
-                badge: fallback?.badge, outcome: "display", attentionCounts: fallback?.attentionCounts)
+                badge: fallback?.badge, outcome: "display", attentionCounts: fallback?.attentionCounts,
+                message: display.isInvite ? nil : display.message)
 
-        case .encrypted(let roomName, let timestamp, let mode):
+        case .encrypted(let roomName, let timestamp, let mode, let message):
             let eventTimestamp = timestamp ?? deliveredAt
             let record = NotificationRecord(
                 roomID: room, eventID: event, timestamp: eventTimestamp,
                 isMention: false, deliveredAt: deliveredAt, source: .nse)
             let committed = commit(record, membership: .joined, isEncrypted: true, mode: mode)
             guard case .recorded(let fallback) = committed else { return .suppressed(outcome: "duplicate") }
+            let body = coreString("Encrypted message")
             return .deliver(
-                title: roomName ?? coreString("Halo"), body: coreString("Encrypted message"), threadID: room.rawValue,
-                badge: fallback?.badge, outcome: "encrypted", attentionCounts: fallback?.attentionCounts)
+                title: roomName ?? coreString("Halo"), body: body, threadID: room.rawValue,
+                badge: fallback?.badge, outcome: "encrypted", attentionCounts: fallback?.attentionCounts,
+                message: message.map {
+                    NotificationMessage(
+                        sender: $0.sender, senderName: $0.senderName, avatar: $0.avatar, roomName: $0.roomName, isDirect: $0.isDirect, text: body)
+                })
 
         case .suppressed:
             return .suppressed(outcome: "suppressed")

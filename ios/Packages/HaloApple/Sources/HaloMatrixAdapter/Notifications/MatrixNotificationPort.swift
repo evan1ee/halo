@@ -57,25 +57,38 @@ enum NotificationMapper {
             guard case .messageLike(let like) = content else { return .suppressed }
             switch like {
             case .roomEncrypted:
-                return .encrypted(roomName: item.roomInfo.displayName, timestamp: eventTimestamp(event, rawEvent: item.rawEvent), mode: mode)
+                return .encrypted(roomName: item.roomInfo.displayName, timestamp: eventTimestamp(event, rawEvent: item.rawEvent), mode: mode,
+                                  message: message(senderID: event.senderId(), item: item, text: ""))
             case .roomMessage(let type, _):
                 if isBadgeNotice(type, rawEvent: item.rawEvent), item.hasMention == true {
                     let body = String(localized: "\(sender) awarded you a badge. Open it to accept or decline.", bundle: .module)
-                    return .display(stamped(NotificationDisplay(title: item.roomInfo.displayName, body: body), event: event, item: item, mode: mode))
+                    return .display(stamped(NotificationDisplay(title: item.roomInfo.displayName, body: body), text: body, event: event, item: item, mode: mode))
                 }
-                return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text(of: type)), event: event, item: item, mode: mode))
+                let text = Self.text(of: type)
+                return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text), text: text, event: event, item: item, mode: mode))
             case .sticker:
-                return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: String(localized: "Sticker", bundle: .module)), event: event, item: item, mode: mode))
+                let text = String(localized: "Sticker", bundle: .module)
+                return .display(stamped(shape(sender: sender, room: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text), text: text, event: event, item: item, mode: mode))
             default:
                 return .suppressed
             }
         }
     }
 
-    private static func stamped(_ display: NotificationDisplay, event: MatrixRustSDK.TimelineEvent, item: NotificationItem, mode: NotificationMode) -> NotificationDisplay {
+    private static func stamped(_ display: NotificationDisplay, text: String, event: MatrixRustSDK.TimelineEvent, item: NotificationItem, mode: NotificationMode) -> NotificationDisplay {
         NotificationDisplay(
             title: display.title, body: display.body, timestamp: eventTimestamp(event, rawEvent: item.rawEvent),
-            isMention: item.hasMention ?? false, mode: mode)
+            isMention: item.hasMention ?? false, mode: mode, message: message(senderID: event.senderId(), item: item, text: text))
+    }
+
+    /// The sender on their own; `nil` without a valid sender ID. Somebody else in the room with the same name gets the Matrix ID
+    /// added, since the name is all that tells them apart next to a photo anybody can copy.
+    static func message(senderID: String, item: NotificationItem, text: String) -> NotificationMessage? {
+        guard let sender = try? UserID(senderID) else { return nil }
+        let name = item.senderInfo.displayName ?? String(localized: "Someone", bundle: .module)
+        return NotificationMessage(
+            sender: sender, senderName: item.senderInfo.isNameAmbiguous ? "\(name) (\(sender.rawValue))" : name,
+            avatar: MatrixRoomListPort.avatar(item.senderInfo.avatarUrl), roomName: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text)
     }
 
     /// A Halo Badge notice (ADR-0033) the push's raw event shows: an `m.text` carrying the notify key. In an encrypted room the

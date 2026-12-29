@@ -591,6 +591,7 @@ struct RootView: View {
         }
         .modifier(SceneLifecycleModifier(root: root, shell: shell))
         .modifier(TodayWidgetModifier(root: root))
+        .modifier(NotificationAvatarModifier(root: root))
     }
 
     private func startNewChat() {
