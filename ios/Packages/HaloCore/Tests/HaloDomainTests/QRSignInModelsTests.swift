@@ -78,7 +78,7 @@ struct QRSignInModelsTests {
 
     @Test("both sides have their own words, and no code reaches the screen", arguments: [
         HaloError.invalidInput("QR_CODE"), .invalidInput("QR_OTHER_SIGNED_OUT"), .invalidInput("QR_OTHER_SIGNED_IN"), .invalidInput("QR_EXPIRED"),
-        .invalidInput("QR_APPROVAL_PAGE"), .crypto(.verificationFailed), .crypto(.unverifiedDevice), .forbidden, .unsupported("QR_SIGN_IN"),
+        .invalidInput("QR_APPROVAL_PAGE"), .crypto(.verificationFailed), .crypto(.unverifiedDevice), .crypto(.missingKeys), .invalidInput("QR_OTHER_ACCOUNT"), .forbidden, .unsupported("QR_SIGN_IN"),
         .internal(code: "QR_UNKNOWN"),
     ])
     func copy(error: HaloError) {

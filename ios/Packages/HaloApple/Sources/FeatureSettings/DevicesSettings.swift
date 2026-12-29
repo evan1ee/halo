@@ -77,6 +77,8 @@ public final class DevicesSettingsModel {
     public private(set) var error: String?
     public private(set) var canSignOut = false
     public private(set) var canLink = false
+    /// The server doesn't offer linking (or couldn't be asked): the screen says what it needs.
+    public private(set) var explainsLinking = false
     /// The sessions the person is about to sign out, until they confirm with the password or cancel.
     public var pendingSignOut: [String]?
     public private(set) var isSigningOut = false
@@ -179,7 +181,10 @@ public final class DevicesSettingsModel {
         if !canSignOut { await accountPage?.load() }
         loaded = true
         // After the list shows: the first time, the server is asked.
-        if actions.makeLinkView != nil { canLink = await actions.canLink() }
+        if actions.makeLinkView != nil {
+            canLink = await actions.canLink()
+            explainsLinking = !canLink
+        }
     }
 
     /// "Active now" for the current device, otherwise when the server last heard from the device.
@@ -239,6 +244,12 @@ struct DevicesSettingsView: View {
                                 .accessibilityIdentifier("link-device")
                         } footer: {
                             Text("Sign in on a new device with a QR code, without your password or recovery key.", bundle: .module)
+                        }
+                    }
+                    if model.explainsLinking {
+                        Section {} footer: {
+                            Text("Linking with a QR code works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on.", bundle: .module)
+                                .accessibilityIdentifier("link-server-note")
                         }
                     }
                     Section {

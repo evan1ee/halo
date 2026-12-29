@@ -334,7 +334,8 @@ public actor MatrixSessionPort: SessionPort {
 
     /// Whether the server hosts the exchange (`org.matrix.msc4108`): the SDK only answers this for a signed-in client.
     static func supportsQRSignIn(homeserver: URL, api: ClientServerAPI = ClientServerAPI()) async -> Bool {
-        let response = try? await api.sendUnauthenticated(.get, homeserver: homeserver, "versions", version: nil)  // best-effort: unknown means not offered; other ways to sign in stay
+        // Short: finding the server as a whole has 20 s, and this answer only adds a button.
+        let response = try? await api.sendUnauthenticated(.get, homeserver: homeserver, "versions", version: nil, timeout: 5)  // best-effort: unknown means not offered; other ways to sign in stay
         guard let response, response.status == 200 else { return false }
         return (response.json?["unstable_features"] as? [String: Any])?["org.matrix.msc4108"] as? Bool == true
     }

@@ -76,11 +76,11 @@ struct ClientServerAPI: Sendable {
 
     /// An unauthenticated Client-Server request (used for pre-login registration discovery and flows).
     func sendUnauthenticated(_ method: Method, homeserver: URL, _ path: String, query: [URLQueryItem] = [], version: String? = "v3",
-                             body: [String: Any]? = nil) async throws(HaloError) -> Response {
+                             body: [String: Any]? = nil, timeout: TimeInterval = 20) async throws(HaloError) -> Response {
         let payload: Data?
         do { payload = try body.map { try JSONSerialization.data(withJSONObject: $0) } } catch { throw .internal(code: "REQUEST_ENCODE") }
         do {
-            var request = URLRequest(url: try Self.url(homeserver: homeserver.absoluteString, version: version, path: path, query: query), timeoutInterval: 20)
+            var request = URLRequest(url: try Self.url(homeserver: homeserver.absoluteString, version: version, path: path, query: query), timeoutInterval: timeout)
             request.httpMethod = method.rawValue
             if let payload {
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")

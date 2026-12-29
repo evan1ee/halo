@@ -27,7 +27,8 @@ public final class QRLinkViewModel {
         var steps: @Sendable () async -> AsyncStream<QRSignInStep?>
         var start: @Sendable (QRSignInMethod) async -> Void
         var submitDigits: @Sendable (String) async -> Void
-        var approvalPageOpened: @Sendable () async -> Void = {}
+        /// Whether the attempt still waits for the approval.
+        var approvalPageOpened: @Sendable () async -> Bool = { true }
         var cancel: @Sendable () async -> Void
     }
 
@@ -47,6 +48,9 @@ public final class QRLinkViewModel {
     public var canSubmitDigits: Bool { QRCheckDigits.value(digits) != nil }
     public var canShowCode: Bool { side == .signedInDevice || side == .newDevice(canShowCode: true) }
     public var isRunning: Bool { if case .step(let step) = phase { !step.isFinal } else { false } }
+
+    /// While the camera looks for a code or an attempt runs.
+    var needsScreenOn: Bool { phase == .scanning || isRunning }
 
     var errorMessage: String? {
         guard case .step(.failed(let error)) = phase else { return nil }
@@ -164,7 +168,8 @@ public final class QRLinkViewModel {
     /// Goes to the server's page, where the person approves the new device; also again, after closing it too early.
     public func openApprovalPage() async {
         guard case .step(.approving(let page, _)) = phase else { return }
-        await actions.approvalPageOpened()
+        // An attempt that ended in the meantime must not be approved: the new device couldn't finish.
+        guard await actions.approvalPageOpened() else { return }
         await openPage(page)
     }
 

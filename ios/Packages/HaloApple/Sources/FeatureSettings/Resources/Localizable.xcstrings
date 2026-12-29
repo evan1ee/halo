@@ -1333,6 +1333,16 @@
         }
       }
     },
+    "Linking with a QR code works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking with a QR code works only on servers that use Matrix Authentication Service (MAS) with QR sign-in turned on."
+          }
+        }
+      }
+    },
     "Lock after" : {
       "localizations" : {
         "en" : {
