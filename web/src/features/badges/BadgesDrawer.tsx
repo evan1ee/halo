@@ -149,7 +149,9 @@ export function BadgesDrawer({
   const [message, setMessage] = useState('');
 
   const defs = badges ? Array.from(badges.definitions.values()) : [];
-  const visibleGrants = badges ? filterVisibleGrants(badges.grants, myUserId, true) : [];
+  const isAdmin =
+    haloMatrix.getClient()?.getRoom(roomId)?.currentState.maySendStateEvent(BADGE_EVENT_TYPES.anchor, myUserId) ?? false;
+  const visibleGrants = badges ? filterVisibleGrants(badges.grants, myUserId, isAdmin) : [];
 
   const { needsVerification, changedIdentities } = useMatrixStore((state) => state.activeTrust);
   const doubtful = badges?.problems.filter(({ reason }) => reason === 'unproven').length ?? 0;

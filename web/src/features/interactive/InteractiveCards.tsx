@@ -16,7 +16,7 @@ import { HaloPill } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import type { DiceState } from '@/domain/interactive/dice';
 import { buildListOp, type ListState } from '@/domain/interactive/list';
-import { buildLedgerOp, formatMinorAmount, type LedgerState } from '@/domain/interactive/ledger';
+import { buildLedgerOp, formatMinorAmount, minorUnitsDigits, parseMinorAmount, type LedgerState } from '@/domain/interactive/ledger';
 import { buildWheelSpinOp, type WheelState } from '@/domain/interactive/wheel';
 import { buildCardOp, computeCardStatus, type CardOpName, type CardState } from '@/domain/interactive/card';
 import { verifyCoinNotice, type CoinNotice } from '@/domain/interactive/coinNotice';
@@ -42,7 +42,7 @@ export function PollCard({
 }) {
   const [busy, setBusy] = useState(false);
   const myVotes = poll.votesByUser.get(myUserId) ?? [];
-  const showResults = poll.ended || poll.kind === 'disclosed' || myVotes.length > 0;
+  const showResults = poll.ended || poll.kind === 'disclosed';
 
   async function vote(answerId: string) {
     if (poll.ended || busy) return;
@@ -339,10 +339,18 @@ export function LedgerCard({
 
   const activeExpenses = ledger.entries.filter((e) => !e.voided);
 
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const digits = minorUnitsDigits(ledger.currency);
+  const amountStep = digits === 0 ? '1' : `0.${'0'.repeat(digits - 1)}1`;
+
   async function addExpense() {
-    const parsedFloat = Number.parseFloat(amountStr);
-    if (!desc.trim() || !Number.isFinite(parsedFloat) || parsedFloat <= 0) return;
-    const amountMinor = Math.round(parsedFloat * 100);
+    setAmountError(null);
+    const amountMinor = parseMinorAmount(amountStr, ledger.currency);
+    if (!desc.trim()) return;
+    if (amountMinor === null) {
+      setAmountError(digits === 0 ? 'Enter a whole positive amount.' : `Enter a positive amount (up to ${digits} decimals).`);
+      return;
+    }
     const participants = roomMembers.length > 0 ? roomMembers.slice(0, 50) : [myUserId];
     setBusy(true);
     try {
@@ -452,9 +460,13 @@ export function LedgerCard({
           <div className="flex gap-1.5">
             <Input
               type="number"
-              step="0.01"
+              step={amountStep}
+              min="0"
               value={amountStr}
-              onChange={(e) => setAmountStr(e.target.value)}
+              onChange={(e) => {
+                setAmountStr(e.target.value);
+                setAmountError(null);
+              }}
               placeholder={`Amount (${ledger.currency})`}
               className="h-8 text-xs"
             />
@@ -465,6 +477,7 @@ export function LedgerCard({
               Cancel
             </Button>
           </div>
+          {amountError && <p role="alert" className="text-[11px] text-[var(--halo-danger)]">{amountError}</p>}
         </div>
       ) : (
         <Button size="small" variant="secondary" className="w-full" onClick={() => setAdding(true)}>
@@ -780,68 +793,230 @@ export function CoinNoticeCard({
   );
 }
 
-export function LifeShareCard({ snapshot }: { snapshot: LifeShareSnapshot }) {
+const SLEEP_STAGE_COLORS: Record<string, string> = {
+  deep: '#3B5BDB',
+  core: '#4DABF7',
+  rem: '#9775FA',
+  awake: '#FF8787',
+  in_bed: '#ADB5BD',
+  unspecified: '#74C0FC',
+};
+
+function formatDurationMin(totalMin: number): string {
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function formatIsoTime(iso: string): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return '';
+  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDistanceKm(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${meters} m`;
+}
+
+function ActivityRingRow({
+  label,
+  value,
+  goal,
+  unit,
+  color,
+}: {
+  label: string;
+  value: number;
+  goal?: number;
+  unit: string;
+  color: string;
+}) {
+  const pct = goal && goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : null;
   return (
-    <div className="w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2">
-      <div className="flex items-center justify-between">
+    <div className="space-y-0.5">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="text-[var(--halo-text-secondary)]">{label}</span>
+        <span className="font-semibold tabular-nums">
+          {value.toLocaleString()}
+          {goal !== undefined ? ` / ${goal.toLocaleString()}` : ''} {unit}
+        </span>
+      </div>
+      {pct !== null && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--halo-secondary-bg)]">
+          <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function LifeShareCard({
+  snapshot,
+  superseded = false,
+}: {
+  snapshot: LifeShareSnapshot;
+  superseded?: boolean;
+}) {
+  const sleep = snapshot.sleep;
+  const sleepSpanMin =
+    sleep && Number.isFinite(Date.parse(sleep.start)) && Number.isFinite(Date.parse(sleep.end))
+      ? Math.max(1, Math.round((Date.parse(sleep.end) - Date.parse(sleep.start)) / 60_000))
+      : 1;
+
+  return (
+    <div className={cn(
+      'w-full max-w-[340px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5',
+      superseded && 'opacity-70',
+    )}>
+      <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-accent)]">
           LifeShare · {snapshot.signal}
         </span>
-        <span className="text-[11px] text-[var(--halo-text-secondary)]">{snapshot.day}</span>
+        <div className="flex items-center gap-1.5">
+          {superseded && <HaloPill tone="neutral" className="text-[10px] py-0 px-1.5">Updated</HaloPill>}
+          <span className="text-[11px] text-[var(--halo-text-secondary)]">{snapshot.day}</span>
+        </div>
       </div>
 
-      {snapshot.sleep && (
-        <div className="text-sm">
-          <strong>
-            {Math.floor(snapshot.sleep.asleepMin / 60)}h {snapshot.sleep.asleepMin % 60}m
-          </strong>{' '}
-          asleep
-          {snapshot.sleep.score && (
-            <span className="ml-2 text-xs text-[var(--halo-text-secondary)]">
-              Score {snapshot.sleep.score.value}/100
-            </span>
+      {sleep && (
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-sm">
+              <strong>{formatDurationMin(sleep.asleepMin)}</strong> asleep
+            </div>
+            {sleep.score && (
+              <HaloPill tone={sleep.score.value >= 80 ? 'success' : sleep.score.value >= 60 ? 'warning' : 'neutral'}>
+                Score {sleep.score.value}/100
+              </HaloPill>
+            )}
+          </div>
+          <div className="text-[11px] text-[var(--halo-text-secondary)]">
+            {formatIsoTime(sleep.start)} – {formatIsoTime(sleep.end)}
+            {sleep.inBedMin !== undefined ? ` · ${formatDurationMin(sleep.inBedMin)} in bed` : ''}
+          </div>
+          {sleep.stages && sleep.stages.length > 0 && (
+            <div className="relative h-4 w-full overflow-hidden rounded bg-[var(--halo-secondary-bg)]" aria-label="Sleep stages hypnogram">
+              {sleep.stages.map((seg, i) => (
+                <div
+                  key={i}
+                  title={`${seg.stage}: ${seg.durationMin}m`}
+                  style={{
+                    position: 'absolute',
+                    left: `${(seg.offsetMin / sleepSpanMin) * 100}%`,
+                    width: `${Math.max(1, (seg.durationMin / sleepSpanMin) * 100)}%`,
+                    top: seg.stage === 'awake' ? '0%' : seg.stage === 'rem' ? '25%' : seg.stage === 'core' ? '50%' : seg.stage === 'deep' ? '72%' : '35%',
+                    bottom: seg.stage === 'awake' ? '70%' : seg.stage === 'rem' ? '45%' : seg.stage === 'core' ? '22%' : '0%',
+                    backgroundColor: SLEEP_STAGE_COLORS[seg.stage] ?? '#74C0FC',
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--halo-text-secondary)]">
+            {sleep.deepMin !== undefined && <span>Deep {formatDurationMin(sleep.deepMin)}</span>}
+            {sleep.remMin !== undefined && <span>REM {formatDurationMin(sleep.remMin)}</span>}
+            {sleep.coreMin !== undefined && <span>Core {formatDurationMin(sleep.coreMin)}</span>}
+            {sleep.awakeMin !== undefined && <span>Awake {formatDurationMin(sleep.awakeMin)}</span>}
+            {sleep.unspecifiedMin !== undefined && <span>Other {formatDurationMin(sleep.unspecifiedMin)}</span>}
+          </div>
+          {sleep.score?.source === 'halo' && (
+            <div className="flex flex-wrap gap-2 text-[10px] text-[var(--halo-text-secondary)] border-t border-[var(--halo-border)]/60 pt-1.5">
+              <span>Duration {sleep.score.durationPts}/50</span>
+              <span>Bedtime {sleep.score.bedtimePts}/30</span>
+              <span>Interruptions {sleep.score.interruptionsPts}/20</span>
+            </div>
           )}
         </div>
       )}
 
       {snapshot.activity && (
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          {snapshot.activity.steps !== undefined && (
-            <div>
-              <div className="text-[var(--halo-text-secondary)]">Steps</div>
-              <div className="font-semibold">{snapshot.activity.steps.toLocaleString()}</div>
-            </div>
-          )}
+        <div className="space-y-2">
           {snapshot.activity.activeKcal !== undefined && (
-            <div>
-              <div className="text-[var(--halo-text-secondary)]">Active</div>
-              <div className="font-semibold">{snapshot.activity.activeKcal} kcal</div>
-            </div>
+            <ActivityRingRow
+              label="Move"
+              value={snapshot.activity.activeKcal}
+              goal={snapshot.activity.goals?.activeKcal}
+              unit="kcal"
+              color="#FA5252"
+            />
           )}
+          {snapshot.activity.exerciseMin !== undefined && (
+            <ActivityRingRow
+              label="Exercise"
+              value={snapshot.activity.exerciseMin}
+              goal={snapshot.activity.goals?.exerciseMin}
+              unit="min"
+              color="#40C057"
+            />
+          )}
+          {snapshot.activity.standH !== undefined && (
+            <ActivityRingRow
+              label="Stand"
+              value={snapshot.activity.standH}
+              goal={snapshot.activity.goals?.standH}
+              unit="h"
+              color="#22B8CF"
+            />
+          )}
+          <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
+            {snapshot.activity.steps !== undefined && (
+              <div>
+                <div className="text-[var(--halo-text-secondary)] text-[11px]">Steps</div>
+                <div className="font-semibold tabular-nums">{snapshot.activity.steps.toLocaleString()}</div>
+              </div>
+            )}
+            {snapshot.activity.distanceM !== undefined && (
+              <div>
+                <div className="text-[var(--halo-text-secondary)] text-[11px]">Distance</div>
+                <div className="font-semibold tabular-nums">{formatDistanceKm(snapshot.activity.distanceM)}</div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {snapshot.workout && (
-        <div className="text-sm">
-          <span className="capitalize font-semibold">{snapshot.workout.type}</span> ·{' '}
-          {Math.round(snapshot.workout.durationS / 60)} min
-          {snapshot.workout.activeKcal !== undefined && ` · ${snapshot.workout.activeKcal} kcal`}
+        <div className="space-y-1">
+          <div className="text-sm">
+            <span className="capitalize font-semibold">{snapshot.workout.type.replace(/_/g, ' ')}</span> ·{' '}
+            {Math.round(snapshot.workout.durationS / 60)} min
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-[var(--halo-text-secondary)] tabular-nums">
+            {snapshot.workout.distanceM !== undefined && <span>{formatDistanceKm(snapshot.workout.distanceM)}</span>}
+            {snapshot.workout.activeKcal !== undefined && <span>{snapshot.workout.activeKcal} kcal</span>}
+            {snapshot.workout.avgHrBpm !== undefined && <span>Avg HR {snapshot.workout.avgHrBpm} bpm</span>}
+          </div>
         </div>
       )}
 
       {snapshot.recap && (
-        <div className="text-xs text-[var(--halo-text-secondary)] space-y-1">
+        <div className="text-xs text-[var(--halo-text-secondary)] space-y-1.5">
           {snapshot.recap.place && <div className="font-medium text-[var(--halo-text-primary)]">📍 {snapshot.recap.place}</div>}
           {snapshot.recap.sleep && (
             <div>
-              Sleep: {Math.floor(snapshot.recap.sleep.asleepMin / 60)}h {snapshot.recap.sleep.asleepMin % 60}m
+              Sleep: <strong className="text-[var(--halo-text-primary)]">{formatDurationMin(snapshot.recap.sleep.asleepMin)}</strong>
+              {snapshot.recap.sleep.score && ` · Score ${snapshot.recap.sleep.score.value}/100`}
             </div>
           )}
-          {snapshot.recap.activity?.steps !== undefined && (
-            <div>Steps: {snapshot.recap.activity.steps.toLocaleString()}</div>
+          {snapshot.recap.activity && (
+            <div className="flex flex-wrap gap-x-2.5 gap-y-0.5">
+              {snapshot.recap.activity.steps !== undefined && <span>{snapshot.recap.activity.steps.toLocaleString()} steps</span>}
+              {snapshot.recap.activity.distanceM !== undefined && <span>{formatDistanceKm(snapshot.recap.activity.distanceM)}</span>}
+              {snapshot.recap.activity.activeKcal !== undefined && <span>{snapshot.recap.activity.activeKcal} kcal</span>}
+              {snapshot.recap.activity.exerciseMin !== undefined && <span>{snapshot.recap.activity.exerciseMin}m ex</span>}
+              {snapshot.recap.activity.standH !== undefined && <span>{snapshot.recap.activity.standH}h stand</span>}
+            </div>
           )}
           {snapshot.recap.workouts && snapshot.recap.workouts.length > 0 && (
-            <div>Workouts: {snapshot.recap.workouts.map((w) => w.type).join(', ')}</div>
+            <div className="space-y-0.5 pt-0.5">
+              {snapshot.recap.workouts.map((w, idx) => (
+                <div key={idx} className="capitalize">
+                  {w.type.replace(/_/g, ' ')} · {Math.round(w.durationS / 60)} min
+                  {w.distanceM !== undefined ? ` · ${formatDistanceKm(w.distanceM)}` : ''}
+                  {w.avgHrBpm !== undefined ? ` · ${w.avgHrBpm} bpm` : ''}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

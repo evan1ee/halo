@@ -408,7 +408,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       ) : item.interactive?.kind === 'coinNotice' ? (
                         <CoinNoticeCard notice={item.interactive.state} ledger={activeCoin?.ledger ?? null} />
                       ) : item.lifeShare ? (
-                        <LifeShareCard snapshot={item.lifeShare} />
+                        <LifeShareCard snapshot={item.lifeShare} superseded={item.lifeShareSuperseded} />
                       ) : item.isSticker && !item.isRedacted ? (
                         <StickerMessage media={item.media} body={item.body} mimetype={item.mediaMimetype} size={item.mediaSize} />
                       ) : item.location ? (

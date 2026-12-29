@@ -21,6 +21,7 @@ import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
 import { IdentityChanges } from '@/matrix/identityChanges';
 import { ReadReceipts } from '@/matrix/readReceipts';
 import { readTimeline, type RoomTrust } from '@/matrix/readTimeline';
+import { findSupersededLifeShareEventIds } from '@/domain/lifeshare/codec';
 import {
   collectTimeline,
   isShown,
@@ -98,6 +99,20 @@ interface MatrixStoreState {
   toggleEffect: (state: EffectState) => void;
   finishEffect: (state: EffectState) => void;
   cancelAllEffects: () => void;
+}
+
+function getHiddenStickerRoomIds(client: MatrixClient): Set<string> {
+  const hidden = new Set<string>();
+  const ev = client.getAccountData('one.mbm.halo.sticker_rooms' as never);
+  const content = ev?.getContent() as { version?: unknown; rooms?: unknown } | undefined;
+  if (!content || typeof content !== 'object') return hidden;
+  if (typeof content.version === 'number' && content.version > 1) return hidden;
+  if (Array.isArray(content.rooms)) {
+    for (const id of content.rooms) {
+      if (typeof id === 'string' && id.startsWith('!')) hidden.add(id);
+    }
+  }
+  return hidden;
 }
 
 function getDirectRoomIds(client: MatrixClient): Set<string> {
@@ -381,6 +396,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     if (!client) return;
     const myUserId = client.getUserId() ?? '';
     const directIds = getDirectRoomIds(client);
+    const hiddenStickerRoomIds = getHiddenStickerRoomIds(client);
     const readIntents: Map<string, ReadIntentRecord> = myUserId
       ? await HaloStorage.getReadIntents(myUserId)
       : new Map();
@@ -391,6 +407,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     const spaces: SpaceSummary[] = [];
 
     for (const room of client.getRooms()) {
+      if (hiddenStickerRoomIds.has(room.roomId)) continue;
       const membership = mapMembership(room.getMyMembership());
       if (membership === 'left' || membership === 'banned') continue;
 
@@ -560,6 +577,14 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       return found && { name: found.name, avatarMxc: found.getMxcAvatarUrl() ?? null };
     };
     const items = events.filter(isShown).map((event) => toTimelineItem(event, { collected, interactive, myUserId, member }));
+    const superseded = findSupersededLifeShareEventIds(
+      items.flatMap((item) => (item.lifeShare ? [{ eventId: item.eventId, sender: item.sender, snapshot: item.lifeShare }] : [])),
+    );
+    if (superseded.size > 0) {
+      for (const item of items) {
+        if (superseded.has(item.eventId)) item.lifeShareSuperseded = true;
+      }
+    }
 
     // Reading took a while. Another room may be open by now, or a later refresh may have finished first.
     if (get().activeRoomId !== roomId || haloMatrix.getClient() !== client || refresh < timelineRefreshes.shown) return;

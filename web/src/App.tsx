@@ -135,6 +135,7 @@ function WorkspaceShell() {
           key={playingEffect.eventId}
           effect={playingEffect.effect.id}
           seed={playingEffect.seed}
+          variation={playingEffect.variation}
           recipe={playingEffect.recipe}
           intensity={wireIntensityToPlayer(playingEffect.intensity)}
           message={playingEffect.text}

@@ -265,10 +265,16 @@ export function compileSchema5Recipe(params: {
   width: number;
   height: number;
   intensity?: EffectPlayerIntensity;
+  variation?: number;
 }): EffectScript {
-  const { recipe, seed, width, height, intensity = 'normal' } = params;
+  const { recipe, seed, width, height, intensity = 'normal', variation = 1 } = params;
   const script = createEmptyScript();
-  const rng = new SplitMix(seed);
+  // Variation >= 2 mixes the derivation version deterministically into the RNG seed so replays match identically.
+  const effectiveSeed =
+    variation >= 2
+      ? (seed ^ (BigInt(variation) * 0x9e37_79b9_7f4a_7c15n)) & 0xffff_ffff_ffff_ffffn
+      : seed;
+  const rng = new SplitMix(effectiveSeed);
   const scale = intensityMultiplier(intensity);
 
   const rawSpace = recipe.stage?.space;

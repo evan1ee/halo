@@ -147,8 +147,11 @@ export function validateSchema5Recipe(recipe: unknown): RecipeValidationResult {
     } else {
       name = meta.name.trim();
     }
-    if (typeof meta.summary !== 'string' || meta.summary.trim().length === 0) {
-      errors.push('meta.summary must be a non-empty string');
+    const isCustomId = typeof id === 'string' && id.startsWith('custom.');
+    if (meta.summary !== undefined || !isCustomId) {
+      if (typeof meta.summary !== 'string' || meta.summary.trim().length === 0) {
+        errors.push('meta.summary must be a non-empty string');
+      }
     }
     if (typeof meta.category !== 'string' || meta.category.trim().length === 0) {
       errors.push('meta.category must be a non-empty string');
