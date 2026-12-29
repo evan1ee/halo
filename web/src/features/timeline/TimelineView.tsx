@@ -86,6 +86,8 @@ import { ScheduledSendModal } from './ScheduledSendModal';
 import { StickerMessage } from './StickerMessage';
 import { InThread, ThreadReplies } from './ThreadMarkers';
 import { ThreadPanel } from './ThreadPanel';
+import { StickerPanelModal } from '@/features/stickers/StickerPanelModal';
+import { KlipyPanelModal } from '@/features/klipy/KlipyPanelModal';
 import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
@@ -149,6 +151,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [articleOpen, setArticleOpen] = useState(false);
   const [recordingVoice, setRecordingVoice] = useState(false);
   const [scheduledOpen, setScheduledOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [klipyOpen, setKlipyOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [pinsOpen, setPinsOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
@@ -1071,6 +1075,28 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
               <Clock className="h-4 w-4 text-[var(--halo-accent)]" />
               <span className="truncate">Schedule</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                setStickerOpen(true);
+              }}
+              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+            >
+              <Smile className="h-4 w-4 text-[var(--halo-accent)]" />
+              <span className="truncate">Stickers</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                setKlipyOpen(true);
+              }}
+              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 text-[var(--halo-accent)]" />
+              <span className="truncate">GIFs</span>
+            </button>
           </div>
         )}
 
@@ -1284,6 +1310,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         onDone={() => setSelectedIds([])}
       />
       <MatrixLinkModal target={matrixLinkTarget} onClose={() => setMatrixLinkTarget(null)} />
+      <StickerPanelModal open={stickerOpen} onOpenChange={setStickerOpen} roomId={activeRoomId} />
+      <KlipyPanelModal open={klipyOpen} onOpenChange={setKlipyOpen} roomId={activeRoomId} />
     </section>
     {activeThreadRootId && (
       <ThreadPanel

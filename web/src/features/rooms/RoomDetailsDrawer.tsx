@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Lock, LogOut, UserPlus, X } from 'lucide-react';
+import { Copy, Flag, Image as ImageIcon, Lock, LogOut, MessagesSquare, Shield, Star, UserPlus, X } from 'lucide-react';
+import { buildMatrixToUrl } from '@/domain/matrixLink';
+import { ReportModal } from '@/features/timeline/ReportModal';
+import { RoomAdminModal } from './RoomAdminModal';
+import { RoomMediaGalleryModal } from './RoomMediaGalleryModal';
+import { RoomThreadsModal } from './RoomThreadsModal';
 import { HaloAvatar } from '@/components/ui/avatar';
 import { HaloPill } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +35,11 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [threadsOpen, setThreadsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [roomNick, setRoomNick] = useState('');
 
   const permissions = useMemo(() => {
     if (!sdkRoom || !myUserId) {
@@ -154,6 +164,96 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
             </HaloPill>
           </div>
 
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="small"
+              variant={roomSummary.isFavourite ? 'accent' : 'secondary'}
+              onClick={() => {
+                if (!client) return;
+                const op = roomSummary.isFavourite
+                  ? client.deleteRoomTag(roomId, 'm.favourite')
+                  : client.setRoomTag(roomId, 'm.favourite', { order: 0.5 });
+                void op.then(() => refreshRooms());
+              }}
+            >
+              <Star className="h-3.5 w-3.5" /> {roomSummary.isFavourite ? 'Favourited' : 'Favourite'}
+            </Button>
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => {
+                void navigator.clipboard?.writeText(buildMatrixToUrl(roomId));
+                setStatus('Room link copied.');
+              }}
+            >
+              <Copy className="h-3.5 w-3.5" /> Copy link
+            </Button>
+            <Button size="small" variant="secondary" onClick={() => setMediaOpen(true)}>
+              <ImageIcon className="h-3.5 w-3.5" /> Media
+            </Button>
+            <Button size="small" variant="secondary" onClick={() => setThreadsOpen(true)}>
+              <MessagesSquare className="h-3.5 w-3.5" /> Threads
+            </Button>
+            <Button size="small" variant="secondary" onClick={() => setAdminOpen(true)}>
+              <Shield className="h-3.5 w-3.5" /> Admin &amp; Export
+            </Button>
+            <Button size="small" variant="ghost" onClick={() => setReportOpen(true)}>
+              <Flag className="h-3.5 w-3.5 text-[var(--halo-danger)]" /> Report
+            </Button>
+          </div>
+
+          {!roomSummary.isEncrypted && permissions.canEditName && (
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (!client || !window.confirm('Enable end-to-end encryption? This cannot be turned off.')) return;
+                void client
+                  .sendStateEvent(roomId, 'm.room.encryption' as never, { algorithm: 'm.megolm.v1.aes-sha2' } as never, '')
+                  .then(() => {
+                    setStatus('End-to-end encryption enabled.');
+                    void refreshRooms();
+                  });
+              }}
+            >
+              <Lock className="h-3.5 w-3.5" /> Enable Encryption
+            </Button>
+          )}
+
+          <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
+              My nickname in this room
+            </label>
+            <div className="flex gap-2">
+              <Input
+                value={roomNick}
+                onChange={(e) => setRoomNick(e.target.value)}
+                placeholder="Room-specific display name"
+                className="h-8 text-xs"
+              />
+              <Button
+                size="small"
+                variant="secondary"
+                disabled={busy || !roomNick.trim()}
+                onClick={() => {
+                  if (!client || !sdkRoom) return;
+                  const ev = sdkRoom.currentState.getStateEvents('m.room.member', myUserId);
+                  const current = (ev?.getContent() ?? { membership: 'join' }) as Record<string, unknown>;
+                  void client
+                    .sendStateEvent(roomId, 'm.room.member' as never, { ...current, displayname: roomNick.trim() } as never, myUserId)
+                    .then(() => {
+                      setRoomNick('');
+                      setStatus('Per-room display name updated.');
+                      void refreshRooms();
+                    });
+                }}
+              >
+                Set
+              </Button>
+            </div>
+          </div>
+
           {error && (
             <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-[var(--halo-danger)]/35 bg-[var(--halo-danger)]/10 px-3 py-2 text-xs text-[var(--halo-danger)]">
               <span>{error}</span>
@@ -254,13 +354,32 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
             </div>
           </div>
 
-          <div className="flex justify-end pt-2 border-t border-[var(--halo-border)]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--halo-border)]">
+            <Button
+              variant="secondary"
+              size="compact"
+              disabled={busy}
+              onClick={() => {
+                if (!client || !window.confirm('Leave AND forget this room?')) return;
+                void haloMatrix.leaveRoom(roomId).then(() => client.forget(roomId)).then(async () => {
+                  onOpenChange(false);
+                  await refreshRooms();
+                  await selectRoom(null);
+                });
+              }}
+            >
+              Leave &amp; Forget
+            </Button>
             <Button variant="danger" size="compact" disabled={busy} onClick={() => void handleLeave()}>
               <LogOut className="h-3.5 w-3.5" /> Leave Room
             </Button>
           </div>
         </div>
       </DialogContent>
+      <RoomAdminModal open={adminOpen} onOpenChange={setAdminOpen} roomId={roomId} />
+      <RoomMediaGalleryModal open={mediaOpen} onOpenChange={setMediaOpen} roomId={roomId} />
+      <RoomThreadsModal open={threadsOpen} onOpenChange={setThreadsOpen} roomId={roomId} onOpenThread={() => setThreadsOpen(false)} />
+      <ReportModal open={reportOpen} onOpenChange={setReportOpen} roomId={roomId} />
     </Dialog>
   );
 }
