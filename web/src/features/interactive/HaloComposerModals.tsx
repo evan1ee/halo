@@ -26,6 +26,8 @@ import { HaloStorage, type CustomEffectRecord } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 import { generateRandomId, generateUuid } from '@/lib/utils';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { LIVE_LOCATION_DURATIONS_MS } from '@/domain/liveLocation';
+import { startLiveLocationShare } from '@/matrix/liveLocation';
 import { haloMatrix } from '@/matrix/client';
 import { useMatrixStore } from '@/stores/matrixStore';
 
@@ -1026,6 +1028,37 @@ export function HaloComposerModals({
               >
                 {locating ? 'Locating…' : 'Use current location'}
               </Button>
+              <div className="pt-2 border-t border-[var(--halo-border)] space-y-2">
+                <div className="text-[11px] font-medium text-[var(--halo-text-secondary)]">
+                  Or share live location (foreground only):
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {LIVE_LOCATION_DURATIONS_MS.map((d) => (
+                    <Button
+                      key={d.label}
+                      type="button"
+                      size="small"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        const client = haloMatrix.getClient();
+                        if (!client) return;
+                        setLocationError(null);
+                        setBusy(true);
+                        void startLiveLocationShare(client, roomId, d.ms, {
+                          description: locationLabel.trim() || undefined,
+                          onError: (msg) => setLocationError(msg),
+                        })
+                          .then(() => onClose())
+                          .catch((err) => setLocationError(err instanceof Error ? err.message : 'Could not start live location.'))
+                          .finally(() => setBusy(false));
+                      }}
+                    >
+                      Live · {d.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
               {locationError && (
                 <p role="alert" className="text-xs text-[var(--halo-danger)]">
                   {locationError}

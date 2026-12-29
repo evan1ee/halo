@@ -2,11 +2,14 @@ import { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Check,
-  CreditCard,
+  CheckCheck,
+  Compass,
+  Grid,
   Lock,
   Plus,
   Search,
   Settings,
+  Star,
   X,
 } from 'lucide-react';
 import { HaloAvatar } from '@/components/ui/avatar';
@@ -22,19 +25,30 @@ import { useMatrixStore, type RoomFilterTab, type RoomSummary } from '@/stores/m
 
 interface RoomSidebarProps {
   onOpenSearch: () => void;
-  onOpenCards: () => void;
+  onOpenServices: () => void;
   onOpenSettings: () => void;
+  onOpenCreateSpace: () => void;
+  onOpenSpaceHome: (spaceId: string) => void;
+  onOpenExplore: () => void;
 }
 
 const FILTER_TABS: Array<{ id: RoomFilterTab; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'unread', label: 'Unread' },
+  { id: 'favourites', label: 'Favs' },
   { id: 'dm', label: 'DMs' },
   { id: 'groups', label: 'Groups' },
   { id: 'invites', label: 'Invites' },
 ];
 
-export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomSidebarProps) {
+export function RoomSidebar({
+  onOpenSearch,
+  onOpenServices,
+  onOpenSettings,
+  onOpenCreateSpace,
+  onOpenSpaceHome,
+  onOpenExplore,
+}: RoomSidebarProps) {
   const { session, syncState } = useAuthStore();
   const {
     rooms,
@@ -67,6 +81,7 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
     return rooms.filter((r) => {
       if (spaceRooms && !spaceRooms.has(r.roomId)) return false;
       if (roomFilter === 'unread' && !r.readState.attention && !r.readState.hasUnread) return false;
+      if (roomFilter === 'favourites' && !r.isFavourite) return false;
       if (roomFilter === 'dm' && !r.isDirect) return false;
       if (roomFilter === 'groups' && (r.isDirect || r.membership === 'invited')) return false;
       if (roomFilter === 'invites' && r.membership !== 'invited') return false;
@@ -165,15 +180,33 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} aria-label="Search messages" title="Search messages (⌘K)">
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="iconSm" onClick={onOpenSearch} aria-label="Search messages" title="Quick Switcher / Search (⌘K)">
             <Search className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="iconSm" onClick={onOpenCards} aria-label="Halo Cards Collection" title="Halo Cards Collection">
-            <CreditCard className="h-4 w-4" />
+          <Button variant="ghost" size="iconSm" onClick={onOpenServices} aria-label="Services Hub" title="Services (Today, Cards, Coin, Badges)">
+            <Grid className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="iconSm" onClick={onOpenExplore} aria-label="Explore public rooms" title="Explore public rooms">
+            <Compass className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="iconSm" onClick={() => setShowNewRoom(true)} aria-label="New Chat" title="New Chat">
             <Plus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="iconSm"
+            onClick={() => {
+              const readReceipts = useMatrixStore.getState().readReceipts;
+              if (!readReceipts) return;
+              for (const r of rooms) {
+                if (r.readState.hasUnread || r.readState.attention) void readReceipts.readToEnd(r.roomId);
+              }
+            }}
+            aria-label="Mark all read"
+            title="Mark all chats read"
+          >
+            <CheckCheck className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="iconSm" onClick={onOpenSettings} aria-label="Settings and Security" title="Settings & Security">
             <Settings className="h-4 w-4" />
@@ -204,40 +237,50 @@ export function RoomSidebar({ onOpenSearch, onOpenCards, onOpenSettings }: RoomS
         </div>
       </div>
 
-      {spaces.length > 0 && (
-        <div className="flex items-center gap-1 px-3 pb-1.5 overflow-x-auto no-scrollbar" aria-label="Spaces">
-          <button
-            type="button"
-            onClick={() => setSelectedSpace(null)}
-            className={cn(
-              'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
-              selectedSpaceId === null
-                ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
-                : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
-            )}
-          >
-            All Chats
-          </button>
-          {spaces.map((space) => {
-            const active = selectedSpaceId === space.roomId;
-            return (
-              <button
-                key={space.roomId}
-                type="button"
-                onClick={() => setSelectedSpace(space.roomId)}
-                className={cn(
-                  'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
-                  active
-                    ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
-                    : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
-                )}
-              >
-                {space.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="flex items-center gap-1 px-3 pb-1.5 overflow-x-auto no-scrollbar" aria-label="Spaces">
+        <button
+          type="button"
+          onClick={() => setSelectedSpace(null)}
+          className={cn(
+            'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+            selectedSpaceId === null
+              ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
+              : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+          )}
+        >
+          All Chats
+        </button>
+        {spaces.map((space) => {
+          const active = selectedSpaceId === space.roomId;
+          const descIds = collectDescendantRoomIds(space.roomId, spaces);
+          const hasSpaceUnread = rooms.some((r) => descIds.has(r.roomId) && !r.isLowPriority && r.readState.hasUnread);
+          return (
+            <button
+              key={space.roomId}
+              type="button"
+              onClick={() => (active ? onOpenSpaceHome(space.roomId) : setSelectedSpace(space.roomId))}
+              title={active ? 'Open Space home' : space.name}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                active
+                  ? 'bg-[var(--halo-bg-elevated)] text-[var(--halo-text-primary)] border border-[var(--halo-border)]'
+                  : 'text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)]',
+              )}
+            >
+              <span>{space.name}</span>
+              {hasSpaceUnread && <span className="h-1.5 w-1.5 rounded-full bg-[var(--halo-accent)]" />}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onOpenCreateSpace}
+          title="Create Space"
+          className="px-2 py-1 rounded-full text-xs text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] whitespace-nowrap cursor-pointer"
+        >
+          + Space
+        </button>
+      </div>
 
       <div className="flex items-center gap-1 px-3 pb-2.5 overflow-x-auto no-scrollbar">
         {FILTER_TABS.map((tab) => {
@@ -448,6 +491,9 @@ function RoomRow({
               room.readState.hasUnread ? 'font-semibold text-[var(--halo-text-primary)]' : 'font-medium text-[var(--halo-text-primary)]',
             )}
           >
+            {room.isFavourite && (
+              <Star className="h-3 w-3 shrink-0 text-[var(--halo-warning)] fill-[var(--halo-warning)]" aria-label="Favourite" />
+            )}
             {room.isEncrypted && (
               <Lock className="h-3 w-3 shrink-0 text-[var(--halo-text-secondary)]" aria-label="Encrypted" />
             )}

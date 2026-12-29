@@ -7,7 +7,17 @@ import { TimelineView } from '@/features/timeline/TimelineView';
 import { EffectPlayer } from '@/features/effects/EffectPlayer';
 import { wireIntensityToPlayer } from '@/features/effects/effectScript';
 import { GlobalSearchModal } from '@/features/search/GlobalSearchModal';
+import { QuickSwitcherModal } from '@/features/search/QuickSwitcherModal';
 import { CardsCollectionModal } from '@/features/cards/CardsCollectionModal';
+import { GlobalMediaGalleryModal } from '@/features/media/GlobalMediaGalleryModal';
+import { ListsCollectionModal } from '@/features/lists/ListsCollectionModal';
+import { BadgeCollectionModal } from '@/features/badges/BadgeCollectionModal';
+import { CoinWalletModal } from '@/features/coin/CoinWalletModal';
+import { ServicesModal } from '@/features/services/ServicesModal';
+import { TodayModal } from '@/features/today/TodayModal';
+import { ExplorePublicRoomsModal } from '@/features/rooms/ExplorePublicRoomsModal';
+import { CreateSpaceModal } from '@/features/spaces/CreateSpaceModal';
+import { SpaceHomeModal } from '@/features/spaces/SpaceHomeModal';
 import { IdentityBanner } from '@/features/identity/IdentityBanner';
 import { IdentitySetupDialog } from '@/features/identity/IdentitySetupDialog';
 import { VerificationDialog } from '@/features/identity/VerificationDialog';
@@ -24,7 +34,17 @@ function WorkspaceShell() {
   const { activeRoomId, selectRoom, bindClient, playingEffect, finishEffect } = useMatrixStore();
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [todayOpen, setTodayOpen] = useState(false);
   const [cardsOpen, setCardsOpen] = useState(false);
+  const [listsOpen, setListsOpen] = useState(false);
+  const [mediaGalleryOpen, setMediaGalleryOpen] = useState(false);
+  const [badgesCollectionOpen, setBadgesCollectionOpen] = useState(false);
+  const [coinWalletOpen, setCoinWalletOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
+  const [spaceHomeId, setSpaceHomeId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [identityOpen, setIdentityOpen] = useState(false);
   const [identityChanges, setIdentityChanges] = useState(0);
@@ -58,7 +78,7 @@ function WorkspaceShell() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSearchOpen((prev) => !prev);
+        setQuickSwitcherOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -97,9 +117,12 @@ function WorkspaceShell() {
         )}
         <div className="flex-1 min-h-0">
         <RoomSidebar
-          onOpenSearch={() => setSearchOpen(true)}
-          onOpenCards={() => setCardsOpen(true)}
+          onOpenSearch={() => setQuickSwitcherOpen(true)}
+          onOpenServices={() => setServicesOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenCreateSpace={() => setCreateSpaceOpen(true)}
+          onOpenSpaceHome={(id) => setSpaceHomeId(id)}
+          onOpenExplore={() => setExploreOpen(true)}
         />
         </div>
       </div>
@@ -114,8 +137,40 @@ function WorkspaceShell() {
       </main>
       </div>
 
+      <QuickSwitcherModal
+        open={quickSwitcherOpen}
+        onOpenChange={setQuickSwitcherOpen}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenServices={() => setServicesOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+      <ServicesModal
+        open={servicesOpen}
+        onOpenChange={setServicesOpen}
+        onOpenToday={() => setTodayOpen(true)}
+        onOpenCards={() => setCardsOpen(true)}
+        onOpenLists={() => setListsOpen(true)}
+        onOpenMedia={() => setMediaGalleryOpen(true)}
+        onOpenCoinWallet={() => setCoinWalletOpen(true)}
+        onOpenBadges={() => setBadgesCollectionOpen(true)}
+        onOpenExplore={() => setExploreOpen(true)}
+      />
+      <TodayModal open={todayOpen} onOpenChange={setTodayOpen} />
       <GlobalSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <CardsCollectionModal open={cardsOpen} onOpenChange={setCardsOpen} />
+      <ListsCollectionModal open={listsOpen} onOpenChange={setListsOpen} />
+      <GlobalMediaGalleryModal open={mediaGalleryOpen} onOpenChange={setMediaGalleryOpen} />
+      <BadgeCollectionModal open={badgesCollectionOpen} onOpenChange={setBadgesCollectionOpen} />
+      <CoinWalletModal open={coinWalletOpen} onOpenChange={setCoinWalletOpen} />
+      <ExplorePublicRoomsModal open={exploreOpen} onOpenChange={setExploreOpen} />
+      <CreateSpaceModal open={createSpaceOpen} onOpenChange={setCreateSpaceOpen} />
+      {spaceHomeId && (
+        <SpaceHomeModal
+          open
+          onOpenChange={(open) => !open && setSpaceHomeId(null)}
+          spaceId={spaceHomeId}
+        />
+      )}
       <SettingsModal
         open={settingsOpen}
         onOpenChange={setSettingsOpen}

@@ -21,6 +21,7 @@ import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
 import { IdentityChanges } from '@/matrix/identityChanges';
 import { ReadReceipts } from '@/matrix/readReceipts';
 import { readTimeline, type RoomTrust } from '@/matrix/readTimeline';
+import { klipySummaryLabel } from '@/domain/klipy';
 import { findSupersededLifeShareEventIds } from '@/domain/lifeshare/codec';
 import {
   collectTimeline,
@@ -32,10 +33,10 @@ import {
   type InteractiveState,
   type TimelineItem,
 } from '@/matrix/timeline';
-import { HaloStorage, type ReadIntentRecord } from '@/storage/haloDb';
+import { HaloStorage, type IndexedListLedgerEntry, type ReadIntentRecord } from '@/storage/haloDb';
 import { useAuthStore } from './authStore';
 
-export type RoomFilterTab = 'all' | 'unread' | 'dm' | 'groups' | 'invites';
+export type RoomFilterTab = 'all' | 'unread' | 'favourites' | 'dm' | 'groups' | 'invites';
 export type { SpaceSummary };
 
 export interface RoomSummary {
@@ -46,6 +47,7 @@ export interface RoomSummary {
   membership: Membership;
   isEncrypted: boolean;
   isDirect: boolean;
+  isFavourite: boolean;
   isLowPriority: boolean;
   memberCount: number;
   lastEventTs: number;
@@ -169,6 +171,47 @@ function indexCards(userId: string, roomId: string, collected: CollectedTimeline
       : [],
   );
   if (cards.length > 0) void HaloStorage.upsertCards(cards);
+
+  const listLedgers = [...states.values()].flatMap((entry): Array<Omit<IndexedListLedgerEntry, 'key'>> => {
+    const rootEvent = collected.byId.get(entry.kind === 'list' || entry.kind === 'ledger' ? entry.state.eventId : '');
+    const origin: 'proven' | 'clear' = rootEvent?.origin === 'clear' ? 'clear' : 'proven';
+    if (entry.kind === 'list') {
+      return [
+        {
+          userId,
+          roomId,
+          eventId: entry.state.eventId,
+          kind: 'list' as const,
+          title: entry.state.title,
+          closed: entry.state.closed,
+          openItemCount: entry.state.items.filter((i) => !i.checked).length,
+          totalItemCount: entry.state.items.length,
+          lastActivity: rootEvent?.originServerTs ?? Date.now(),
+          origin,
+        },
+      ];
+    }
+    if (entry.kind === 'ledger') {
+      const active = entry.state.entries.filter((e) => !e.voided);
+      return [
+        {
+          userId,
+          roomId,
+          eventId: entry.state.eventId,
+          kind: 'ledger' as const,
+          title: entry.state.title,
+          currency: entry.state.currency,
+          closed: false,
+          openItemCount: entry.state.transfers.length,
+          totalItemCount: active.length,
+          lastActivity: active.at(-1)?.timestamp ?? rootEvent?.originServerTs ?? Date.now(),
+          origin,
+        },
+      ];
+    }
+    return [];
+  });
+  if (listLedgers.length > 0) void HaloStorage.upsertListLedgers(listLedgers);
 }
 
 function mapMembership(m: string | undefined): Membership {
@@ -419,11 +462,13 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
             avatarMxc: room.getMxcAvatarUrl(),
             childRoomIds: extractSpaceChildIds(room),
           });
+          continue;
         }
-        continue;
+        if (membership !== 'invited') continue;
       }
 
       const isEncrypted = client.isRoomEncrypted(room.roomId);
+      const isFavourite = Boolean(room.tags?.['m.favourite']);
       const isLowPriority = Boolean(room.tags?.['m.lowpriority']);
       if (isLowPriority) lowPrioritySet.add(room.roomId);
 
@@ -485,10 +530,11 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         membership,
         isEncrypted,
         isDirect: directIds.has(room.roomId),
+        isFavourite,
         isLowPriority,
         memberCount: room.getJoinedMemberCount(),
         lastEventTs: preview.ts,
-        lastMessagePreview: preview.body,
+        lastMessagePreview: klipySummaryLabel(preview.body) ?? preview.body,
         lastMessageSender: preview.sender,
         readState,
         typingUsers,
@@ -498,6 +544,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     summaries.sort((a, b) => {
       if (a.membership === 'invited' && b.membership !== 'invited') return -1;
       if (b.membership === 'invited' && a.membership !== 'invited') return 1;
+      if (a.isFavourite !== b.isFavourite) return a.isFavourite ? -1 : 1;
+      if (a.isLowPriority !== b.isLowPriority) return a.isLowPriority ? 1 : -1;
       return b.lastEventTs - a.lastEventTs;
     });
 
