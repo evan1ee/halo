@@ -11,6 +11,8 @@ public actor SessionCoordinator {
         case discovering
         case choosingMethod(ServerDetails, failure: HaloError?)
         case authenticating(ServerDetails)
+        /// Signing in with a QR code. `server` is the one chosen before, if any: cancelling goes back to it.
+        case linking(QRSignInStep, server: ServerDetails?)
         case restoring
         /// The stored session couldn't be restored for a reason that may pass (Keychain locked,
         /// storage error). The session is kept; `retryRestore()` tries again.
@@ -26,7 +28,7 @@ public actor SessionCoordinator {
             guard state != oldValue else { return }
             // The screen says what happened in plain words; the code stays here.
             switch state {
-            case .signedOut(let failure?), .restoreFailed(let failure), .choosingMethod(_, let failure?):
+            case .signedOut(let failure?), .restoreFailed(let failure), .choosingMethod(_, let failure?), .linking(.failed(let failure), _):
                 log?.warning("sign-in or restore failed", error: failure)
             default: break
             }
@@ -54,6 +56,10 @@ public actor SessionCoordinator {
     private var broadcaster = SnapshotBroadcaster<State>()
     private var updatesTask: Task<Void, Never>?
     private var sessionGeneration: UInt64 = 0
+    /// Counts QR attempts, so what an older one still reports is ignored.
+    private var qrAttempt = 0
+    /// The attempt succeeded and its session is being stored: too late to cancel.
+    private var isStoringQRSession = false
     /// At most one `port.restore` in flight at a time: a timeout leaves it tracked so `retryRestore()` awaits
     /// the same call instead of building a second SDK client on the same store, and a late completion adopts cleanly
     /// if the user is still on `.restoreFailed` or is discarded if the user signed out.
@@ -270,6 +276,85 @@ public actor SessionCoordinator {
         guard case .authenticating(let details) = state else { return }
         await port.abortOAuth()
         state = .choosingMethod(details, failure: nil)
+    }
+
+    // MARK: QR sign-in
+
+    /// Signs in with a QR code, shown here (only after a server was chosen) or scanned. `.ready` only once this device is verified
+    /// and its session is stored; a failure stays in `.linking(.failed)` until the person tries again or cancels.
+    public func signInWithQR(_ method: QRSignInMethod) async {
+        let server: ServerDetails?
+        switch state {
+        case .signedOut: server = nil
+        case .choosingMethod(let details, _): server = details
+        case .linking(.failed, let details): server = details
+        default: return
+        }
+        if method == .show, server?.supportsQRSignIn != true {
+            state = .linking(.failed(.unsupported("QR_SIGN_IN")), server: server)
+            return
+        }
+        qrAttempt += 1
+        let attempt = qrAttempt
+        state = .linking(.starting, server: server)
+        let (steps, continuation) = AsyncStream<QRSignInStep>.makeStream()
+        let reports = Task { for await step in steps { self.reportQR(step, attempt: attempt) } }
+        let result: Result<StoredSession, HaloError>
+        do { result = .success(try await port.signInWithQR(method, on: server) { continuation.yield($0) }) } catch { result = .failure(error) }
+        continuation.finish()
+        await reports.value
+        switch result {
+        case .success(let session) where attempt == qrAttempt:
+            await storeQRSession(session, server: server)
+        case .success:
+            try? await port.logout()  // best-effort: cancelled in the moment it succeeded; nobody uses this session
+        case .failure(let error):
+            if attempt == qrAttempt { state = .linking(.failed(error), server: server) }
+        }
+    }
+
+    public func submitQRDigits(_ text: String) async {
+        guard case .linking(.enteringDigits, let server) = state, let digits = QRCheckDigits.value(text) else { return }
+        let attempt = qrAttempt
+        state = .linking(.checkingDigits, server: server)
+        do { try await port.submitQRSignInDigits(digits) } catch {
+            // The attempt itself reports wrong digits; a send that fails has none left to do so.
+            guard attempt == qrAttempt, case .linking(let step, _) = state, !step.isFinal else { return }
+            qrAttempt += 1
+            state = .linking(.failed(error), server: server)
+            await port.cancelQRSignIn()
+        }
+    }
+
+    /// Leaves the QR sign-in for the screen it was started from. The port signs a device out that already got access.
+    public func cancelQRSignIn() async {
+        guard case .linking(let step, let server) = state, !isStoringQRSession else { return }
+        qrAttempt += 1
+        state = server.map { .choosingMethod($0, failure: nil) } ?? .signedOut(failure: nil)
+        if !step.isFinal { await port.cancelQRSignIn() }
+    }
+
+    private func reportQR(_ step: QRSignInStep, attempt: Int) {
+        guard attempt == qrAttempt, case .linking(let current, let server) = state, !current.isFinal, !step.isFinal else { return }
+        state = .linking(step, server: server)
+    }
+
+    private func storeQRSession(_ session: StoredSession, server: ServerDetails?) async {
+        isStoringQRSession = true
+        defer { isStoringQRSession = false }
+        var failure: HaloError?
+        if excludedAccounts.contains(session.userID) {
+            failure = .unsupported("ACCOUNT_ALREADY_ADDED")
+        } else {
+            do { try await persist(session) } catch { failure = error }
+        }
+        if let failure {
+            try? await port.logout()  // best-effort: removes the device nobody can use; the local data is removed regardless
+            state = .linking(.failed(failure), server: server)
+            return
+        }
+        sessionGeneration &+= 1
+        becomeReady(session.userID)
     }
 
     /// The accounts a sign-in here may not add again (adding an account, ADR-0031).

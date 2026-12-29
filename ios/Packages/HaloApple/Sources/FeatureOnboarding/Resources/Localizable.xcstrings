@@ -51,12 +51,32 @@
         }
       }
     },
+    "Add another device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add another device"
+          }
+        }
+      }
+    },
     "Alerts and badge updates are enabled." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alerts and badge updates are enabled."
+          }
+        }
+      }
+    },
+    "Allow it in Settings to scan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow it in Settings to scan."
           }
         }
       }
@@ -71,12 +91,42 @@
         }
       }
     },
+    "Approve on the other device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve on the other device"
+          }
+        }
+      }
+    },
+    "Approve the new device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve the new device"
+          }
+        }
+      }
+    },
     "Back" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back"
+          }
+        }
+      }
+    },
+    "Camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
           }
         }
       }
@@ -211,6 +261,16 @@
         }
       }
     },
+    "Connecting…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "en" : {
@@ -311,6 +371,16 @@
         }
       }
     },
+    "Device linked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device linked"
+          }
+        }
+      }
+    },
     "Device verified" : {
       "localizations" : {
         "en" : {
@@ -391,6 +461,26 @@
         }
       }
     },
+    "Enter the two digits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the two digits"
+          }
+        }
+      }
+    },
+    "Enter this code on its approval page. If the page already shows a code, approve only if it's this one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter this code on its approval page. If the page already shows a code, approve only if it's this one."
+          }
+        }
+      }
+    },
     "Expanded" : {
       "localizations" : {
         "en" : {
@@ -451,6 +541,16 @@
         }
       }
     },
+    "Halo can't use the camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halo can't use the camera"
+          }
+        }
+      }
+    },
     "Halo only alerts you for the rooms and mentions you care about." : {
       "localizations" : {
         "en" : {
@@ -467,6 +567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halo's saved data on this device is damaged."
+          }
+        }
+      }
+    },
+    "Handing over your encryption keys…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handing over your encryption keys…"
           }
         }
       }
@@ -521,6 +631,26 @@
         }
       }
     },
+    "In Halo on that device, open Settings, then Devices, then Link a device. No password or recovery key needed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Halo on that device, open Settings, then Devices, then Link a device. No password or recovery key needed."
+          }
+        }
+      }
+    },
+    "It's signed in and verified, and can read your encrypted messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's signed in and verified, and can read your encrypted messages."
+          }
+        }
+      }
+    },
     "Know when it matters" : {
       "localizations" : {
         "en" : {
@@ -537,6 +667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Know when you have messages or mentions."
+          }
+        }
+      }
+    },
+    "Link a device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link a device"
           }
         }
       }
@@ -621,6 +761,56 @@
         }
       }
     },
+    "On the new device, choose Sign in with QR code, then Scan a code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the new device, choose Sign in with QR code, then Scan a code."
+          }
+        }
+      }
+    },
+    "On the new device, choose Sign in with QR code, then Show a code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the new device, choose Sign in with QR code, then Show a code."
+          }
+        }
+      }
+    },
+    "On the signed-in device, open Settings, Devices, Link a device, then Scan a code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the signed-in device, open Settings, Devices, Link a device, then Scan a code."
+          }
+        }
+      }
+    },
+    "On the signed-in device, open Settings, Devices, Link a device, then Show a code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the signed-in device, open Settings, Devices, Link a device, then Show a code."
+          }
+        }
+      }
+    },
+    "On your server's page, enter the code the new device shows. If the page already shows a code, approve only if it's the same. Then close the page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your server's page, enter the code the new device shows. If the page already shows a code, approve only if it's the same. Then close the page."
+          }
+        }
+      }
+    },
     "On, this device needs the key" : {
       "localizations" : {
         "en" : {
@@ -631,12 +821,42 @@
         }
       }
     },
+    "Only link a device you have in front of you. It gets full access to your account and your messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only link a device you have in front of you. It gets full access to your account and your messages."
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "Open the link in your email, then tap the button below." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the link in your email, then tap the button below."
+          }
+        }
+      }
+    },
+    "Open the page again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the page again"
           }
         }
       }
@@ -671,12 +891,32 @@
         }
       }
     },
+    "Point it at the code on your other device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point it at the code on your other device."
+          }
+        }
+      }
+    },
     "Private messaging on Matrix" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Private messaging on Matrix"
+          }
+        }
+      }
+    },
+    "QR code for your other device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR code for your other device"
           }
         }
       }
@@ -751,6 +991,36 @@
         }
       }
     },
+    "Scan a code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan a code"
+          }
+        }
+      }
+    },
+    "Scan the other device's code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan the other device's code"
+          }
+        }
+      }
+    },
+    "Scan this code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan this code"
+          }
+        }
+      }
+    },
     "See public providers" : {
       "localizations" : {
         "en" : {
@@ -777,6 +1047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set up"
+          }
+        }
+      }
+    },
+    "Show a code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show a code"
           }
         }
       }
@@ -821,12 +1101,32 @@
         }
       }
     },
+    "Sign in on a new device without your password or recovery key. On that device, choose Sign in with QR code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in on a new device without your password or recovery key. On that device, choose Sign in with QR code."
+          }
+        }
+      }
+    },
     "Sign in to %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in to %@"
+          }
+        }
+      }
+    },
+    "Sign in with QR code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with QR code"
           }
         }
       }
@@ -891,6 +1191,16 @@
         }
       }
     },
+    "Start again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start again"
+          }
+        }
+      }
+    },
     "Start chatting" : {
       "localizations" : {
         "en" : {
@@ -911,6 +1221,16 @@
         }
       }
     },
+    "That isn't a sign-in code. Point the camera at the one on your other device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't a sign-in code. Point the camera at the one on your other device."
+          }
+        }
+      }
+    },
     "That username is already taken." : {
       "localizations" : {
         "en" : {
@@ -921,12 +1241,52 @@
         }
       }
     },
+    "The camera isn't available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera isn't available"
+          }
+        }
+      }
+    },
+    "The code works for about a minute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code works for about a minute."
+          }
+        }
+      }
+    },
+    "The device wasn't linked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The device wasn't linked"
+          }
+        }
+      }
+    },
     "The list is a community website that Halo doesn't run." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The list is a community website that Halo doesn't run."
+          }
+        }
+      }
+    },
+    "The other device shows them. If it doesn't, cancel: something else scanned your code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other device shows them. If it doesn't, cancel: something else scanned your code."
           }
         }
       }
@@ -961,6 +1321,26 @@
         }
       }
     },
+    "They prove that your two devices are talking to each other." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They prove that your two devices are talking to each other."
+          }
+        }
+      }
+    },
+    "This device is verified." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device is verified."
+          }
+        }
+      }
+    },
     "This server requires a human-verification check (CAPTCHA) that Halo doesn't perform in the app. Create your account on the server's website, then sign in here." : {
       "localizations" : {
         "en" : {
@@ -977,6 +1357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This server requires a sign-up step that Halo doesn't support in the app. Create your account on the server's website, then sign in here."
+          }
+        }
+      }
+    },
+    "To show a code here instead, go back, enter your server and choose Sign in with QR code there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To show a code here instead, go back, enter your server and choose Sign in with QR code there."
           }
         }
       }
@@ -1021,12 +1411,42 @@
         }
       }
     },
+    "Two digits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two digits"
+          }
+        }
+      }
+    },
+    "Type these digits on the other device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type these digits on the other device"
+          }
+        }
+      }
+    },
     "Updating…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Updating…"
+          }
+        }
+      }
+    },
+    "Use a device that's signed in" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a device that's signed in"
           }
         }
       }
@@ -1191,6 +1611,16 @@
         }
       }
     },
+    "Waiting for approval…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval…"
+          }
+        }
+      }
+    },
     "Waiting for the other device…" : {
       "localizations" : {
         "en" : {
@@ -1231,6 +1661,16 @@
         }
       }
     },
+    "You can show a code here and scan it with the other device instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can show a code here and scan it with the other device instead."
+          }
+        }
+      }
+    },
     "You get a Matrix account from a provider, much like an email address. Enter a server above to create an account if that server supports it, or choose a provider from the list below." : {
       "localizations" : {
         "en" : {
@@ -1247,6 +1687,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're all set"
+          }
+        }
+      }
+    },
+    "You're not signed in" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're not signed in"
+          }
+        }
+      }
+    },
+    "You're signed in" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're signed in"
           }
         }
       }

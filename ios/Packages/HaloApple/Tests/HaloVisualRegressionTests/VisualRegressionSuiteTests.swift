@@ -118,6 +118,13 @@ struct VisualRegressionSuiteTests {
                 .background(HaloColor.bgPrimary)
         })
 
+        // 3b. Key Screen: QRLinkView, the steps that need a second device to reach (docs/security/QR_SIGN_IN.md)
+        for (name, model) in try makeQRLinkViewModels() {
+            recorded.scenarios[name] = encode(try VisualRegressionHarness.verifyAllModes(scenario: name, invariants: .centred) {
+                QRLinkContent(model: model).background(HaloColor.bgPrimary)
+            })
+        }
+
         // 4. Key Screen: NotificationPrimingView (S14 onboarding)
         recorded.scenarios["screen-notification-priming"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "screen-notification-priming",
@@ -460,6 +467,30 @@ struct VisualRegressionSuiteTests {
         model.server = "matrix.example.org"
         model.apply(.signedOut(failure: .network(retryable: true)))
         return model
+    }
+
+    /// The warning before linking, the digits to type, the approval, and the code to enter on the approval page.
+    private func makeQRLinkViewModels() throws -> [(name: String, model: QRLinkViewModel)] {
+        struct NoCamera: CameraAuthorizing {
+            var isCameraAvailable: Bool { false }
+            func authorizationStatus() -> CameraAuthorizationStatus { .notDetermined }
+            func requestAccess() async -> Bool { false }
+        }
+        let page = try #require(URL(string: "https://auth.example.org/link"))
+        let steps: [(String, QRLinkViewModel.Side, QRSignInStep?)] = [
+            ("screen-qr-link-warning", .signedInDevice, nil),
+            ("screen-qr-digits", .newDevice(canShowCode: true), .showingDigits("07")),
+            ("screen-qr-approval", .signedInDevice, .approving(page: page, opened: false)),
+            ("screen-qr-user-code", .newDevice(canShowCode: true), .waitingForApproval(userCode: "N32YVC")),
+        ]
+        return steps.map { name, side, step in
+            let model = QRLinkViewModel(
+                side: side,
+                actions: .init(steps: { AsyncStream { $0.finish() } }, start: { _ in }, submitDigits: { _ in }, cancel: {}),
+                camera: NoCamera())
+            model.apply(step)
+            return (name, model)
+        }
     }
 
     private func makeRoomSearchViewModel() async throws -> (RoomSearchViewModel, @MainActor () -> Void) {

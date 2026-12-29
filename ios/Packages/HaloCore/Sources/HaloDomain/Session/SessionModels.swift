@@ -8,12 +8,15 @@ public struct ServerDetails: Sendable, Equatable {
     public let supportsOIDC: Bool
     /// Native Simplified Sliding Sync (MSC4186). Halo requires it.
     public let supportsNativeSlidingSync: Bool
+    /// Whether the server can host the exchange of a QR sign-in, so this device can show a code.
+    public let supportsQRSignIn: Bool
 
-    public init(homeserverURL: URL, supportsPassword: Bool, supportsOIDC: Bool, supportsNativeSlidingSync: Bool) {
+    public init(homeserverURL: URL, supportsPassword: Bool, supportsOIDC: Bool, supportsNativeSlidingSync: Bool, supportsQRSignIn: Bool = false) {
         self.homeserverURL = homeserverURL
         self.supportsPassword = supportsPassword
         self.supportsOIDC = supportsOIDC
         self.supportsNativeSlidingSync = supportsNativeSlidingSync
+        self.supportsQRSignIn = supportsQRSignIn
     }
 }
 

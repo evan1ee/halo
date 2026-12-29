@@ -1887,6 +1887,16 @@
         }
       }
     },
+    "Signing in with a QR code didn't work. Try again, or sign in another way." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing in with a QR code didn't work. Try again, or sign in another way."
+          }
+        }
+      }
+    },
     "Smileys" : {
       "localizations" : {
         "en" : {
@@ -2093,6 +2103,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That is too large to send. The limit is 50 MB."
+          }
+        }
+      }
+    },
+    "That isn't a sign-in code. Scan the code your other device shows for linking." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't a sign-in code. Scan the code your other device shows for linking."
           }
         }
       }
@@ -2317,12 +2337,32 @@
         }
       }
     },
+    "The approval page doesn't belong to your server, so Halo didn't open it. Nothing was approved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The approval page doesn't belong to your server, so Halo didn't open it. Nothing was approved."
+          }
+        }
+      }
+    },
     "The article couldn't be sent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The article couldn't be sent."
+          }
+        }
+      }
+    },
+    "The code expired. Start again with a new one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code expired. Start again with a new one."
           }
         }
       }
@@ -2437,12 +2477,42 @@
         }
       }
     },
+    "The new device couldn't be linked. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new device couldn't be linked. Try again."
+          }
+        }
+      }
+    },
     "The note is too long (200 characters at most)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The note is too long (200 characters at most)."
+          }
+        }
+      }
+    },
+    "The other device is already signed in. Scan the code of the device you want to add." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other device is already signed in. Scan the code of the device you want to add."
+          }
+        }
+      }
+    },
+    "The other device isn't signed in either. Use one that already has your account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other device isn't signed in either. Use one that already has your account."
           }
         }
       }
@@ -2557,6 +2627,26 @@
         }
       }
     },
+    "The sign-in was cancelled." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sign-in was cancelled."
+          }
+        }
+      }
+    },
+    "The sign-in wasn't approved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sign-in wasn't approved."
+          }
+        }
+      }
+    },
     "The sticker couldn't be deleted." : {
       "localizations" : {
         "en" : {
@@ -2593,6 +2683,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The text is too long (200 characters at most)."
+          }
+        }
+      }
+    },
+    "The two devices couldn't confirm each other. Start again and check the two digits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The two devices couldn't confirm each other. Start again and check the two digits."
           }
         }
       }
@@ -2697,6 +2797,16 @@
         }
       }
     },
+    "This device can't approve others until it's verified. Verify it first, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can't approve others until it's verified. Verify it first, then try again."
+          }
+        }
+      }
+    },
     "This device couldn't be verified. Try again." : {
       "localizations" : {
         "en" : {
@@ -2763,6 +2873,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This server doesn't support creating an account through the browser from Halo."
+          }
+        }
+      }
+    },
+    "This server doesn't support signing in with a QR code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server doesn't support signing in with a QR code."
           }
         }
       }

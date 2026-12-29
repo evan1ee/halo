@@ -41,6 +41,18 @@ struct DevicesSettingsTests {
         await model.load()
         #expect(model.rows.isEmpty && model.error == nil)
     }
+
+    @Test("linking a device shows only when the server supports it and there is a screen for it")
+    func linking() async {
+        for (supported, hasScreen) in [(true, true), (false, true), (true, false)] {
+            let empty: @MainActor () -> AnyView = { AnyView(EmptyView()) }
+            let screen = hasScreen ? empty : nil
+            let model = DevicesSettingsModel(actions: DevicesSettingsActions(load: { [] }, canLink: { supported }, makeLinkView: screen))
+            #expect(!model.canLink)
+            await model.load()
+            #expect(model.canLink == (supported && hasScreen))
+        }
+    }
 }
 
 @MainActor

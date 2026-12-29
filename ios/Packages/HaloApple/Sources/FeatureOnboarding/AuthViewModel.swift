@@ -47,16 +47,19 @@ public final class AuthViewModel {
     private let registrationPort: (any RegistrationPort)?
     /// Presents the OIDC authorization URL in `ASWebAuthenticationSession` and returns the callback URL, or `nil` if cancelled.
     public var runWebAuth: (@MainActor (URL) async -> URL?)?
+    private let camera: (any CameraAuthorizing)?
     private var observation: Task<Void, Never>?
 
     public init(
         coordinator: SessionCoordinator,
         registrationPort: (any RegistrationPort)? = nil,
-        runWebAuth: (@MainActor (URL) async -> URL?)? = nil
+        runWebAuth: (@MainActor (URL) async -> URL?)? = nil,
+        camera: (any CameraAuthorizing)? = nil
     ) {
         self.coordinator = coordinator
         self.registrationPort = registrationPort
         self.runWebAuth = runWebAuth
+        self.camera = camera
     }
 
     isolated deinit { observation?.cancel() }
@@ -103,6 +106,14 @@ public final class AuthViewModel {
                 await self?.createAccountWithOIDC()
             }
         )
+    }
+
+    /// Whether to offer the QR sign-in here: before a server is chosen (a scanned code names its own), or on one that supports it.
+    public var canSignInWithQR: Bool { camera != nil && (currentServer?.supportsQRSignIn ?? true) }
+
+    public func makeQRSignInViewModel() -> QRLinkViewModel? {
+        guard let camera else { return nil }
+        return QRLinkViewModel(signingIn: coordinator, canShowCode: currentServer?.supportsQRSignIn == true, camera: camera)
     }
 
     /// Starts OIDC / OAuth 2.0 account creation via the injected `runWebAuth` presenter.
@@ -163,6 +174,9 @@ public final class AuthViewModel {
         case .authenticating:
             let method = lastMethod ?? (host: server.trimmingCharacters(in: .whitespacesAndNewlines), supportsPassword: true, supportsOIDC: false)
             screen = .authenticating(host: method.host, supportsPassword: method.supportsPassword, supportsOIDC: method.supportsOIDC)
+            errorMessage = nil
+        case .linking:
+            // `QRLinkView` shows the attempt, also its failure; the screen it was opened from stays behind it.
             errorMessage = nil
         case .signingOut:
             screen = .signingOut

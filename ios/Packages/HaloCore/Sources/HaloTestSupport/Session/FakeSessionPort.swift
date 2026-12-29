@@ -30,6 +30,12 @@ public final class FakeSessionPort: SessionPort {
         var restoreGates: [CheckedContinuation<Void, Never>] = []
         var waitForRestoreGate = false
         var pendingOAuthServer: ServerDetails?
+        var qr: QRAttempt?
+    }
+
+    private struct QRAttempt {
+        let onStep: @Sendable (QRSignInStep) -> Void
+        let end: CheckedContinuation<Result<StoredSession, HaloError>, Never>
     }
 
     private let state = Mutex(State())
@@ -178,6 +184,36 @@ public final class FakeSessionPort: SessionPort {
         if let delay = state.withLock({ $0.logoutDelay }) {
             await Task { try? await Task.sleep(for: delay) }.value  // like the SDK's request, cancelling the caller doesn't end it
         }
+    }
+
+    // MARK: QR sign-in: the test plays the other device
+
+    public func signInWithQR(
+        _ method: QRSignInMethod, on server: ServerDetails?, onStep: @escaping @Sendable (QRSignInStep) -> Void
+    ) async throws(HaloError) -> StoredSession {
+        try begin("signInWithQR")
+        return try await withCheckedContinuation { end in
+            state.withLock { $0.qr = QRAttempt(onStep: onStep, end: end) }
+        }.get()
+    }
+
+    /// Whether an attempt waits for the other device.
+    public var isWaitingForQR: Bool { state.withLock { $0.qr != nil } }
+    public func reportQR(_ step: QRSignInStep) { state.withLock { $0.qr }?.onStep(step) }
+    /// Ends the attempt: signed in, or failed.
+    public func endQR(_ result: Result<StoredSession, HaloError>) {
+        let attempt = state.withLock { state in
+            defer { state.qr = nil }
+            return state.qr
+        }
+        attempt?.end.resume(returning: result)
+    }
+
+    public func submitQRSignInDigits(_ digits: UInt8) async throws(HaloError) { try begin("submitQRSignInDigits(\(digits))") }
+
+    public func cancelQRSignIn() async {
+        state.withLock { $0.calls.append("cancelQRSignIn") }
+        endQR(.failure(.cancelled))
     }
 
     public func purgeLocalSession() async {

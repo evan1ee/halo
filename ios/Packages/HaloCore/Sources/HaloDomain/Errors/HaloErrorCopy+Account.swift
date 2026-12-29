@@ -24,6 +24,39 @@ extension HaloErrorCopy {
         }
     }
 
+    static func qrSignIn(_ error: HaloError, approving: Bool) -> String {
+        switch error {
+        case .invalidInput("QR_CODE"):
+            coreString("That isn't a sign-in code. Scan the code your other device shows for linking.")
+        case .invalidInput("QR_OTHER_SIGNED_OUT"):
+            coreString("The other device isn't signed in either. Use one that already has your account.")
+        case .invalidInput("QR_OTHER_SIGNED_IN"):
+            coreString("The other device is already signed in. Scan the code of the device you want to add.")
+        case .invalidInput("QR_EXPIRED"):
+            coreString("The code expired. Start again with a new one.")
+        case .invalidInput("QR_APPROVAL_PAGE"):
+            coreString("The approval page doesn't belong to your server, so Halo didn't open it. Nothing was approved.")
+        case .crypto(.verificationFailed):
+            coreString("The two devices couldn't confirm each other. Start again and check the two digits.")
+        case .crypto(.unverifiedDevice):
+            coreString("This device can't approve others until it's verified. Verify it first, then try again.")
+        case .forbidden:
+            coreString("The sign-in wasn't approved.")
+        case .cancelled:
+            coreString("The sign-in was cancelled.")
+        case .unsupported("ACCOUNT_ALREADY_ADDED"):
+            coreString("This account is already on this device. Choose it in the account list.")
+        case .unsupported:
+            coreString("This server doesn't support signing in with a QR code.")
+        case .network, .storage:
+            message(for: error)
+        default:
+            approving
+                ? coreString("The new device couldn't be linked. Try again.")
+                : coreString("Signing in with a QR code didn't work. Try again, or sign in another way.")
+        }
+    }
+
     static func registration(_ error: HaloError) -> String {
         switch error {
         case .invalidInput("USERNAME_TAKEN"):

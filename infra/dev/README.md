@@ -51,6 +51,11 @@ docker compose -f infra/dev/docker-compose.yml down       # stop (add -v to wipe
   TEST_RUNNER_HALO_DEV_MAS_SYNAPSE_URL=http://127.0.0.1:8009 HALO_SIM="iPhone Air" scripts/contract-test.sh oidcDiscovery
   HALO_SIM="iPhone Air" scripts/contract-test.sh OIDCContractTests/signInThenSync OIDCContractTests/refreshAfterExpiry OIDCContractTests/appAndNotificationExtensionRefreshAtOnce OIDCContractTests/extensionRefreshesWhileTheAppsWriteIsPending OIDCContractTests/sessionEndedOnTheServer OIDCContractTests/signOut
   ```
+- QR sign-in ([QR_SIGN_IN.md](../../docs/security/QR_SIGN_IN.md)): `homeserver.mas.yaml` turns on `msc4108_enabled`. The test needs a **new** MAS user for every run, because its first device creates the account's encryption identity. MAS refuses more than a few logins a minute per address, so wait a minute between runs.
+  ```bash
+  # register the user as above, then
+  TEST_RUNNER_HALO_MAS_QR_USER=<new user> HALO_SIM="iPhone Air" scripts/contract-test.sh QRSignInContractTests/everyWay
+  ```
 - **Known limit:** `matrix-rust-sdk` refuses non-HTTPS OIDC revocation endpoints, so `signOut` verifies local erase only on this HTTP stack; test server-side revocation manually on an HTTPS homeserver.
 
 ## Scale & throwaway test servers

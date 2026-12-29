@@ -42,6 +42,11 @@ public struct DevicesSettingsActions: Sendable {
     /// Starts SAS verification when verifying another unverified device from a verified current device.
     public let startOtherDeviceVerification: (@MainActor () async -> Void)?
 
+    /// Whether the account's server can sign a new device in with a QR code.
+    public let canLink: @Sendable () async -> Bool
+    /// Presents that sign-in (`QRLinkView`).
+    public let makeLinkView: (@MainActor () -> AnyView)?
+
     public init(
         load: @escaping @Sendable () async -> [Row]?,
         canSignOut: @escaping @Sendable () async -> Bool = { false },
@@ -49,7 +54,9 @@ public struct DevicesSettingsActions: Sendable {
         rename: (@Sendable (_ id: String, _ displayName: String) async -> RenameFailure?)? = nil,
         accountPage: AccountPageActions? = nil,
         makeVerifyView: (@MainActor () -> AnyView)? = nil,
-        startOtherDeviceVerification: (@MainActor () async -> Void)? = nil
+        startOtherDeviceVerification: (@MainActor () async -> Void)? = nil,
+        canLink: @escaping @Sendable () async -> Bool = { false },
+        makeLinkView: (@MainActor () -> AnyView)? = nil
     ) {
         self.accountPage = accountPage
         self.load = load
@@ -58,6 +65,8 @@ public struct DevicesSettingsActions: Sendable {
         self.rename = rename
         self.makeVerifyView = makeVerifyView
         self.startOtherDeviceVerification = startOtherDeviceVerification
+        self.canLink = canLink
+        self.makeLinkView = makeLinkView
     }
 }
 
@@ -67,6 +76,7 @@ public final class DevicesSettingsModel {
     public private(set) var loaded = false
     public private(set) var error: String?
     public private(set) var canSignOut = false
+    public private(set) var canLink = false
     /// The sessions the person is about to sign out, until they confirm with the password or cancel.
     public var pendingSignOut: [String]?
     public private(set) var isSigningOut = false
@@ -93,6 +103,7 @@ public final class DevicesSettingsModel {
     }
 
     public func makeVerifyView() -> AnyView? { actions.makeVerifyView?() }
+    public func makeLinkView() -> AnyView? { actions.makeLinkView?() }
 
     public func startVerification(for row: DevicesSettingsActions.Row) async {
         guard canVerify(row) else { return }
@@ -167,6 +178,8 @@ public final class DevicesSettingsModel {
         canSignOut = await actions.canSignOut()
         if !canSignOut { await accountPage?.load() }
         loaded = true
+        // After the list shows: the first time, the server is asked.
+        if actions.makeLinkView != nil { canLink = await actions.canLink() }
     }
 
     /// "Active now" for the current device, otherwise when the server last heard from the device.
@@ -183,6 +196,7 @@ struct DevicesSettingsView: View {
     @State private var password = ""
     @State private var renameText = ""
     @State private var verifying = false
+    @State private var linking = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(actions: DevicesSettingsActions) { _model = State(initialValue: DevicesSettingsModel(actions: actions)) }
@@ -217,6 +231,14 @@ struct DevicesSettingsView: View {
                             }
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
+                        }
+                    }
+                    if model.canLink {
+                        Section {
+                            Button { linking = true } label: { Label(String(localized: "Link a device", bundle: .module), systemImage: "qrcode") }
+                                .accessibilityIdentifier("link-device")
+                        } footer: {
+                            Text("Sign in on a new device with a QR code, without your password or recovery key.", bundle: .module)
                         }
                     }
                     Section {
@@ -361,6 +383,9 @@ struct DevicesSettingsView: View {
         }
         .sheet(isPresented: $verifying, onDismiss: { Task { await model.load() } }) {
             model.makeVerifyView()
+        }
+        .sheet(isPresented: $linking, onDismiss: { Task { await model.load() } }) {
+            model.makeLinkView()
         }
         .settingsSubpageChrome(title: String(localized: "Devices", bundle: .module))
         .refreshable { await model.load() }

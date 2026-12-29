@@ -31,7 +31,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halo uses the camera only when you choose to take a photo or video to send in a chat."
+            "value" : "Halo uses the camera only when you choose to take a photo or video to send in a chat, or to scan the QR code that signs in a device."
           }
         }
       }

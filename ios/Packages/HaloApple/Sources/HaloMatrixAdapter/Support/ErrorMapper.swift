@@ -12,6 +12,8 @@ enum ErrorMapper {
         case let error as ClientError: return map(error)
         case let error as ClientBuildError: return map(error)
         case let error as RecoveryError: return map(error)
+        case let error as HumanQrLoginError: return map(error)
+        case let error as HumanQrGrantLoginError: return map(error)
         case let error as URLError: return map(error)
         default: return .internal(code: "SDK_UNMAPPED")
         }
@@ -90,6 +92,35 @@ enum ErrorMapper {
         let text = message.lowercased()
         let damage = ["store cipher", "aead", "not a database", "malformed", "corrupt", "disk i/o error", "disk image"]  // l10n:exempt: SDK error text match
         return damage.contains(where: text.contains) ? .storage(.corrupted) : .internal(code: "SDK_BUILD")
+    }
+
+    /// The new device's side of a QR sign-in.
+    static func map(_ error: HumanQrLoginError) -> HaloError {
+        switch error {
+        case .LinkingNotSupported, .UnsupportedQrCodeType, .OAuthMetadataInvalid: .unsupported("QR_SIGN_IN")
+        case .SlidingSyncNotAvailable: .unsupported("NO_SLIDING_SYNC")
+        case .Cancelled: .cancelled
+        case .Expired, .NotFound: .invalidInput("QR_EXPIRED")
+        case .ConnectionInsecure: .crypto(.verificationFailed)
+        case .Declined: .forbidden
+        case .OtherDeviceNotSignedIn: .invalidInput("QR_OTHER_SIGNED_OUT")
+        case .CheckCodeAlreadySent, .CheckCodeCannotBeSent, .ContinuationAlreadySent, .ContinuationCannotBeSent: .internal(code: "QR_SEND")
+        case .Unknown: .internal(code: "QR_UNKNOWN")
+        }
+    }
+
+    /// The signed-in device's side.
+    static func map(_ error: HumanQrGrantLoginError) -> HaloError {
+        switch error {
+        case .UnsupportedProtocol, .UnsupportedQrCodeType: .unsupported("QR_SIGN_IN")
+        case .MissingSecretsBackup: .crypto(.unverifiedDevice)
+        case .Cancelled: .cancelled
+        case .Expired, .NotFound: .invalidInput("QR_EXPIRED")
+        case .InvalidCheckCode, .ConnectionInsecure: .crypto(.verificationFailed)
+        case .OtherDeviceAlreadySignedIn: .invalidInput("QR_OTHER_SIGNED_IN")
+        case .DeviceIdAlreadyInUse, .DeviceNotFound: .internal(code: "QR_DEVICE")
+        case .Unknown: .internal(code: "QR_UNKNOWN")
+        }
     }
 
     static func map(_ error: URLError) -> HaloError {
