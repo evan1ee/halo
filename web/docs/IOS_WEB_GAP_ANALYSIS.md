@@ -3,7 +3,7 @@
 This document compares Halo iOS (`ios/`) and Halo Web (`web/`) across every feature module, Matrix event type, and local capability, identifying what Web can implement and what is intentionally iOS-only.
 
 > **Branch:** `feat/web-ios-parity`
-> **Status:** Milestones 1–7 implemented and verified offline. Historical local Synapse test accounts were lost after switching from OrbStack to kiri, so live homeserver E2E flows remain unverified in this session.
+> **Status:** Milestones 1–8 implemented and verified offline. Historical local Synapse test accounts were lost after switching from OrbStack to kiri, so live homeserver E2E flows remain unverified in this session.
 
 ## Explicitly iOS-Only / Browser-Unsupported Exclusions
 
@@ -32,6 +32,7 @@ All web-supported iOS parity follow-ups identified in this audit are implemented
 - Profile avatar upload/remove, room avatar upload/remove, per-room notification mode picker, sole-admin leave warning, and member badge strip.
 - Global Direct/Group notification defaults, mention rules, and E2EE Identity Reset (with password confirmation and new recovery key display).
 - Inline MSC2545 custom emoji rendering/sending (`data-mx-emoticon` + strict `mxc://` validation), Custom Emoji picker section, full personal sticker-pack authoring (rename, delete pack, remove sticker), and Save-to-stickers from timeline messages.
+- Other users' MSC4426 mood status badges (timeline & `UserProfileModal`), collapsible Low Priority room section, ignored-inviter hiding, invite summary preview dialog (`/v1/rooms/{roomId}/summary`), global default & custom photo chat backgrounds (with blur/dim/auto-dim), interactive OSM map pin picker with explicit reverse geocoding, and Settings utility views (What's New & Feedback, Acknowledgements, privacy-redacted Diagnostics export).
 
 ### P0 Correctness, Privacy & Interop Fixes (Milestone 1 — Done, `13e7cab4`)
 

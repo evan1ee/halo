@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, MessageSquare, Share2 } from 'lucide-react';
 import { HaloAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatStatusExpiryText } from '@/domain/emojiStatus';
 import { buildMatrixToUrl } from '@/domain/matrixLink';
 import { haloMatrix } from '@/matrix/client';
+import { fetchUserMoodStatus, type UserMoodStatus } from '@/matrix/userStatus';
 import { useMatrixStore } from '@/stores/matrixStore';
 
 interface UserProfileModalProps {
@@ -18,9 +20,21 @@ interface UserProfileModalProps {
 export function UserProfileModal({ open, onOpenChange, userId, displayName, avatarMxc }: UserProfileModalProps) {
   const { refreshRooms, selectRoom } = useMatrixStore();
   const [busy, setBusy] = useState(false);
+  const [mood, setMood] = useState<UserMoodStatus | null>(null);
 
   const client = haloMatrix.getClient();
   const isBlocked = Boolean(client?.getIgnoredUsers()?.includes(userId));
+
+  useEffect(() => {
+    if (!open || !client) return;
+    let active = true;
+    void fetchUserMoodStatus(client, userId).then((res) => {
+      if (active) setMood(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, client, userId]);
 
   async function startDm() {
     setBusy(true);
@@ -48,7 +62,15 @@ export function UserProfileModal({ open, onOpenChange, userId, displayName, avat
         <DialogHeader>
           <div className="flex flex-col items-center gap-2 pt-2 text-center">
             <HaloAvatar name={displayName} seed={userId} mxcUrl={avatarMxc ?? null} size="lg" />
-            <DialogTitle>{displayName}</DialogTitle>
+            <DialogTitle className="flex items-center gap-1.5">
+              <span>{displayName}</span>
+              {mood && <span className="text-lg" aria-label="Mood status">{mood.emoji}</span>}
+            </DialogTitle>
+            {mood?.expiresAtMs && (
+              <p className="text-[11px] text-[var(--halo-text-secondary)]">
+                {formatStatusExpiryText(mood.expiresAtMs)}
+              </p>
+            )}
             <DialogDescription className="font-mono text-[11px]">{userId}</DialogDescription>
           </div>
         </DialogHeader>

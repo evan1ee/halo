@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Bell, Copy, Database, ExternalLink, KeyRound, Link2, Palette, ShieldOff, Trash2, UserX } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Copy, Database, ExternalLink, Image as ImageIcon, KeyRound, Link2, Palette, ShieldOff, Trash2, Upload, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HaloPill } from '@/components/ui/badge';
-import { BUBBLE_THEMES } from '@/domain/appearance';
+import {
+  BUBBLE_THEMES,
+  GLOBAL_APPEARANCE_ROOM_ID,
+  SCENE_BACKGROUNDS,
+  type BackgroundConfig,
+} from '@/domain/appearance';
+import { SettingsUtilitiesSection } from './SettingsUtilitiesSection';
 import {
   parseGlobalNotificationDefaults,
   type GlobalNotificationDefaults,
@@ -41,8 +47,37 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
   const [resetConfirm, setResetConfirm] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [newRecoveryKey, setNewRecoveryKey] = useState<string | null>(null);
+  const [globalBg, setGlobalBg] = useState<BackgroundConfig | null>(null);
+  const bgFileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void HaloStorage.getRoomAppearance(userId, GLOBAL_APPEARANCE_ROOM_ID).then((rec) => {
+      if (active) setGlobalBg((rec?.background as BackgroundConfig | undefined) ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  function saveGlobalBg(next: BackgroundConfig | null) {
+    if (!userId) return;
+    setGlobalBg(next);
+    const op = next
+      ? HaloStorage.saveRoomAppearance({
+          userId,
+          roomId: GLOBAL_APPEARANCE_ROOM_ID,
+          background: next,
+          updatedAt: Date.now(),
+        })
+      : HaloStorage.deleteRoomAppearance(userId, GLOBAL_APPEARANCE_ROOM_ID);
+    void op.then(() => {
+      window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId: GLOBAL_APPEARANCE_ROOM_ID } }));
+    });
+  }
 
   useEffect(() => {
     const client = haloMatrix.getClient();
@@ -309,6 +344,110 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
         </div>
       </section>
 
+      <section className="space-y-2">
+        <h4 className="font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] flex items-center gap-1.5">
+          <ImageIcon className="h-3.5 w-3.5" /> Default Chat Background
+        </h4>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => saveGlobalBg(null)}
+            className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
+              !globalBg || globalBg.kind === 'plain'
+                ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium'
+                : 'border-[var(--halo-border)]'
+            }`}
+          >
+            Plain
+          </button>
+          {SCENE_BACKGROUNDS.map((scene) => (
+            <button
+              key={scene.id}
+              type="button"
+              onClick={() => saveGlobalBg({ kind: 'scene', name: scene.id })}
+              className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
+                globalBg?.kind === 'scene' && globalBg.name === scene.id
+                  ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium'
+                  : 'border-[var(--halo-border)]'
+              }`}
+            >
+              {scene.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={bgFileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              if (file.size > 3 * 1024 * 1024) {
+                setMsg('Background photo must be 3 MB or smaller.');
+                return;
+              }
+              const reader = new FileReader();
+              reader.onload = () => {
+                if (typeof reader.result !== 'string') return;
+                saveGlobalBg({
+                  kind: 'photo',
+                  photoDataUrl: reader.result,
+                  blur: globalBg?.blur ?? 0,
+                  dim: globalBg?.dim ?? 0.2,
+                  autoDimInDarkMode: globalBg?.autoDimInDarkMode ?? true,
+                });
+              };
+              reader.readAsDataURL(file);
+            }}
+          />
+          <Button size="small" variant="secondary" onClick={() => bgFileRef.current?.click()}>
+            <Upload className="h-3 w-3" /> Upload Photo
+          </Button>
+          {globalBg && (
+            <Button size="small" variant="ghost" onClick={() => saveGlobalBg(null)}>
+              Reset
+            </Button>
+          )}
+        </div>
+        {globalBg?.kind === 'photo' && (
+          <div className="space-y-1.5 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] p-2 text-[11px]">
+            <label className="flex items-center justify-between gap-2">
+              <span>Blur ({globalBg.blur ?? 0}px)</span>
+              <input
+                type="range"
+                min={0}
+                max={16}
+                step={1}
+                value={globalBg.blur ?? 0}
+                onChange={(e) => saveGlobalBg({ ...globalBg, blur: Number(e.target.value) })}
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2">
+              <span>Dim ({Math.round((globalBg.dim ?? 0) * 100)}%)</span>
+              <input
+                type="range"
+                min={0}
+                max={0.8}
+                step={0.05}
+                value={globalBg.dim ?? 0}
+                onChange={(e) => saveGlobalBg({ ...globalBg, dim: Number(e.target.value) })}
+              />
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={globalBg.autoDimInDarkMode ?? true}
+                onChange={(e) => saveGlobalBg({ ...globalBg, autoDimInDarkMode: e.target.checked })}
+              />
+              Auto-dim in dark mode
+            </label>
+          </div>
+        )}
+      </section>
+
       <section className="space-y-1.5">
         <h4 className="font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] flex items-center gap-1.5">
           <Link2 className="h-3.5 w-3.5" /> Link Previews (Opt-In)
@@ -557,6 +696,8 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
           )}
         </section>
       )}
+
+      <SettingsUtilitiesSection />
 
       {msg && <p role="status" className="text-[var(--halo-accent)]">{msg}</p>}
     </div>

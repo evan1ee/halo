@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Copy, Flag, Image as ImageIcon, Lock, LogOut, MessagesSquare, Shield, Star, Trash2, Upload, UserPlus, X } from 'lucide-react';
-import { SCENE_BACKGROUNDS } from '@/domain/appearance';
+import { SCENE_BACKGROUNDS, type BackgroundConfig } from '@/domain/appearance';
 import { buildMatrixToUrl } from '@/domain/matrixLink';
 import { parseRoomNotificationMode, type RoomNotificationMode } from '@/domain/notificationRules';
 import { isSoleRoomAdmin } from '@/domain/roomAdmin';
@@ -50,16 +50,17 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
   const [threadsOpen, setThreadsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [roomNick, setRoomNick] = useState('');
-  const [sceneId, setSceneId] = useState<string | null>(null);
+  const [roomBg, setRoomBg] = useState<BackgroundConfig | null>(null);
   const [notifMode, setNotifMode] = useState<RoomNotificationMode>('default');
   const [selectedMember, setSelectedMember] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
   const avatarFileRef = useRef<HTMLInputElement>(null);
+  const bgFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open || !myUserId) return;
     let active = true;
     void HaloStorage.getRoomAppearance(myUserId, roomId).then((rec) => {
-      if (active) setSceneId(rec?.background?.kind === 'scene' ? (rec.background.name ?? null) : null);
+      if (active) setRoomBg((rec?.background as BackgroundConfig | undefined) ?? null);
     });
     if (client) {
       void fetchPushRules(client)
@@ -490,7 +491,7 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
             </div>
           )}
 
-          <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
+          <div className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
             <label className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
               Chat Background
             </label>
@@ -499,16 +500,32 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
                 type="button"
                 onClick={() => {
                   if (!myUserId) return;
-                  setSceneId(null);
+                  setRoomBg(null);
                   void HaloStorage.deleteRoomAppearance(myUserId, roomId).then(() => {
                     window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
                   });
                 }}
                 className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
-                  sceneId === null ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium' : 'border-[var(--halo-border)]'
+                  roomBg === null ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium' : 'border-[var(--halo-border)]'
                 }`}
               >
                 Default
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!myUserId) return;
+                  const next: BackgroundConfig = { kind: 'plain' };
+                  setRoomBg(next);
+                  void HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() }).then(() => {
+                    window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                  });
+                }}
+                className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
+                  roomBg?.kind === 'plain' ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium' : 'border-[var(--halo-border)]'
+                }`}
+              >
+                Plain
               </button>
               {SCENE_BACKGROUNDS.map((scene) => (
                 <button
@@ -516,24 +533,113 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
                   type="button"
                   onClick={() => {
                     if (!myUserId) return;
-                    setSceneId(scene.id);
-                    void HaloStorage.saveRoomAppearance({
-                      userId: myUserId,
-                      roomId,
-                      background: { kind: 'scene', name: scene.id },
-                      updatedAt: Date.now(),
-                    }).then(() => {
+                    const next: BackgroundConfig = { kind: 'scene', name: scene.id };
+                    setRoomBg(next);
+                    void HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() }).then(() => {
                       window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
                     });
                   }}
                   className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
-                    sceneId === scene.id ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium' : 'border-[var(--halo-border)]'
+                    roomBg?.kind === 'scene' && roomBg.name === scene.id
+                      ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium'
+                      : 'border-[var(--halo-border)]'
                   }`}
                 >
                   {scene.label}
                 </button>
               ))}
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={bgFileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file || !myUserId) return;
+                  if (file.size > 3 * 1024 * 1024) {
+                    setError('Background photo must be 3 MB or smaller.');
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result !== 'string') return;
+                    const next: BackgroundConfig = {
+                      kind: 'photo',
+                      photoDataUrl: reader.result,
+                      blur: roomBg?.blur ?? 0,
+                      dim: roomBg?.dim ?? 0.2,
+                      autoDimInDarkMode: roomBg?.autoDimInDarkMode ?? true,
+                    };
+                    setRoomBg(next);
+                    void HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() }).then(() => {
+                      window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                    });
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+              <Button size="small" variant="secondary" onClick={() => bgFileRef.current?.click()}>
+                <Upload className="h-3 w-3" /> Photo Background
+              </Button>
+            </div>
+            {roomBg?.kind === 'photo' && (
+              <div className="space-y-1.5 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] p-2 text-[11px]">
+                <label className="flex items-center justify-between gap-2">
+                  <span>Blur ({roomBg.blur ?? 0}px)</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={16}
+                    step={1}
+                    value={roomBg.blur ?? 0}
+                    onChange={(e) => {
+                      if (!myUserId) return;
+                      const next: BackgroundConfig = { ...roomBg, blur: Number(e.target.value) };
+                      setRoomBg(next);
+                      void HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() }).then(() => {
+                        window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                      });
+                    }}
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  <span>Dim ({Math.round((roomBg.dim ?? 0) * 100)}%)</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.8}
+                    step={0.05}
+                    value={roomBg.dim ?? 0}
+                    onChange={(e) => {
+                      if (!myUserId) return;
+                      const next: BackgroundConfig = { ...roomBg, dim: Number(e.target.value) };
+                      setRoomBg(next);
+                      void HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() }).then(() => {
+                        window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                      });
+                    }}
+                  />
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={roomBg.autoDimInDarkMode ?? true}
+                    onChange={(e) => {
+                      if (!myUserId) return;
+                      const next: BackgroundConfig = { ...roomBg, autoDimInDarkMode: e.target.checked };
+                      setRoomBg(next);
+                      void HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() }).then(() => {
+                        window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                      });
+                    }}
+                  />
+                  Auto-dim in dark mode
+                </label>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">

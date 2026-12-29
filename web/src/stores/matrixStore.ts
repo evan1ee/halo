@@ -49,6 +49,7 @@ export interface RoomSummary {
   isDirect: boolean;
   isFavourite: boolean;
   isLowPriority: boolean;
+  inviter?: string;
   memberCount: number;
   lastEventTs: number;
   lastMessagePreview: string;
@@ -446,6 +447,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
 
     const evaluatedMap = new Map<string, RoomReadState>();
     const lowPrioritySet = new Set<string>();
+    const ignoredUsers = new Set<string>(client.getIgnoredUsers?.() ?? []);
     const summaries: RoomSummary[] = [];
     const spaces: SpaceSummary[] = [];
 
@@ -453,6 +455,12 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       if (hiddenStickerRoomIds.has(room.roomId)) continue;
       const membership = mapMembership(room.getMyMembership());
       if (membership === 'left' || membership === 'banned') continue;
+
+      let inviter: string | undefined;
+      if (membership === 'invited') {
+        inviter = room.currentState.getMember(myUserId)?.events.member?.getSender() ?? undefined;
+        if (inviter && ignoredUsers.has(inviter)) continue;
+      }
 
       if (isSpaceRoom(room)) {
         if (membership === 'joined') {
@@ -532,6 +540,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
         isDirect: directIds.has(room.roomId),
         isFavourite,
         isLowPriority,
+        inviter,
         memberCount: room.getJoinedMemberCount(),
         lastEventTs: preview.ts,
         lastMessagePreview: klipySummaryLabel(preview.body) ?? preview.body,

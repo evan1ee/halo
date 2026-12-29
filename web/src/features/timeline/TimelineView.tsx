@@ -54,7 +54,12 @@ import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
 import { RoomDetailsDrawer } from '@/features/rooms/RoomDetailsDrawer';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
-import { resolveBubbleTheme, resolveSceneCss } from '@/domain/appearance';
+import {
+  GLOBAL_APPEARANCE_ROOM_ID,
+  resolveBackgroundStyle,
+  resolveBubbleTheme,
+  type BackgroundConfig,
+} from '@/domain/appearance';
 import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
 import { canDeleteSelection, MESSAGE_SELECTION_LIMIT } from '@/domain/forwarding';
@@ -91,6 +96,7 @@ import { StickerPanelModal } from '@/features/stickers/StickerPanelModal';
 import { KlipyPanelModal } from '@/features/klipy/KlipyPanelModal';
 import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { loadImagePacks, saveMxcStickerToPersonalPack } from '@/matrix/stickers';
+import { fetchRoomMemberStatuses, type UserMoodStatus } from '@/matrix/userStatus';
 import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
@@ -168,7 +174,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [pinsVersion, setPinsVersion] = useState(0);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [profileUser, setProfileUser] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
-  const [roomSceneId, setRoomSceneId] = useState<string | undefined>(undefined);
+  const [roomBackground, setRoomBackground] = useState<BackgroundConfig | undefined>(undefined);
+  const [memberStatuses, setMemberStatuses] = useState<Record<string, UserMoodStatus>>({});
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -184,14 +191,19 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     }
     let active = true;
     const load = () => {
-      void HaloStorage.getRoomAppearance(myUserId, activeRoomId).then((rec) => {
-        if (active) setRoomSceneId(rec?.background?.kind === 'scene' ? rec.background.name : undefined);
+      void Promise.all([
+        HaloStorage.getRoomAppearance(myUserId, activeRoomId),
+        HaloStorage.getRoomAppearance(myUserId, GLOBAL_APPEARANCE_ROOM_ID),
+      ]).then(([roomRec, globalRec]) => {
+        if (!active) return;
+        const chosen = roomRec?.background ?? globalRec?.background;
+        setRoomBackground(chosen as BackgroundConfig | undefined);
       });
     };
     load();
     const onChange = (e: Event) => {
       const detail = (e as CustomEvent<{ roomId?: string }>).detail;
-      if (!detail?.roomId || detail.roomId === activeRoomId) load();
+      if (!detail?.roomId || detail.roomId === activeRoomId || detail.roomId === GLOBAL_APPEARANCE_ROOM_ID) load();
     };
     window.addEventListener('halo:room-appearance', onChange);
     return () => {
@@ -206,6 +218,19 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     if (!sdkRoom) return myUserId ? [myUserId] : [];
     return sdkRoom.getJoinedMembers().map((m) => m.userId);
   }, [sdkRoom, myUserId]);
+
+  useEffect(() => {
+    if (!sdkClient || !activeRoomId) return;
+    const others = roomMembers.filter((id) => id !== myUserId);
+    if (others.length === 0) return;
+    let active = true;
+    void fetchRoomMemberStatuses(sdkClient, others).then((map) => {
+      if (active) setMemberStatuses(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sdkClient, activeRoomId, roomMembers, myUserId]);
 
   const mentionCandidates = useMemo(() => {
     if (!sdkRoom) return [];
@@ -527,22 +552,35 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
 
   const bubbleTheme = resolveBubbleTheme(preferences.bubbleTheme);
   const isDark = resolvedTheme === 'dark';
-  const sceneCss = resolveSceneCss(roomSceneId, isDark);
+  const bgSpec = resolveBackgroundStyle(roomBackground, isDark);
   const timelineStyle = {
     '--halo-bubble-own': isDark ? bubbleTheme.ownDark : bubbleTheme.ownLight,
     '--halo-bubble-other': isDark ? bubbleTheme.otherDark : bubbleTheme.otherLight,
-    ...(sceneCss ? { backgroundImage: sceneCss } : {}),
+    ...(bgSpec.kind === 'scene' ? { backgroundImage: bgSpec.css } : {}),
   } as CSSProperties;
 
   return (
     <div className="flex h-full min-w-0">
     <section
-      className="relative flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0"
+      className="relative flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0 overflow-hidden"
       style={timelineStyle}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      {bgSpec.kind === 'photo' && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <img
+            src={bgSpec.dataUrl}
+            alt=""
+            className="h-full w-full object-cover scale-105"
+            style={{ filter: bgSpec.blurPx > 0 ? `blur(${bgSpec.blurPx}px)` : undefined }}
+          />
+          {bgSpec.dimOpacity > 0 && (
+            <div className="absolute inset-0 bg-black" style={{ opacity: bgSpec.dimOpacity }} />
+          )}
+        </div>
+      )}
       {dragActive && (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[var(--halo-accent)]/15 backdrop-blur-xs">
           <div className="rounded-2xl border-2 border-dashed border-[var(--halo-accent)] bg-[var(--halo-bg-elevated)] px-6 py-4 text-sm font-semibold">
@@ -550,7 +588,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           </div>
         </div>
       )}
-      <header className="flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-bg-primary)]/90 px-4 py-3 backdrop-blur-md">
+      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-bg-primary)]/90 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           {onBackMobile && (
             <Button variant="ghost" size="iconSm" onClick={onBackMobile} className="md:hidden" aria-label="Back to rooms">
@@ -648,7 +686,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       )}
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3">
+      <div ref={scrollRef} className="relative z-10 flex-1 overflow-y-auto px-4 py-3">
         {canPaginateOlder && (
           <div className="flex justify-center pb-3">
             <Button size="small" variant="secondary" disabled={isLoadingOlder} onClick={() => void loadOlderMessages()}>
@@ -753,9 +791,14 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         <button
                           type="button"
                           onClick={() => setProfileUser({ userId: item.sender, displayName: item.senderName, avatarMxc: item.senderAvatarMxc })}
-                          className="text-[11px] font-medium text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] mb-0.5 px-1 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] mb-0.5 px-1 cursor-pointer"
                         >
-                          {item.senderName}
+                          <span>{item.senderName}</span>
+                          {memberStatuses[item.sender] && (
+                            <span title="Mood status" aria-label={`Status ${memberStatuses[item.sender]!.emoji}`}>
+                              {memberStatuses[item.sender]!.emoji}
+                            </span>
+                          )}
                         </button>
                       )}
 
@@ -1035,7 +1078,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       {!canSendInRoom ? (
         <RoomLifecycleBanner roomId={activeRoomId} />
       ) : (
-      <div className="relative border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
         {sendError && (
           <div
             role="alert"

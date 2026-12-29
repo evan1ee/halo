@@ -3,6 +3,8 @@
  * (matching iOS `HaloBubbleTheme` & `RoomBackground`).
  */
 
+export const GLOBAL_APPEARANCE_ROOM_ID = '__default__';
+
 export interface BubbleThemePreset {
   id: string;
   label: string;
@@ -36,6 +38,20 @@ export const SCENE_BACKGROUNDS: ReadonlyArray<{ id: string; label: string; light
   { id: 'cosmos', label: 'Cosmos', lightCss: 'linear-gradient(160deg, #e0e7ff 0%, #f5d0fe 100%)', darkCss: 'linear-gradient(160deg, #090d24 0%, #2b0f4c 100%)' },
 ];
 
+export interface BackgroundConfig {
+  kind: 'plain' | 'scene' | 'graphic' | 'photo';
+  name?: string;
+  photoDataUrl?: string;
+  blur?: number;
+  dim?: number;
+  autoDimInDarkMode?: boolean;
+}
+
+export type BackgroundStyleSpec =
+  | { kind: 'plain' }
+  | { kind: 'scene'; css: string }
+  | { kind: 'photo'; dataUrl: string; blurPx: number; dimOpacity: number };
+
 export function resolveBubbleTheme(id: string | undefined): BubbleThemePreset {
   return BUBBLE_THEMES.find((t) => t.id === id) ?? BUBBLE_THEMES[0]!;
 }
@@ -43,4 +59,27 @@ export function resolveBubbleTheme(id: string | undefined): BubbleThemePreset {
 export function resolveSceneCss(id: string | undefined, isDark: boolean): string | undefined {
   const scene = SCENE_BACKGROUNDS.find((s) => s.id === id);
   return scene ? (isDark ? scene.darkCss : scene.lightCss) : undefined;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.max(min, Math.min(max, value));
+}
+
+export function resolveBackgroundStyle(
+  background: BackgroundConfig | undefined,
+  isDark: boolean,
+): BackgroundStyleSpec {
+  if (!background || background.kind === 'plain') return { kind: 'plain' };
+  if (background.kind === 'scene') {
+    const css = resolveSceneCss(background.name, isDark);
+    return css ? { kind: 'scene', css } : { kind: 'plain' };
+  }
+  if (background.kind === 'photo' && background.photoDataUrl?.startsWith('data:image/')) {
+    const blurPx = clamp(background.blur ?? 0, 0, 16);
+    const baseDim = clamp(background.dim ?? 0, 0, 0.8);
+    const dimOpacity = clamp(baseDim + (background.autoDimInDarkMode && isDark ? 0.2 : 0), 0, 0.8);
+    return { kind: 'photo', dataUrl: background.photoDataUrl, blurPx, dimOpacity };
+  }
+  return { kind: 'plain' };
 }

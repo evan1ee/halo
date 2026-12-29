@@ -27,6 +27,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { generateRandomId, generateUuid } from '@/lib/utils';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
 import { LIVE_LOCATION_DURATIONS_MS } from '@/domain/liveLocation';
+import { LocationPinPicker } from './LocationPinPicker';
 import { startLiveLocationShare } from '@/matrix/liveLocation';
 import { haloMatrix } from '@/matrix/client';
 import { useMatrixStore } from '@/stores/matrixStore';
@@ -999,6 +1000,15 @@ export function HaloComposerModals({
                 onChange={(e) => setLocationLabel(e.target.value)}
                 placeholder="Description or place name (optional)"
                 aria-label="Location label"
+              />
+              <LocationPinPicker
+                latitude={Number(locationLat) || 37.7749}
+                longitude={Number(locationLon) || -122.4194}
+                onChange={(lat, lon) => {
+                  setLocationLat(lat.toFixed(6));
+                  setLocationLon(lon.toFixed(6));
+                }}
+                onAddressFound={(label) => setLocationLabel(label)}
               />
               <Button
                 type="button"
