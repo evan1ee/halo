@@ -26,6 +26,21 @@ struct LatestEventMappingTests {
         }
     }
 
+    @Test("the preview carries each local send state; a message from the server is sent")
+    func previewSendState() {
+        let content = message(.text(content: TextMessageContent(body: "hi", formatted: nil)))
+        let points = message(.text(content: TextMessageContent(body: "🪙 @a:x sent @bob:x 30 PTS", formatted: nil)))
+        for (state, expected) in [(LatestEventValueLocalState.isSending, SendState.sending), (.hasBeenSent, .sent), (.cannotBeSent, .failed(recoverable: false))] {
+            for content in [content, points] {
+                let preview = MatrixRoomListPort.preview(.local(timestamp: 1, sender: "@a:x", profile: .pending, content: content, state: state), ownUserID: "@a:x")
+                #expect(preview?.sendState == expected)
+                #expect(preview?.isOwn == true)
+            }
+        }
+        let remote = MatrixRoomListPort.preview(.remote(timestamp: 1, sender: "@a:x", isOwn: true, profile: .pending, content: content), ownUserID: "@a:x")
+        #expect(remote?.sendState == .sent)
+    }
+
     @Test("rooms without events and invites have no latest event")
     func none() {
         #expect(map(.none) == nil)

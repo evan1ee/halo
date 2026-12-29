@@ -25,7 +25,7 @@ public final class MatrixRoomListPort: RoomListPort {
             var filterChanged: Bool = false
             var hasSync: Bool = false
 
-            var isEmpty: Bool { !hasSync && !forceAll && !filterChanged }
+            var isEmpty: Bool { !hasSync && !forceAll && !filterChanged && changed.isEmpty }
         }
 
         private struct State {
@@ -42,6 +42,22 @@ public final class MatrixRoomListPort: RoomListPort {
                 state.pending.hasSync = true
                 state.pending.changed.formUnion(changed)
                 state.pending.isCatchUp = state.pending.isCatchUp || isCatchUp
+                if let waiter = state.waiter {
+                    state.waiter = nil
+                    let batch = state.pending
+                    state.pending = Batch()
+                    return (waiter, batch)
+                }
+                return nil
+            }
+            resumed?.0.resume(returning: resumed?.1)
+        }
+
+        /// A room changed on this device without a sync response: a message was queued, sent or failed.
+        func enqueueLocalChange(_ room: String) {
+            let resumed: (CheckedContinuation<Batch?, Never>, Batch)? = state.withLock { state in
+                guard !state.finished else { return nil }
+                state.pending.changed.insert(room)
                 if let waiter = state.waiter {
                     state.waiter = nil
                     let batch = state.pending
@@ -279,6 +295,7 @@ public final class MatrixRoomListPort: RoomListPort {
                 let settingsDelegate = PushRulesChangeDelegate { coalescer.enqueuePushRulesRefresh() }
                 settings.setDelegate(delegate: settingsDelegate)
                 defer { settings.setDelegate(delegate: nil); _ = settingsDelegate }
+                let unsent = UnsentMessages { coalescer.enqueueLocalChange($0) }
                 var summaries: [String: RoomSummary] = [:]
                 var presentIDs: Set<RoomID> = []
                 var last: [RoomSummary]?
@@ -324,7 +341,7 @@ public final class MatrixRoomListPort: RoomListPort {
                         // Bounded per-room parallelism avoids serial FFI fan-out on large accounts
                         // without flooding the SDK's SQLite/crypto locks.
                         let rebuilt = try await Self.rebuildSummaries(
-                            toRebuild, settings: currentSettings, hasRecords: hasRecords, eventTimes: eventTimes)
+                            toRebuild, settings: currentSettings, hasRecords: hasRecords, eventTimes: eventTimes, unsent: unsent)
                         for (roomID, summary) in rebuilt { summaries[roomID] = summary }
                     }
                     summaries = summaries.filter { present.contains($0.key) }
@@ -356,7 +373,7 @@ public final class MatrixRoomListPort: RoomListPort {
                     }
                     if !toRebuild.isEmpty {
                         let rebuilt = try await Self.rebuildSummaries(
-                            toRebuild, settings: currentSettings, hasRecords: hasRecords, eventTimes: eventTimes)
+                            toRebuild, settings: currentSettings, hasRecords: hasRecords, eventTimes: eventTimes, unsent: unsent)
                         for (roomID, summary) in rebuilt { summaries[roomID] = summary }
                     }
                     try emitList()
@@ -376,6 +393,9 @@ public final class MatrixRoomListPort: RoomListPort {
                     coalescer.finish()
                 }
                 defer { forward.cancel(); coalescer.finish() }
+                // Before the first rows, so one that failed in an earlier run shows it from the start.
+                let following = await unsent.start(client)
+                defer { following?.cancel() }
                 try await publishFullScan(changed: nil, forceAll: true)
                 while let batch = await coalescer.next() {
                     switch Self.rebuildPlan(batch: batch, hasBaseline: last != nil) {
@@ -443,7 +463,8 @@ public final class MatrixRoomListPort: RoomListPort {
         _ rooms: [(roomID: String, id: RoomID, room: Room)],
         settings: NotificationSettings,
         hasRecords: @escaping @Sendable (RoomID) -> Bool,
-        eventTimes: EventTimeCache?
+        eventTimes: EventTimeCache?,
+        unsent: UnsentMessages
     ) async throws(HaloError) -> [(String, RoomSummary)] {
         do {
             return try await withThrowingTaskGroup(of: (String, RoomSummary).self) { group in
@@ -451,7 +472,7 @@ public final class MatrixRoomListPort: RoomListPort {
                 for _ in 0..<min(maxRebuildConcurrency, rooms.count) {
                     guard let next = iterator.next() else { break }
                     let roomHasRecords = hasRecords(next.id)
-                    group.addTask { (next.roomID, try await Self.summary(next.room, settings, hasRecords: roomHasRecords, eventTimes: eventTimes)) }
+                    group.addTask { (next.roomID, try await Self.summary(next.room, settings, hasRecords: roomHasRecords, eventTimes: eventTimes, unsent: unsent)) }
                 }
                 var results: [(String, RoomSummary)] = []
                 results.reserveCapacity(rooms.count)
@@ -459,7 +480,7 @@ public final class MatrixRoomListPort: RoomListPort {
                     results.append(pair)
                     if let next = iterator.next() {
                         let roomHasRecords = hasRecords(next.id)
-                        group.addTask { (next.roomID, try await Self.summary(next.room, settings, hasRecords: roomHasRecords, eventTimes: eventTimes)) }
+                        group.addTask { (next.roomID, try await Self.summary(next.room, settings, hasRecords: roomHasRecords, eventTimes: eventTimes, unsent: unsent)) }
                     }
                 }
                 return results
@@ -495,7 +516,7 @@ public final class MatrixRoomListPort: RoomListPort {
     }
 
     static func summary(
-        _ room: Room, _ settings: NotificationSettings, hasRecords: Bool = false, eventTimes: EventTimeCache? = nil
+        _ room: Room, _ settings: NotificationSettings, hasRecords: Bool = false, eventTimes: EventTimeCache? = nil, unsent: UnsentMessages? = nil
     ) async throws(HaloError) -> RoomSummary {
         // Fetch RoomInfo once per room and reuse it across direct/encryption/counts/favourite/inviter.
         let info = try? await room.roomInfo()  // best-effort: a read; the caller falls back to a default and nothing changes
@@ -508,6 +529,8 @@ public final class MatrixRoomListPort: RoomListPort {
         let read = await readCounts(of: room, info: info, settings: settings, isEncrypted: isEncrypted, isOneToOne: isDirect)
         let inviter = await inviterInfo(room, cached: info?.inviter)
         let latest = await room.latestEvent()
+        var line = preview(latest, ownUserID: room.ownUserId())
+        if let unsent { line = unsent.resolve(line, in: room.id()) }
         let ownReceipt = await ownReadThrough(of: room, counts: read, hasRecords: hasRecords, eventTimes: eventTimes)
         let successor: RoomSuccessor? = (info?.successorRoom ?? room.successorRoom()).flatMap { s in
             (try? RoomID(s.roomId)).map { RoomSuccessor(roomID: $0, reason: s.reason) }
@@ -523,7 +546,7 @@ public final class MatrixRoomListPort: RoomListPort {
             ownReadThrough: ownReceipt?.timestamp,
             ownReceiptEventID: ownReceipt?.eventID,
             isFavourite: info?.isFavourite ?? false,
-            preview: preview(latest, ownUserID: room.ownUserId()),
+            preview: line,
             avatar: avatar(room.avatarUrl()),
             inviter: inviter?.name,
             inviterID: inviter?.id,
@@ -619,13 +642,23 @@ public final class MatrixRoomListPort: RoomListPort {
                     text: $0, senderName: displayName(profile), isOwn: isOwn,
                     isReply: isReply(content), mentionsMe: !isOwn && mentions(content, userID: ownUserID), voice: voiceKey(content))
             }
-        case .local(_, let sender, let profile, let content, _):
-            if let transfer = transferPreview(content, sender: sender, name: displayName(profile), ownUserID: ownUserID, isOwn: true) { return transfer }
+        case .local(_, let sender, let profile, let content, let state):
+            if let transfer = transferPreview(content, sender: sender, name: displayName(profile), ownUserID: ownUserID, isOwn: true) { return transfer.sending(sendState(state)) }
             return previewText(content).map {
                 LatestMessagePreview(
                     text: $0, senderName: displayName(profile), isOwn: true,
-                    isReply: isReply(content), mentionsMe: false, voice: voiceKey(content))
+                    isReply: isReply(content), mentionsMe: false, voice: voiceKey(content), sendState: sendState(state))
             }
+        }
+    }
+
+    /// `hasBeenSent` means the server answered with an event ID, so it counts as sent before its copy arrives with a sync.
+    /// The SDK reports a failure that it retries by itself (offline) as `isSending`.
+    static func sendState(_ state: LatestEventValueLocalState) -> SendState {
+        switch state {
+        case .isSending: .sending
+        case .hasBeenSent: .sent
+        case .cannotBeSent: .failed(recoverable: false)
         }
     }
 

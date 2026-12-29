@@ -96,6 +96,44 @@ final class ChatListUITests: HaloUITestCase {
         XCTAssertFalse(row.exists)
     }
 
+    /// Text typed but not sent shows on the chat's row, which stays where it is, and goes away with the text.
+    @MainActor
+    func testDraftShowsOnTheChatsRow() async throws {
+        let name = "Draft row chat"
+        try await Self.fixtureRoom(named: name, messages: 1)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        func clear() {
+            composer.tap()
+            // Focusing a restored draft puts the caret before it; a tap after the text moves it to the end.
+            composer.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            composer.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30))
+        }
+        clear()  // the chat is reused, so a run that stopped halfway leaves its draft
+        composer.typeText("half a thought")
+        dismissComposerInput(app)
+        returnToChatList(app)
+        let row = app.collectionViews.firstMatch.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        let says = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "draft: half a thought"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [says], timeout: 5), .completed, "The row says what is typed: \(row.label)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "draft-row"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        try openRoom(app, named: name)
+        clear()
+        dismissComposerInput(app)
+        returnToChatList(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        let normal = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "last message"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [normal], timeout: 5), .completed, "The newest message is back: \(row.label)")
+    }
+
     // MARK: New chat and the active filter
 
     /// The sheet lists people first; a new group picks people, then asks for its name. Nothing is created here.

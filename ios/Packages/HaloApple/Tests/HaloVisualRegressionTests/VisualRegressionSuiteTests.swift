@@ -101,6 +101,13 @@ struct VisualRegressionSuiteTests {
             roomRowsShowcase()
         })
 
+        // 1b. Component: RoomRow with something of the user's own not sent
+        recorded.scenarios["component-room-row-status"] = encode(try VisualRegressionHarness.verifyAllModes(
+            scenario: "component-room-row-status"
+        ) {
+            roomRowStatusShowcase()
+        })
+
         // 2. Component: States & Banners (HaloBanner, ErrorState, EmptyState, LoadingState, UnreadIndicator)
         recorded.scenarios["component-states-banners"] = encode(try VisualRegressionHarness.verifyAllModes(
             scenario: "component-states-banners"
@@ -357,6 +364,27 @@ struct VisualRegressionSuiteTests {
             RoomDashboardRow(badgesHeld: 5, byMe: 2) {}
         }
         .padding(HaloSpacing.l)
+        .background(HaloColor.bgPrimary)
+    }
+
+    @ViewBuilder
+    private func roomRowStatusShowcase() -> some View {
+        let rows: [(name: String, status: RoomRowStatus, text: String, indicator: UnreadIndicator.Style)] = [
+            ("Engineering", .notSent, "I'll bring the adapters and the long cable for the projector.", .count(2)),
+            ("Alex Rivera", .draft, "Could we move lunch to", .none),
+            ("Release Alerts", .waitingToSend, "On my way.", .none),
+            ("Maya Chen", .sending, "Photo: at the beach", .none),
+        ]
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows, id: \.name) { row in
+                RoomRow(name: row.name, preview: row.text, status: row.status, timestamp: "10:42", indicator: row.indicator) {
+                    AvatarCircle(name: row.name, imageData: nil, size: 48)
+                }
+                Divider()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, HaloSpacing.m)
         .background(HaloColor.bgPrimary)
     }
 

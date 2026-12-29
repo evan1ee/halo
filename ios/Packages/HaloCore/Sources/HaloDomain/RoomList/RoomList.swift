@@ -71,12 +71,15 @@ public struct LatestMessagePreview: Sendable, Equatable {
     public let isWholeSentence: Bool
     /// Set for a voice message: what finds its transcript.
     public let voice: VoiceAudioKey?
+    /// Whether the message is confirmed by the server. Anything but `.sent` is the user's own and must look unconfirmed.
+    public let sendState: SendState
 
     public init(
         text: String, senderName: String?, isOwn: Bool,
         isReply: Bool = false, mentionsMe: Bool = false, isWholeSentence: Bool = false,
-        voice: VoiceAudioKey? = nil
+        voice: VoiceAudioKey? = nil, sendState: SendState = .sent
     ) {
+        self.sendState = sendState
         self.voice = voice
         self.isWholeSentence = isWholeSentence
         self.text = text
@@ -90,7 +93,14 @@ public struct LatestMessagePreview: Sendable, Equatable {
     public func saying(_ words: String) -> LatestMessagePreview {
         LatestMessagePreview(
             text: words, senderName: senderName, isOwn: isOwn, isReply: isReply, mentionsMe: mentionsMe,
-            isWholeSentence: isWholeSentence, voice: voice)
+            isWholeSentence: isWholeSentence, voice: voice, sendState: sendState)
+    }
+
+    /// The same line in another send state.
+    public func sending(_ state: SendState) -> LatestMessagePreview {
+        LatestMessagePreview(
+            text: text, senderName: senderName, isOwn: isOwn, isReply: isReply, mentionsMe: mentionsMe,
+            isWholeSentence: isWholeSentence, voice: voice, sendState: state)
     }
 
     /// The line a row shows: "You: …" / "You replied: …" for own messages, "Name: …" / "Name replied: …" / "Name mentioned you: …" in a group,

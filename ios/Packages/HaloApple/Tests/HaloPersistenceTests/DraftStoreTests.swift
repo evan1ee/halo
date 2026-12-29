@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import HaloDomain
 import HaloFoundation
 import Testing
@@ -31,5 +32,21 @@ struct DraftStoreTests {
         try await a.save("mine", for: room)
         #expect(try await b.draft(for: room) == nil)
         #expect(try await a.draft(for: try RoomID("!other:x.org")) == nil)
+    }
+
+    @Test("the bulk read returns every draft of this account only, decrypted, and leaves out one it can't read")
+    func bulkRead() async throws {
+        let db = try database()
+        let account = try UserID("@a:x.org"), other = try RoomID("!other:x.org"), broken = try RoomID("!broken:x.org")
+        let cipher = try FieldCipher(keyData: Data(repeating: 1, count: 32))
+        let store = DraftStore(database: db, account: account, cipher: cipher)
+        #expect(try await store.drafts().isEmpty)
+        try await store.save("one", for: room)
+        try await store.save("two", for: other)
+        try await DraftStore(database: db, account: account, cipher: try FieldCipher(keyData: Data(repeating: 2, count: 32))).save("lost key", for: broken)
+        try await DraftStore(database: db, account: try UserID("@b:x.org"), cipher: cipher).save("not mine", for: room)
+        let bodies = try await db.pool.read { try String.fetchAll($0, sql: "SELECT body FROM draft") }
+        #expect(!bodies.contains("one") && !bodies.contains("two"), "encrypted at rest")
+        #expect(try await store.drafts() == [room: "one", other: "two"])
     }
 }

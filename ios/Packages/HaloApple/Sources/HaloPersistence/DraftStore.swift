@@ -37,6 +37,24 @@ public struct DraftStore: DraftPort {
         } catch { throw .storage(.corrupted) }
     }
 
+    public func drafts() async throws(HaloError) -> [RoomID: String] {
+        do {
+            let account = account
+            let rows = try await database.pool.read { db in
+                try Row.fetchAll(db, sql: "SELECT room_id, body FROM draft WHERE account = ?", arguments: [account])
+                    .map { (room: $0["room_id"] as String, body: $0["body"] as String) }
+            }
+            var drafts: [RoomID: String] = [:]
+            for row in rows {
+                guard let room = try? RoomID(row.room) else { continue }
+                guard let cipher else { drafts[room] = row.body; continue }
+                guard let text = try? cipher.decrypt(row.body) else { continue }  // best-effort: one unreadable draft must not hide the others
+                drafts[room] = text
+            }
+            return drafts
+        } catch { throw .storage(.corrupted) }
+    }
+
     public func save(_ text: String, for room: RoomID) async throws(HaloError) {
         do {
             let account = account
