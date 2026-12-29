@@ -72,6 +72,9 @@ public actor MatrixSessionPort: SessionPort {
     /// Pending OIDC / OAuth 2.0 login flow awaiting the redirect callback URL.
     private var pendingOAuth: (client: Client, storeID: String, passphrase: String, authData: OAuthAuthorizationData)?
 
+    /// The QR sign-in in progress.
+    private var qrAttempt: QRSignInAttempt?
+
     public static let oauthRedirectURI = "one.mbm.halo:/oauth/callback"
     public static let oauthClientURI = "https://halo.mbm.one"
 
@@ -155,11 +158,13 @@ public actor MatrixSessionPort: SessionPort {
                 .build()
             let details = await probe.homeserverLoginDetails()
             guard let url = URL(string: probe.homeserver()) else { throw HaloError.internal(code: "HOMESERVER_URL") }
+            let supportsQR = details.supportsOauthLogin() ? await Self.supportsQRSignIn(homeserver: url) : false
             return ServerDetails(
                 homeserverURL: url,
                 supportsPassword: details.supportsPasswordLogin(),
                 supportsOIDC: details.supportsOauthLogin(),
-                supportsNativeSlidingSync: details.slidingSyncVersion() == .native
+                supportsNativeSlidingSync: details.slidingSyncVersion() == .native,
+                supportsQRSignIn: supportsQR
             )
         } catch { throw ErrorMapper.map(error) }
     }
@@ -206,16 +211,8 @@ public actor MatrixSessionPort: SessionPort {
         do {
             let client = try await makeClient(
                 homeserver: server.homeserverURL.absoluteString, storeID: newStoreID, passphrase: passphrase)
-            let config = OAuthConfiguration(
-                clientName: "Halo",  // l10n:exempt: OAuth client name
-                redirectUri: Self.oauthRedirectURI,
-                clientUri: Self.oauthClientURI,
-                logoUri: nil,
-                tosUri: nil,
-                policyUri: nil,
-                staticRegistrations: [:])
             let authData = try await client.urlForOauth(
-                oauthConfiguration: config,
+                oauthConfiguration: Self.oauthConfiguration,
                 prompt: createAccount ? .create : nil,
                 loginHint: nil,
                 deviceId: nil,
@@ -257,6 +254,100 @@ public actor MatrixSessionPort: SessionPort {
         Self.removeStore(baseDirectory, pending.storeID)
     }
 
+    // MARK: QR sign-in (MSC4108)
+
+    public func signInWithQR(
+        _ method: QRSignInMethod, on server: ServerDetails?, onStep: @escaping @Sendable (QRSignInStep) -> Void
+    ) async throws(HaloError) -> StoredSession {
+        try initialisePlatform(lightweightRuntime)
+        qrAttempt?.cancel()
+        let attempt = QRSignInAttempt()
+        qrAttempt = attempt
+        defer { if qrAttempt === attempt { qrAttempt = nil } }
+
+        let code: QrCodeData?
+        let homeserver: String
+        switch method {
+        case .scan(let scanned):
+            let data = try QRSignInAttempt.code(scanned, from: .reciprocate)
+            guard let name = data.serverName() ?? data.baseUrl() else { throw .invalidInput("QR_CODE") }
+            (code, homeserver) = (data, name)
+        case .show:
+            guard let server else { throw .invalidInput("SERVER_EMPTY") }
+            (code, homeserver) = (nil, server.homeserverURL.absoluteString)
+        }
+
+        let newStoreID = UUID().uuidString
+        let passphrase = Self.randomPassphrase()
+        // Shut until the attempt succeeded: the server grants access before the keys arrive, and a token refreshed in between must not
+        // reach the Keychain, where it could replace the session of the same account already on this device.
+        let gate = KeychainGate(open: false)
+        let client: Client
+        do {
+            client = try await makeClient(homeserver: homeserver, storeID: newStoreID, passphrase: passphrase, gate: gate)
+        } catch {
+            Self.removeStore(baseDirectory, newStoreID)
+            throw attempt.isCancelled ? .cancelled : ErrorMapper.map(error)
+        }
+        let clientDelegate = delegate
+        do {
+            let handler = client.newLoginWithQrCodeHandler(oauthConfiguration: Self.oauthConfiguration)
+            let task: LoginWithQrCodeTask
+            if let code {
+                task = try handler.scan(qrCodeData: code, progressListener: ScannedSignInProgress(onStep: onStep))
+            } else {
+                task = try handler.generate(progressListener: ShownSignInProgress(attempt: attempt, onStep: onStep))
+            }
+            attempt.started { task.cancel() }
+            try await task.wait()
+            let sdkSession = try client.session()
+            let stored = try Self.stored(from: sdkSession, storeID: newStoreID, passphrase: passphrase)
+            guard !attempt.isCancelled else { throw HaloError.cancelled }
+            sessionGeneration &+= 1
+            gate.reopen()
+            keychainGate = gate
+            delegate = clientDelegate
+            await adopt(client, storeID: newStoreID, passphrase: passphrase, session: sdkSession, generation: sessionGeneration)
+            return stored
+        } catch {
+            discard(client, storeID: newStoreID)
+            throw attempt.isCancelled ? .cancelled : ErrorMapper.map(error)
+        }
+    }
+
+    public func submitQRSignInDigits(_ digits: UInt8) async throws(HaloError) {
+        guard let qrAttempt else { throw .invalidInput("QR_NOT_WAITING") }
+        try await qrAttempt.send(digits: digits)
+    }
+
+    public func cancelQRSignIn() async { qrAttempt?.cancel() }
+
+    /// Ends a QR sign-in that failed. The server may already have let the device in, without the keys, and the SDK doesn't say so:
+    /// it is always asked to sign out. Nobody waits for the answer.
+    private func discard(_ client: Client, storeID: String) {
+        let base = baseDirectory
+        Task {
+            try? await client.logout()  // best-effort: fails when the server never let the device in; the person is told about the attempt itself
+            Self.removeStore(base, storeID)
+        }
+    }
+
+    /// Whether the server hosts the exchange (`org.matrix.msc4108`): the SDK only answers this for a signed-in client.
+    static func supportsQRSignIn(homeserver: URL, api: ClientServerAPI = ClientServerAPI()) async -> Bool {
+        let response = try? await api.sendUnauthenticated(.get, homeserver: homeserver, "versions", version: nil)  // best-effort: unknown means not offered; other ways to sign in stay
+        guard let response, response.status == 200 else { return false }
+        return (response.json?["unstable_features"] as? [String: Any])?["org.matrix.msc4108"] as? Bool == true
+    }
+
+    private static let oauthConfiguration = OAuthConfiguration(
+        clientName: "Halo",  // l10n:exempt: OAuth client name
+        redirectUri: oauthRedirectURI,
+        clientUri: oauthClientURI,
+        logoUri: nil,
+        tosUri: nil,
+        policyUri: nil,
+        staticRegistrations: [:])
+
     public func restore(_ session: StoredSession) async throws(HaloError) {
         try initialisePlatform(lightweightRuntime)
         if let existing = inFlightRestore, existing.payload == session.payload, existing.generation == sessionGeneration {
@@ -291,6 +382,7 @@ public actor MatrixSessionPort: SessionPort {
         sessionGeneration &+= 1
         inFlightRestore = nil
         await abortOAuth()
+        await cancelQRSignIn()
         let client = self.client
         let storeID = self.storeID
         await stopSync()
@@ -307,6 +399,7 @@ public actor MatrixSessionPort: SessionPort {
         sessionGeneration &+= 1
         inFlightRestore = nil
         await abortOAuth()
+        await cancelQRSignIn()
         let storeID = self.storeID
         await stopSync()
         clearClientState()
@@ -320,6 +413,7 @@ public actor MatrixSessionPort: SessionPort {
         sessionGeneration &+= 1
         inFlightRestore = nil
         await abortOAuth()
+        await cancelQRSignIn()
         await stopSync()
         clearClientState()
     }
@@ -675,13 +769,13 @@ public actor MatrixSessionPort: SessionPort {
     }
 
     private func makeClient(
-        homeserver: String, storeID: String, passphrase: String, initialSession: Session? = nil
+        homeserver: String, storeID: String, passphrase: String, initialSession: Session? = nil, gate: KeychainGate? = nil
     ) async throws -> Client {
         let data = baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("data")
         let cache = baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("caches")
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-        let keychain = sessionKeychainAccess()
+        let keychain = sessionKeychainAccess(gate: gate)
         let delegate = RefreshDelegate(
             storeID: storeID, passphrase: passphrase, initialSession: initialSession, readStoredSession: keychain.read, onRefresh: keychain.refreshed)
         self.delegate = delegate
@@ -713,8 +807,8 @@ public actor MatrixSessionPort: SessionPort {
     /// How one session's SDK clients reach the shared Keychain: reading the stored session, and persisting a refreshed
     /// token pair and telling the app. Both end when the session is let go of: a logout still running after sign-out
     /// must not write its token back or pick up the next session's.
-    func sessionKeychainAccess() -> SessionKeychainAccess {
-        let gate = keychainGate
+    fileprivate func sessionKeychainAccess(gate: KeychainGate?) -> SessionKeychainAccess {
+        let gate = gate ?? keychainGate
         let persist = persistRefreshedSession
         let read = readStoredSession.map { read -> @Sendable (UserID) -> StoredSession? in { user in gate.isOpen ? read(user) : nil } }
         return SessionKeychainAccess(read: read, refreshed: { [weak self] stored in
@@ -729,6 +823,8 @@ public actor MatrixSessionPort: SessionPort {
             }
         })
     }
+
+    func sessionKeychainAccess() -> SessionKeychainAccess { sessionKeychainAccess(gate: nil) }
 
     static func sdkSession(from stored: StoredSession) throws(HaloError) -> Session {
         let payload: SessionPayload
@@ -790,9 +886,11 @@ struct SessionKeychainAccess: Sendable {
 /// Whether a session's clients may still use the shared Keychain. `close` waits for a write in progress, so the sign-out
 /// that follows removes it.
 private final class KeychainGate: Sendable {
-    private let open = Mutex(true)
+    private let open: Mutex<Bool>
+    init(open: Bool = true) { self.open = Mutex(open) }
     var isOpen: Bool { open.withLock { $0 } }
     func close() { open.withLock { $0 = false } }
+    func reopen() { open.withLock { $0 = true } }
     func whileOpen(_ work: () -> Void) { open.withLock { if $0 { work() } } }
 }
 

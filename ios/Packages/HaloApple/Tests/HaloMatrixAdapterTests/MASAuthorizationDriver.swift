@@ -8,6 +8,8 @@ import HaloTestSupport
 struct MASAuthorizationDriver: Sendable {
     let username: String
     let password: String
+    /// The browser that approves devices stays signed in, as a person's does; MAS also refuses more than a few logins a minute.
+    private let approvals = URLSession(configuration: .ephemeral)
 
     /// Pages visited before giving up: login, consent and the redirects in between are about six.
     private static let maxHops = 12
@@ -51,6 +53,37 @@ struct MASAuthorizationDriver: Sendable {
             }
         }
         throw ContractViolation("authorization: no callback after \(Self.maxHops) pages")
+    }
+
+    /// Answers the page that approves a new device (RFC 8628), as the person does in the browser of the signed-in device.
+    func answerDeviceLink(_ link: URL, userCode: String, consents: Bool) async throws {
+        var request = URLRequest(url: link)
+        var answered = false
+        for _ in 0..<Self.maxHops {
+            let (data, response) = try await approvals.data(for: request)
+            guard let http = response as? HTTPURLResponse, let page = http.url, http.statusCode == 200 else {
+                throw ContractViolation("device link: unexpected answer")
+            }
+            if answered { return }
+            let html = String(decoding: data, as: UTF8.self)
+            guard let csrf = html.firstMatch(of: #/name="csrf" value="([^"]+)"/#).map({ String($0.output.1) }) else {
+                throw ContractViolation("device link: no CSRF token on \(page.path)")
+            }
+            if html.contains(#"name="password""#) {
+                request = Self.post(page, ["csrf": csrf, "username": username, "password": password])
+            } else if html.contains(#"name="code""#) {
+                request = Self.post(page, ["csrf": csrf, "code": userCode])  // MAS 1.29 sends no link with the code filled in
+            } else if page.path.hasPrefix("/device/") {
+                guard html.contains(userCode) else { throw ContractViolation("device link: another code on the page") }
+                request = Self.post(page, consents
+                    ? ["csrf": csrf, "action": "consent", "confirm_device": "on"]  // "I confirm this is my device"
+                    : ["csrf": csrf, "action": "reject"])
+                answered = true
+            } else {
+                throw ContractViolation("device link: unexpected page \(page.path)")
+            }
+        }
+        throw ContractViolation("device link: no answer after \(Self.maxHops) pages")
     }
 
     private static func post(_ url: URL, _ fields: [String: String]) -> URLRequest {

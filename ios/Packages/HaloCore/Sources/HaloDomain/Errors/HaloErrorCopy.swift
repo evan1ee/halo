@@ -52,6 +52,7 @@ public enum HaloErrorCopy {
         switch activity {
         case .findServer, .signIn: account(error, signingIn: activity == .signIn)
         case .register: registration(error)
+        case .signInWithQR, .linkDevice: qrSignIn(error, approving: activity == .linkDevice)
         case .deactivateAccount: deactivation(error)
         case .verifyWithRecoveryKey, .setUpRecovery, .resetIdentity: encryption(error, activity)
         case .startChat, .viewProfile, .changeRoom, .changeRoomPhoto, .loadMedia, .searchMessages, .shareToHalo, .browsePublicRooms:

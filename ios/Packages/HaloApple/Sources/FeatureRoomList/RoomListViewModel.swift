@@ -584,7 +584,7 @@ public final class RoomListViewModel {
         switch state {
         case .launching, .restoring:
             restoredAtLaunch = true
-        case .signedOut, .discovering, .choosingMethod, .authenticating:
+        case .signedOut, .discovering, .choosingMethod, .authenticating, .linking:
             restoredAtLaunch = false
         case .ready:
             guard restoredAtLaunch == true, !hasFirstContent, !launchCoverExpired, launchCoverTask == nil else { return }

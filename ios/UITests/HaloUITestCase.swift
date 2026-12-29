@@ -47,6 +47,9 @@ class HaloUITestCase: XCTestCase {
         // background passes (measured 2026-12-26).
         let scheduledLine = app.buttons["scheduled-messages"].firstMatch
         if scheduledLine.exists { pillFrames.append(scheduledLine.frame) }
+        // "Scan a code" on the QR sign-in sheet: the same glass; its text is 20.8:1 in the screenshot (measured 2026-12-29).
+        let scanCode = app.buttons["qr-scan"].firstMatch
+        if scanCode.exists { pillFrames.append(scanCode.frame) }
         for tab in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "panel-tab-")).allElementsBoundByIndex where tab.exists {
             pillFrames.append(tab.frame)
         }

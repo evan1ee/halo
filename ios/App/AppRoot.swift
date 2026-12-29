@@ -101,6 +101,7 @@ final class AppRoot {
     let notificationDefaultsPort: MatrixNotificationDefaultsPort
     let notificationKeywordsPort: MatrixNotificationKeywordsPort
     let devicesPort: MatrixDevicesPort
+    let deviceLink: DeviceLinkCoordinator
     let passwordPort: MatrixAccountPasswordPort
     let deactivationPort: MatrixAccountDeactivationPort
     let registrationPort: MatrixRegistrationPort
@@ -204,6 +205,7 @@ final class AppRoot {
         self.notificationDefaultsPort = MatrixNotificationDefaultsPort(session: session)
         self.notificationKeywordsPort = MatrixNotificationKeywordsPort(session: session)
         self.devicesPort = MatrixDevicesPort(session: session)
+        self.deviceLink = DeviceLinkCoordinator(port: MatrixDeviceLinkPort(session: session, allowsLocalHTTP: Self.allowsLocalNetworking), log: log)
         self.publicRoomsPort = MatrixPublicRoomsPort(session: session)
         self.passwordPort = MatrixAccountPasswordPort(session: session)
         self.deactivationPort = MatrixAccountDeactivationPort(session: session)
@@ -313,7 +315,8 @@ final class AppRoot {
             registrationPort: registrationPort,
             runWebAuth: { url in
                 await webAuth.authenticate(url: url, callbackScheme: "one.mbm.halo")
-            }
+            },
+            camera: SystemCameraAuthorizer()
         )
         roomList = RoomListViewModel(
             session: sessionCoordinator, rooms: roomCoordinator, readState: readState,

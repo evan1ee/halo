@@ -3,7 +3,7 @@ import HaloFoundation
 
 /// Authentication and the session lifecycle. Implemented by
 /// `HaloMatrixAdapter`; faked in `HaloTestSupport`.
-public protocol SessionPort: Sendable {
+public protocol SessionPort: QRSignInPort {
     /// Resolves a server name, homeserver URL or user ID to a homeserver and its login methods.
     /// Throws `.network`, `.notFound` (no homeserver there) or `.invalidInput`.
     func loginDetails(server: String) async throws(HaloError) -> ServerDetails

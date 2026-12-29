@@ -23,6 +23,7 @@ struct SignInContent: View {
     @FocusState private var focus: Field?
     @State private var showingAccountHelp = false
     @State private var registrationModel: RegistrationViewModel?
+    @State private var qrModel: QRLinkViewModel?
     @State private var confirmingRestoreSignOut = false
     @State private var confirmingDamagedSignOut = false
     @State private var showingPassword = false
@@ -129,8 +130,14 @@ struct SignInContent: View {
                 RegistrationView(model: registrationModel)
             }
         }
+        .sheet(isPresented: Binding(get: { qrModel != nil }, set: { if !$0 { qrModel = nil } })) {
+            if let qrModel { QRLinkView(model: qrModel) }
+        }
         .onChange(of: model.screen) { _, screen in
-            if screen == .signedIn { registrationModel = nil }
+            if screen == .signedIn {
+                registrationModel = nil
+                qrModel = nil
+            }
         }
     }
 
@@ -174,6 +181,22 @@ struct SignInContent: View {
         }
         .buttonStyle(.haloPrimary)
         .disabled(!model.canSubmitServer || isBusy)
+        qrSignInButton(isBusy: isBusy)
+    }
+
+    @ViewBuilder
+    private func qrSignInButton(isBusy: Bool) -> some View {
+        if model.canSignInWithQR {
+            Button {
+                focus = nil
+                qrModel = model.makeQRSignInViewModel()
+            } label: {
+                Label(String(localized: "Sign in with QR code", bundle: .module), systemImage: "qrcode").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.haloSecondary)
+            .disabled(isBusy)
+            .accessibilityIdentifier("qr-sign-in")
+        }
     }
 
     @ViewBuilder
@@ -245,6 +268,7 @@ struct SignInContent: View {
             .buttonStyle(.haloPrimary)
             .disabled(!model.canSubmitCredentials || isBusy)
         }
+        qrSignInButton(isBusy: isBusy)
         if model.canCreateAccount {
             Button {
                 registrationModel = model.makeRegistrationViewModel()

@@ -39,6 +39,26 @@ final class AccountUITests: HaloUITestCase {
         try audit(app)
     }
 
+    /// QR sign-in (docs/security/QR_SIGN_IN.md) starts without a server and says what to do on the other device.
+    @MainActor
+    func testSignInOffersQRCode() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        guard app.textFields["server-field"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("App is already signed in; the sign-in screen isn't shown.")
+        }
+        app.buttons["qr-sign-in"].tap()
+        XCTAssertTrue(app.buttons["qr-scan"].waitForExistence(timeout: 2), "No way to scan a code")
+        XCTAssertFalse(app.buttons["qr-show"].exists, "A code can't be shown before a server is chosen")
+
+        waitUntilStill(app)  // text on a sheet still sliding in is measured through its transition
+        try audit(app, screen: "qr-sign-in")
+
+        app.buttons["qr-cancel"].tap()
+        XCTAssertTrue(app.textFields["server-field"].waitForExistence(timeout: 2))
+    }
+
     /// Optional golden-path test against a running `infra/dev` homeserver.
     /// Set `HALO_UI_TEST_HOMESERVER`, `HALO_UI_TEST_USER`, and `HALO_UI_TEST_PASSWORD` to run.
     @MainActor

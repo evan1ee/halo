@@ -2,6 +2,7 @@ import FeatureOnboarding
 import FeatureProfile
 import FeatureSettings
 import FeatureStickers
+import FeatureTimeline
 import Foundation
 import HaloApplication
 import HaloDomain
@@ -356,6 +357,11 @@ extension AppRoot {
             return AnyView(RecoveryView(model: self.recovery))
         }, startOtherDeviceVerification: { [weak self] in
             await self?.recovery.requestDeviceVerification()
+        }, canLink: { [deviceLink] in await deviceLink.isSupported() }, makeLinkView: { [deviceLink, webAuth] in
+            // Like the account page, it never calls back: `authenticate` returns when the person closes it.
+            AnyView(QRLinkView(model: QRLinkViewModel(linking: deviceLink, camera: SystemCameraAuthorizer(), openPage: { url in
+                _ = await webAuth.authenticate(url: url, callbackScheme: "one.mbm.halo")
+            })))
         })
     }
 
