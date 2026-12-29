@@ -110,11 +110,15 @@ export function RoomAdminModal({ open, onOpenChange, roomId }: RoomAdminModalPro
     try {
       const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
       const token = client.getAccessToken();
-      await fetch(`${baseUrl}/_matrix/client/v3/directory/room/${encodeURIComponent(alias)}`, {
+      const aliasResp = await fetch(`${baseUrl}/_matrix/client/v3/directory/room/${encodeURIComponent(alias)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ room_id: roomId }),
       });
+      if (!aliasResp.ok) {
+        const err = (await aliasResp.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || `Could not register alias (${aliasResp.status}).`);
+      }
       await client.sendStateEvent(roomId, 'm.room.canonical_alias' as never, { alias } as never, '');
       setAliasInput('');
       setStatus(`Canonical alias set to ${alias}.`);

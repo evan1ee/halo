@@ -106,20 +106,29 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   async function saveStatus(emoji: string | null, expiresAtMs: number | null) {
     const client = haloMatrix.getClient();
     if (!client) return;
+    setError(null);
+    setStatus(null);
     const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
     const token = client.getAccessToken();
     const url = `${baseUrl}/_matrix/client/v3/profile/${encodeURIComponent(userId)}/org.matrix.msc4426.status`;
-    if (emoji) {
-      await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ emoji, text: formatStatusExpiryText(expiresAtMs) }),
-      });
-    } else {
-      await fetch(url, { method: 'DELETE', headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    try {
+      const resp = emoji
+        ? await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            body: JSON.stringify({ emoji, text: formatStatusExpiryText(expiresAtMs) }),
+          })
+        : await fetch(url, { method: 'DELETE', headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) {
+        const err = (await resp.json().catch(() => ({}))) as { error?: string };
+        setError(err.error || `Could not update mood status (${resp.status}).`);
+        return;
+      }
+      setStatusEmoji(emoji);
+      setStatus(emoji ? `Status updated to ${emoji}` : 'Status cleared.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update mood status.');
     }
-    setStatusEmoji(emoji);
-    setStatus(emoji ? `Status updated to ${emoji}` : 'Status cleared.');
   }
 
   async function unblock(targetId: string) {

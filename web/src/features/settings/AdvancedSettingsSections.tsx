@@ -208,10 +208,11 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
       return;
     }
     setBusy(true);
+    setMsg(null);
     try {
       const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
       const token = client.getAccessToken();
-      await fetch(`${baseUrl}/_matrix/client/v3/pushrules/global/content/${encodeURIComponent(word)}`, {
+      const resp = await fetch(`${baseUrl}/_matrix/client/v3/pushrules/global/content/${encodeURIComponent(word)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
@@ -219,8 +220,15 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
           actions: ['notify', { set_tweak: 'sound', value: 'default' }, { set_tweak: 'highlight' }],
         }),
       });
+      if (!resp.ok) {
+        const err = (await resp.json().catch(() => ({}))) as { error?: string };
+        setMsg(err.error || `Could not add keyword (${resp.status}).`);
+        return;
+      }
       setKeywords((prev) => [...prev, word]);
       setNewKeyword('');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Could not add keyword.');
     } finally {
       setBusy(false);
     }
@@ -229,13 +237,23 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
   async function removeKeyword(word: string) {
     const client = haloMatrix.getClient();
     if (!client) return;
-    const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
-    const token = client.getAccessToken();
-    await fetch(`${baseUrl}/_matrix/client/v3/pushrules/global/content/${encodeURIComponent(word)}`, {
-      method: 'DELETE',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    setKeywords((prev) => prev.filter((k) => k !== word));
+    setMsg(null);
+    try {
+      const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
+      const token = client.getAccessToken();
+      const resp = await fetch(`${baseUrl}/_matrix/client/v3/pushrules/global/content/${encodeURIComponent(word)}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!resp.ok) {
+        const err = (await resp.json().catch(() => ({}))) as { error?: string };
+        setMsg(err.error || `Could not remove keyword (${resp.status}).`);
+        return;
+      }
+      setKeywords((prev) => prev.filter((k) => k !== word));
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Could not remove keyword.');
+    }
   }
 
   async function handleResetIdentity() {
