@@ -320,7 +320,7 @@ final class AppRoot {
         )
         roomList = RoomListViewModel(
             session: sessionCoordinator, rooms: roomCoordinator, readState: readState,
-            sync: sync, receipts: receipts, actions: roomPort, spaces: spacePort, media: media
+            sync: sync, receipts: receipts, actions: roomPort, spaces: spacePort, media: media, drafts: drafts
         )
         roomList.spokenWords = { [voiceTranscripts] audio, room in voiceTranscripts.words(for: audio, in: room) }
         shareHandoff = ShareHandoffViewModel(coordinator: ShareCoordinator(

@@ -75,6 +75,19 @@ struct RoomRowAccessibilityTests {
         #expect(quietUnread == "Quiet group, Muted, unread messages, last message Hey, Now")
     }
 
+    @Test("an unsent status is spoken in place of the last message, on one line")
+    func unsentStatus() {
+        func label(_ status: RoomRowStatus, _ text: String?) -> String {
+            RoomRow<EmptyView>.accessibilitySummary(
+                name: "Ann", preview: text, timestamp: "10:42", isMuted: false, isFavourite: false, indicator: .none, status: status)
+        }
+        #expect(label(.notSent, "See you\nat 5") == "Ann, message not sent: See you at 5, 10:42")
+        #expect(label(.draft, "half a") == "Ann, draft: half a, 10:42")
+        #expect(label(.waitingToSend, "hi") == "Ann, message waiting to send: hi, 10:42")
+        #expect(label(.sending, "hi") == "Ann, sending message: hi, 10:42")
+        #expect(label(.notSent, nil) == "Ann, Not sent, 10:42")
+    }
+
     @Test("splits sender prefixes from multi-line and single-line previews while ignoring plain text and URLs")
     func previewPrefixSplit() {
         let own = RoomRow<EmptyView>.splitPreviewPrefix("You: Image")

@@ -29,6 +29,8 @@ public final class RoomListViewModel {
         public let preview: String?
         /// The newest message when it is a voice message, so its words can take the label's place.
         public let voicePreview: LatestMessagePreview?
+        /// The newest message while the server hasn't confirmed it; `nil` otherwise.
+        public let unsentPreview: LatestMessagePreview?
         public let isDirect: Bool
         /// The room's avatar image; `nil` shows the initials.
         public let avatar: MediaRef?
@@ -38,8 +40,9 @@ public final class RoomListViewModel {
             id: RoomID, name: String, display: DisplayCount = .none, hasUnread: Bool = false, isInvite: Bool = false,
             isFavourite: Bool = false, isMuted: Bool = false, lastActivity: Date? = nil, preview: String? = nil,
             avatar: MediaRef? = nil, inviter: String? = nil, isLowPriority: Bool = false,
-            voicePreview: LatestMessagePreview? = nil, isDirect: Bool = false
+            voicePreview: LatestMessagePreview? = nil, isDirect: Bool = false, unsentPreview: LatestMessagePreview? = nil
         ) {
+            self.unsentPreview = unsentPreview
             self.voicePreview = voicePreview
             self.isDirect = isDirect
             self.isLowPriority = isLowPriority
@@ -312,6 +315,12 @@ public final class RoomListViewModel {
     public var warm: (@Sendable ([RoomID]) async -> Void)?
     private var warmedTop: [RoomID] = []
     private let media: MediaLoader?
+    private let drafts: DraftCoordinator?
+    private var draftSnapshot = DraftCoordinator.Snapshot(account: nil, drafts: [:])
+    /// The account whose session is ready; its drafts are the only ones shown.
+    private var account: UserID?
+    /// Offline or without an answer from the server for longer than the grace period.
+    private var isOffline = false
 
     /// The avatar's image bytes (a small thumbnail); `nil` when there is no loader or the download failed, so the row keeps its initials.
     public func avatarData(_ ref: MediaRef) async -> Data? {
@@ -400,7 +409,7 @@ public final class RoomListViewModel {
     public init(
         session: SessionCoordinator, rooms: RoomListCoordinator, readState: ReadStateCoordinator,
         sync: SyncCoordinator? = nil, receipts: ReadReceiptCoordinator? = nil,
-        actions: (any RoomPort)? = nil, spaces: (any SpacePort)? = nil, media: MediaLoader? = nil,
+        actions: (any RoomPort)? = nil, spaces: (any SpacePort)? = nil, media: MediaLoader? = nil, drafts: DraftCoordinator? = nil,
         pageSize: Int = 50, launchCoverLimit: Duration = .milliseconds(800), avatarPrefetchLimit: Duration = .milliseconds(150)
     ) {
         self.launchCoverLimit = launchCoverLimit
@@ -408,6 +417,7 @@ public final class RoomListViewModel {
         self.pageSize = max(1, pageSize)
         self.visibleLimit = max(1, pageSize)
         self.media = media
+        self.drafts = drafts
         self.actions = actions
         self.spaces = spaces
         self.session = session
@@ -424,6 +434,22 @@ public final class RoomListViewModel {
     public func previewLine(_ row: Row) -> String? {
         guard let preview = row.voicePreview, let audio = preview.voice, let words = spokenWords?(audio, row.id), !words.isEmpty else { return row.preview }
         return preview.saying("🎤 " + words).line(isDirect: row.isDirect)
+    }
+
+    /// What a row says in place of its newest message while something of the user's own isn't sent, with the text it is about;
+    /// `nil` for the normal preview. Read while drawing, so typing or losing the connection redraws rows without building the
+    /// list again: neither changes its order, filters or counts.
+    public func status(_ row: Row) -> (status: ChatRowStatus, text: String)? {
+        guard !row.isInvite else { return nil }
+        let draft = draftSnapshot.account == account && account != nil ? draftSnapshot.drafts[row.id] : nil
+        let status = ChatRowStatus.of(
+            sendState: row.unsentPreview?.sendState ?? .sent, draft: draft,
+            hasUnread: row.hasUnread || row.display != .none, isOffline: isOffline)
+        switch status {
+        case nil: return nil
+        case .draft(let text): return (.draft(text), text)
+        case .some(let status): return (status, row.unsentPreview?.text ?? "")
+        }
     }
 
     public func markRead(_ room: RoomID) async {
@@ -555,6 +581,12 @@ public final class RoomListViewModel {
         follow.append(Task { [weak self] in
             for await snapshot in snapshots { await self?.snapshotChanged(snapshot) }
         })
+        if let drafts {
+            let changes = await drafts.changes()
+            follow.append(Task { [weak self] in
+                for await snapshot in changes { self?.draftsChanged(snapshot) }
+            })
+        }
         let coordinator = rooms
         tasks = follow + [
             Task { [weak self] in
@@ -581,6 +613,7 @@ public final class RoomListViewModel {
 
     /// Bookkeeping for the launch cover: how this launch got its session, and when the cover's time is up.
     func sessionStateObserved(_ state: SessionCoordinator.State) {
+        if case .ready(let user) = state { account = user } else { account = nil }
         switch state {
         case .launching, .restoring:
             restoredAtLaunch = true
@@ -612,7 +645,10 @@ public final class RoomListViewModel {
 
     func connectionChanged(_ state: ConnectionState) {
         syncNotice = Self.syncNotice(for: state)
+        if case .offline = state { isOffline = true } else { isOffline = false }
     }
+
+    func draftsChanged(_ snapshot: DraftCoordinator.Snapshot) { draftSnapshot = snapshot }
 
     static func syncNotice(for state: ConnectionState) -> SyncNotice? {
         switch state {
@@ -708,7 +744,8 @@ public final class RoomListViewModel {
                     isFavourite: room.isFavourite, isMuted: room.read.mode == .mute, lastActivity: room.latestEvent?.timestamp,
                     preview: room.preview?.line(isDirect: room.isDirect), avatar: room.avatar, inviter: room.inviter,
                     isLowPriority: room.isLowPriority && room.membership == .joined,
-                    voicePreview: room.preview?.voice == nil ? nil : room.preview, isDirect: room.isDirect)
+                    voicePreview: room.preview?.voice == nil ? nil : room.preview, isDirect: room.isDirect,
+                    unsentPreview: room.preview?.sendState == .sent ? nil : room.preview)
             }
             let anyUnread = rows.contains { !$0.isInvite && ($0.hasUnread || $0.display != .none) }
             if anyUnread != hasUnreadChats { hasUnreadChats = anyUnread }

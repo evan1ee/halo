@@ -51,7 +51,7 @@ extension AppRoot {
                     activeRecords.current = recordStore
                     await readState.attach(records: recordStore)
                     await receipts.restore(from: ReadIntentStore(database: database, account: user))
-                    await drafts.attach(DraftStore(database: database, account: user, cipher: fieldCipher))
+                    await drafts.attach(DraftStore(database: database, account: user, cipher: fieldCipher), account: user)
                     await attachScheduledSend(database: database, account: user, cipher: fieldCipher)
                     await attachReminders(database: database, account: user, cipher: fieldCipher)
                     attachLifeShare(database: database, account: user)

@@ -21,6 +21,12 @@ public final class FakeDrafts: DraftPort {
         return text
     }
 
+    public func drafts() async throws(HaloError) -> [RoomID: String] {
+        let (failing, drafts) = state.withLock { ($0.failing, $0.drafts) }
+        if failing { throw .storage(.corrupted) }
+        return drafts
+    }
+
     public func save(_ text: String, for room: RoomID) async throws(HaloError) {
         let failing = state.withLock { $0.failing }
         if failing { throw .storage(.corrupted) }
