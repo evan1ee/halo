@@ -327,6 +327,15 @@ public struct RoomListView<SearchResults: View>: View {
         }
     }
 
+    static func rowStatus(_ status: ChatRowStatus) -> RoomRowStatus {
+        switch status {
+        case .notSent: .notSent
+        case .draft: .draft
+        case .waitingToSend: .waitingToSend
+        case .sending: .sending
+        }
+    }
+
     /// What an empty list says: no rooms at all, or nothing matching the chosen filter.
     static func emptyTitle(_ filter: RoomListFilter) -> String {
         switch filter {
@@ -350,10 +359,12 @@ public struct RoomListView<SearchResults: View>: View {
 
     @ViewBuilder
     private func joinedRoomRow(_ row: RoomListViewModel.Row) -> some View {
+        let unsent = model.status(row)
         let content = Button { onSelect(row.id) } label: {
             RoomRow(
                 name: row.name,
-                preview: model.previewLine(row),
+                preview: unsent?.text ?? model.previewLine(row),
+                status: unsent.map { Self.rowStatus($0.status) },
                 timestamp: row.lastActivity.map { ActivityTime.text($0) },
                 hasUnread: row.hasUnread,
                 isMuted: row.isMuted,

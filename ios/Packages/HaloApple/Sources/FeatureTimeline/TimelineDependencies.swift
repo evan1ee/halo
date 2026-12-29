@@ -32,6 +32,8 @@ public struct TimelineDependencies {
     let stickers: StickerLibrary?
     /// `nil` shows no status emoji after sender names.
     let emojiStatuses: EmojiStatusDirectory?
+    /// Whether this device is verified and has its keys, for what unreadable messages say; `nil` leaves it unknown.
+    let encryption: EncryptionCoordinator?
 
     public init(
         ownUserID: UserID?, preferences: PreferencesStore?, customEffects: CustomEffectStore?, linkPreviews: LinkPreviewCoordinator?,
@@ -44,7 +46,8 @@ public struct TimelineDependencies {
         transcripts: VoiceTranscriptCoordinator?,
         translations: TimelineTranslationModel.Environment?,
         stickers: StickerLibrary?,
-        emojiStatuses: EmojiStatusDirectory?
+        emojiStatuses: EmojiStatusDirectory?,
+        encryption: EncryptionCoordinator?
     ) {
         self.ownUserID = ownUserID
         self.preferences = preferences
@@ -60,5 +63,6 @@ public struct TimelineDependencies {
         self.translations = translations
         self.stickers = stickers
         self.emojiStatuses = emojiStatuses
+        self.encryption = encryption
     }
 }

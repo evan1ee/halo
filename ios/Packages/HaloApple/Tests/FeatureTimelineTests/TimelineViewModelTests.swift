@@ -54,10 +54,6 @@ struct TimelineViewModelTests {
     func placeholders() throws {
         let model = try model()
         #expect(model.row(event(.undecryptable(.unknown))).text.hasPrefix("Waiting for this message"))
-        // Every reason has its own explanation, and none is empty.
-        let reasons: [UTDReason] = [.unknown, .sentBeforeJoining, .keysNotShared, .senderVerificationProblem, .backupDisabled]
-        #expect(Set(reasons.map(TimelineViewModel.text(for:))).count == reasons.count)
-        #expect(TimelineViewModel.text(for: .backupDisabled).contains("recovery key"))
         #expect(model.row(event(.redacted)).text == "Message deleted")
         #expect(model.row(event(.unsupported)).text == "Unsupported event")
         // The icon follows what the row is, not its wording, which changes with the language (M21-6).

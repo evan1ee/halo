@@ -580,6 +580,14 @@ struct RootView: View {
         })
         // The Gallery tab's own grid reads the library through HaloPlatform.
         .environment(\.photoLibrary, .system)
+        // "Verify" and "Enter key" on an unreadable message. A finished or failed attempt is cleared first: the screen would
+        // open on its result, without a way to enter the key.
+        .environment(\.unlockMessages) { _ in
+            Task {
+                await root.recovery.clearFinishedVerification()
+                sheets.present(.deviceVerification)
+            }
+        }
         .modifier(MatrixLinksModifier(
             root: root,
             openRoom: { room, event in router.openRoom(room, focus: event) },

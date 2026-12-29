@@ -241,12 +241,17 @@ enum TimelineMapper {
 
     static func reason(of message: EncryptedMessage) -> UTDReason {
         guard case .megolmV1AesSha2(_, let cause) = message else { return .unknown }
+        // Every cause is named, without a `default`: one the SDK adds later must be given its own explanation.
         return switch cause {
+        case .unknown: .unknown
         case .sentBeforeWeJoined: .sentBeforeJoining
-        case .unsignedDevice, .unknownDevice: .keysNotShared
-        case .verificationViolation: .senderVerificationProblem
-        case .historicalMessageAndBackupIsDisabled: .backupDisabled
-        default: .unknown
+        case .verificationViolation: .senderIdentityChanged
+        case .unsignedDevice, .unknownDevice: .senderDeviceUnconfirmed
+        case .historicalMessageAndBackupIsDisabled: .historyNotBackedUp
+        case .historicalMessageAndDeviceIsUnverified: .historyNeedsVerification
+        case .withheldForUnverifiedOrInsecureDevice: .withheldFromUnverifiedDevice
+        case .withheldBySender: .withheldBySender
+        case .malformed: .malformed
         }
     }
 

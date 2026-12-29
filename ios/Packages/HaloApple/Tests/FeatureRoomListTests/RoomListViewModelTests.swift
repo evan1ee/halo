@@ -288,6 +288,104 @@ struct RoomListFilterTests {
 }
 
 @MainActor
+@Suite("RoomListViewModel unsent status")
+struct RoomListUnsentStatusTests {
+    private let ann = try! UserID("@ann:x.org")
+    private let bob = try! UserID("@bob:x.org")
+    private let room = try! RoomID("!a:x.org")
+
+    private func makeModel(rooms: [RoomSummary] = [], drafts: DraftCoordinator? = nil) async -> RoomListViewModel {
+        let coordinator = RoomListCoordinator(port: FakeRoomListPort(rooms: rooms))
+        let readState = await makeReadState(rooms: coordinator)
+        let model = RoomListViewModel(
+            session: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()),
+            rooms: coordinator, readState: readState, drafts: drafts)
+        await coordinator.start()
+        for await status in await coordinator.statuses() {
+            if case .loaded = status { await model.listChanged(status); break }
+        }
+        return model
+    }
+
+    private func summary(_ id: String, at time: Double, _ state: SendState = .sent, unread: Int = 0) throws -> RoomSummary {
+        RoomSummary(
+            id: try RoomID(id), name: id, isDirect: true, isEncrypted: false, membership: .joined,
+            read: RoomReadCounts(mode: .allMessages, server: ServerCounts(notification: unread, highlight: 0), sdk: .zero, isMarkedUnread: false),
+            latestEvent: LatestEventRef(timestamp: Date(timeIntervalSince1970: time), senderIsSelf: unread == 0),
+            preview: LatestMessagePreview(text: "see you", senderName: nil, isOwn: true, sendState: state))
+    }
+
+    private func rows(_ model: RoomListViewModel) -> [RoomListViewModel.Row] {
+        guard case .loaded(_, let rows) = model.content else { return [] }
+        return rows
+    }
+
+    @Test("a queued message says Sending…, and Waiting to send while offline; a permanent failure says Not sent either way")
+    func sendStates() async throws {
+        let model = await makeModel(rooms: [try summary("!a:x.org", at: 3, .sending), try summary("!b:x.org", at: 2, .failed(recoverable: false)), try summary("!c:x.org", at: 1)])
+        let rows = rows(model)
+        #expect(rows.map { model.status($0)?.status } == [.sending, .notSent, nil])
+        #expect(model.status(rows[0])?.text == "see you", "without \"You:\", which the status already says")
+        for offline in [ConnectionState.offline(.noNetwork), .offline(.serverUnreachable)] {
+            model.connectionChanged(offline)
+            #expect(rows.map { model.status($0)?.status } == [.waitingToSend, .notSent, nil])
+        }
+        model.connectionChanged(.connected)
+        #expect(model.status(rows[0])?.status == .sending)
+    }
+
+    @Test("a draft shows only in a chat with nothing unread, and changes neither order, counts nor unread state")
+    func draftLeavesTheListAlone() async throws {
+        let model = await makeModel(rooms: [try summary("!a:x.org", at: 3), try summary("!b:x.org", at: 2, unread: 2), try summary("!c:x.org", at: 1)])
+        model.sessionStateObserved(.ready(ann))
+        let before = model.content, hadUnread = model.hasUnreadChats
+        let ids = try ["!b:x.org", "!c:x.org"].map { try RoomID($0) }
+        model.draftsChanged(.init(account: ann, drafts: [ids[0]: "to unread", ids[1]: "to last"]))
+        #expect(model.content == before && model.hasUnreadChats == hadUnread)
+        let rows = rows(model)
+        #expect(rows.map(\.id.rawValue) == ["!a:x.org", "!b:x.org", "!c:x.org"])
+        #expect(rows.map { model.status($0)?.status } == [nil, nil, .draft("to last")])
+        #expect(model.status(rows[2])?.text == "to last")
+    }
+
+    @Test("one account's drafts never show in another's rows, also when their snapshot arrives late")
+    func draftsStayInTheirAccount() async throws {
+        let model = await makeModel(rooms: [try summary("!a:x.org", at: 1)])
+        let row = try #require(rows(model).first)
+        let annsDrafts = DraftCoordinator.Snapshot(account: ann, drafts: [room: "Ann's"])
+        model.draftsChanged(annsDrafts)
+        #expect(model.status(row)?.status == nil, "no account is signed in")
+        model.sessionStateObserved(.ready(ann))
+        #expect(model.status(row)?.status == .draft("Ann's"))
+        model.sessionStateObserved(.signedOut(failure: nil))
+        #expect(model.status(row)?.status == nil)
+        model.sessionStateObserved(.ready(bob))
+        model.draftsChanged(annsDrafts)
+        #expect(model.status(row)?.status == nil)
+        model.draftsChanged(.init(account: bob, drafts: [room: "Bob's"]))
+        #expect(model.status(row)?.status == .draft("Bob's"))
+    }
+
+    @Test("typing in a chat reaches its row while the list is open")
+    func followsTheCoordinator() async throws {
+        let drafts = DraftCoordinator()
+        await drafts.attach(FakeDrafts([room: "stored"]), account: ann)
+        let model = await makeModel(rooms: [try summary("!a:x.org", at: 1)], drafts: drafts)
+        let row = try #require(rows(model).first)
+        await model.start()
+        for _ in 0..<50_000 { await Task.yield() }  // the signed-out fake session has been observed by now
+        model.sessionStateObserved(.ready(ann))
+        #expect(model.status(row)?.status == .draft("stored"))
+        await drafts.save("stored and more", for: room)
+        for _ in 0..<200_000 where model.status(row)?.status != .draft("stored and more") { await Task.yield() }
+        #expect(model.status(row)?.status == .draft("stored and more"))
+        await drafts.save("", for: room)
+        for _ in 0..<200_000 where model.status(row)?.status != nil { await Task.yield() }
+        #expect(model.status(row)?.status == nil)
+    }
+}
+
+@MainActor
 @Suite("RoomListViewModel previews")
 struct RoomListPreviewTests {
     @Test("a voice message's row shows its words once they are known, marked as spoken")

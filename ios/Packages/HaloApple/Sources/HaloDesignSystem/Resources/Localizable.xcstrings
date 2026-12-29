@@ -585,6 +585,16 @@
         }
       }
     },
+    "Draft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft"
+          }
+        }
+      }
+    },
     "Dusk" : {
       "localizations" : {
         "en" : {
@@ -1045,6 +1055,16 @@
         }
       }
     },
+    "Not sent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent"
+          }
+        }
+      }
+    },
     "OLED luminous" : {
       "localizations" : {
         "en" : {
@@ -1425,6 +1445,16 @@
         }
       }
     },
+    "Sending…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending…"
+          }
+        }
+      }
+    },
     "Sets the default background for every chat on this device. You can still override individual chats." : {
       "localizations" : {
         "en" : {
@@ -1685,6 +1715,16 @@
         }
       }
     },
+    "Waiting to send" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to send"
+          }
+        }
+      }
+    },
     "Warm café" : {
       "localizations" : {
         "en" : {
@@ -1755,12 +1795,52 @@
         }
       }
     },
+    "draft: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "draft: %@"
+          }
+        }
+      }
+    },
     "last message %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "last message %@"
+          }
+        }
+      }
+    },
+    "message not sent: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "message not sent: %@"
+          }
+        }
+      }
+    },
+    "message waiting to send: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "message waiting to send: %@"
+          }
+        }
+      }
+    },
+    "sending message: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sending message: %@"
           }
         }
       }

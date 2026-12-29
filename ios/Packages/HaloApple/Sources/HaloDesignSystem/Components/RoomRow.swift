@@ -1,8 +1,43 @@
 import SwiftUI
 
+/// What isn't confirmed about a chat's own newest text; the row says it in front of that text.
+public enum RoomRowStatus: Sendable, Equatable, CaseIterable {
+    case notSent, draft, waitingToSend, sending
+
+    var label: String {
+        switch self {
+        case .notSent: String(localized: "Not sent", bundle: .module)
+        case .draft: String(localized: "Draft", bundle: .module)
+        case .waitingToSend: String(localized: "Waiting to send", bundle: .module)
+        case .sending: String(localized: "Sending…", bundle: .module)
+        }
+    }
+
+    /// A shape beside the words, so the state doesn't depend on colour.
+    var symbol: String? {
+        switch self {
+        case .notSent: "exclamationmark.circle.fill"
+        case .draft: nil
+        case .waitingToSend: "clock"
+        case .sending: "arrow.up.circle"
+        }
+    }
+
+    func spoken(_ text: String) -> String {
+        if text.isEmpty { return label }
+        return switch self {
+        case .notSent: String(localized: "message not sent: \(text)", bundle: .module)
+        case .draft: String(localized: "draft: \(text)", bundle: .module)
+        case .waitingToSend: String(localized: "message waiting to send: \(text)", bundle: .module)
+        case .sending: String(localized: "sending message: \(text)", bundle: .module)
+        }
+    }
+}
+
 public struct RoomRow<AvatarContent: View>: View {
     private let name: String
     private let preview: String?
+    private let status: RoomRowStatus?
     private let timestamp: String?
     private let hasUnread: Bool
     private let isMuted: Bool
@@ -16,6 +51,7 @@ public struct RoomRow<AvatarContent: View>: View {
     public init(
         name: String,
         preview: String? = nil,
+        status: RoomRowStatus? = nil,
         timestamp: String? = nil,
         hasUnread: Bool = false,
         isMuted: Bool = false,
@@ -26,6 +62,7 @@ public struct RoomRow<AvatarContent: View>: View {
     ) {
         self.name = name
         self.preview = preview
+        self.status = status
         self.timestamp = timestamp
         self.hasUnread = hasUnread
         self.isMuted = isMuted
@@ -43,7 +80,8 @@ public struct RoomRow<AvatarContent: View>: View {
         isMuted: Bool,
         isFavourite: Bool,
         indicator: UnreadIndicator.Style,
-        hasUnread: Bool = false
+        hasUnread: Bool = false,
+        status: RoomRowStatus? = nil
     ) -> String {
         var parts: [String] = [name]
         if isFavourite { parts.append(String(localized: "Favourite", bundle: .module)) }
@@ -60,7 +98,9 @@ public struct RoomRow<AvatarContent: View>: View {
         case .mentions(let n):
             parts.append(String(localized: "\(n) mentions", bundle: .module))
         }
-        if let preview, !preview.isEmpty {
+        if let status {
+            parts.append(status.spoken(singleLinePreview(preview ?? "")))
+        } else if let preview, !preview.isEmpty {
             parts.append(String(localized: "last message \(preview)", bundle: .module))
         }
         if let timestamp, !timestamp.isEmpty {
@@ -158,7 +198,8 @@ public struct RoomRow<AvatarContent: View>: View {
                 isMuted: isMuted,
                 isFavourite: isFavourite,
                 indicator: indicator,
-                hasUnread: hasUnread
+                hasUnread: hasUnread,
+                status: status
             )
         )
     }
@@ -195,10 +236,22 @@ public struct RoomRow<AvatarContent: View>: View {
         }
     }
 
+    /// One `Text`, so a long message is cut at its end and never the status in front of it.
+    private func previewContent(_ text: String, singleLine: Bool) -> Text {
+        guard let status else { return Text(Self.previewAttributedString(text, singleLine: singleLine)) }
+        let color = status == .notSent ? HaloColor.danger : HaloColor.textSecondary
+        let body = singleLine ? Self.singleLinePreview(text) : text
+        let label = Text(verbatim: status.label).fontWeight(.medium).foregroundStyle(color)
+        let separator = body.isEmpty ? "" : status == .sending ? " " : ": "
+        let sentence = Text("\(label)\(Text(verbatim: separator).foregroundStyle(color))\(Text(verbatim: body))")  // l10n:exempt: joins strings already looked up
+        guard let symbol = status.symbol else { return sentence }
+        return Text("\(Text(Image(systemName: symbol)).foregroundStyle(color)) \(sentence)")  // l10n:exempt: a symbol before the sentence
+    }
+
     @ViewBuilder
     private func previewText(_ text: String) -> some View {
         let isAccessibility = dynamicTypeSize.isAccessibilitySize
-        let base = Text(Self.previewAttributedString(text, singleLine: !isAccessibility))
+        let base = previewContent(text, singleLine: !isAccessibility)
             .font(HaloTypography.subheadline)
             .foregroundStyle(HaloColor.textSecondary)
             .lineLimit(isAccessibility ? 3 : 1)

@@ -49,4 +49,27 @@ struct RecoveryViewModelResetTests {
         model.apply(.init(status: EncryptionStatus(verification: .verified, recovery: .enabled, backup: .working), recovery: .idle))
         #expect(model.backupStatus == "Updating…")
     }
+
+    @Test("unlocked means verified and no longer waiting for the recovery key, which closes the screen")
+    func unlocked() async throws {
+        let model = try await make(FakeEncryptionPort(recoveryKey: "OLD"))
+        model.apply(.init(status: EncryptionStatus(verification: .unverified, recovery: .incomplete), recovery: .idle))
+        #expect(!model.isUnlocked)
+        model.apply(.init(status: EncryptionStatus(verification: .verified, recovery: .incomplete), recovery: .idle))
+        #expect(!model.isUnlocked, "verified by emoji, but the key can still be entered")
+        model.apply(.init(status: EncryptionStatus(verification: .verified, recovery: .enabled), recovery: .idle))
+        #expect(model.isUnlocked)
+    }
+
+    @Test("a finished comparison is cleared before the screen opens again; one asked for by another device stays")
+    func clearsFinishedVerification() async throws {
+        let request = SessionVerificationPhase.incomingRequest(VerificationRequest(senderID: "@a:x.org", flowID: "f", deviceID: "D", deviceDisplayName: nil))
+        for (phase, cleared) in [(SessionVerificationPhase.verified, true), (.cancelled(reason: nil), true), (.failed("X"), true), (request, false), (.startingSAS, false)] {
+            let port = FakeEncryptionPort(recoveryKey: "OLD")
+            let model = try await make(port)
+            model.apply(.init(status: .unknown, recovery: .idle, verificationPhase: phase))
+            await model.clearFinishedVerification()
+            #expect(port.cancelledVerifications == (cleared ? 1 : 0), "\(phase)")
+        }
+    }
 }
