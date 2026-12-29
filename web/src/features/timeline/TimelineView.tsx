@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowLeft,
@@ -54,6 +54,7 @@ import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
 import { RoomDetailsDrawer } from '@/features/rooms/RoomDetailsDrawer';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
+import { resolveBubbleTheme, resolveSceneCss } from '@/domain/appearance';
 import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
 import { canDeleteSelection, MESSAGE_SELECTION_LIMIT } from '@/domain/forwarding';
@@ -88,6 +89,7 @@ import { InThread, ThreadReplies } from './ThreadMarkers';
 import { ThreadPanel } from './ThreadPanel';
 import { StickerPanelModal } from '@/features/stickers/StickerPanelModal';
 import { KlipyPanelModal } from '@/features/klipy/KlipyPanelModal';
+import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
@@ -103,7 +105,7 @@ interface TimelineViewProps {
 }
 
 export function TimelineView({ onBackMobile }: TimelineViewProps) {
-  const { session, preferences } = useAuthStore();
+  const { session, preferences, resolvedTheme } = useAuthStore();
   const {
     rooms,
     activeRoomId,
@@ -164,6 +166,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [mentionPos, setMentionPos] = useState<number | null>(null);
   const [pinsVersion, setPinsVersion] = useState(0);
   const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [profileUser, setProfileUser] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
+  const [roomSceneId, setRoomSceneId] = useState<string | undefined>(undefined);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -172,6 +176,28 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
 
   const activeRoom = rooms.find((r) => r.roomId === activeRoomId);
   const myUserId = session?.userId ?? '';
+
+  useEffect(() => {
+    if (!myUserId || !activeRoomId) {
+      return;
+    }
+    let active = true;
+    const load = () => {
+      void HaloStorage.getRoomAppearance(myUserId, activeRoomId).then((rec) => {
+        if (active) setRoomSceneId(rec?.background?.kind === 'scene' ? rec.background.name : undefined);
+      });
+    };
+    load();
+    const onChange = (e: Event) => {
+      const detail = (e as CustomEvent<{ roomId?: string }>).detail;
+      if (!detail?.roomId || detail.roomId === activeRoomId) load();
+    };
+    window.addEventListener('halo:room-appearance', onChange);
+    return () => {
+      active = false;
+      window.removeEventListener('halo:room-appearance', onChange);
+    };
+  }, [myUserId, activeRoomId]);
 
   const sdkClient = haloMatrix.getClient();
   const sdkRoom = activeRoomId ? sdkClient?.getRoom(activeRoomId) ?? null : null;
@@ -481,10 +507,20 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     isRoomEncrypted: activeRoom.isEncrypted,
   });
 
+  const bubbleTheme = resolveBubbleTheme(preferences.bubbleTheme);
+  const isDark = resolvedTheme === 'dark';
+  const sceneCss = resolveSceneCss(roomSceneId, isDark);
+  const timelineStyle = {
+    '--halo-bubble-own': isDark ? bubbleTheme.ownDark : bubbleTheme.ownLight,
+    '--halo-bubble-other': isDark ? bubbleTheme.otherDark : bubbleTheme.otherLight,
+    ...(sceneCss ? { backgroundImage: sceneCss } : {}),
+  } as CSSProperties;
+
   return (
     <div className="flex h-full min-w-0">
     <section
       className="relative flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0"
+      style={timelineStyle}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -679,19 +715,30 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                     )}
                   >
                     {!item.isOwn && (
-                      <HaloAvatar
-                        name={item.senderName}
-                        seed={item.sender}
-                        mxcUrl={item.senderAvatarMxc}
-                        size="xs"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setProfileUser({ userId: item.sender, displayName: item.senderName, avatarMxc: item.senderAvatarMxc })}
+                        aria-label={`View profile for ${item.senderName}`}
+                        className="shrink-0 rounded-full cursor-pointer"
+                      >
+                        <HaloAvatar
+                          name={item.senderName}
+                          seed={item.sender}
+                          mxcUrl={item.senderAvatarMxc}
+                          size="xs"
+                        />
+                      </button>
                     )}
 
                     <div className={cn('max-w-[82%] sm:max-w-[70%] flex flex-col', item.isOwn ? 'items-end' : 'items-start')}>
                       {!item.isOwn && (
-                        <span className="text-[11px] font-medium text-[var(--halo-text-secondary)] mb-0.5 px-1">
+                        <button
+                          type="button"
+                          onClick={() => setProfileUser({ userId: item.sender, displayName: item.senderName, avatarMxc: item.senderAvatarMxc })}
+                          className="text-[11px] font-medium text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] mb-0.5 px-1 cursor-pointer"
+                        >
                           {item.senderName}
-                        </span>
+                        </button>
                       )}
 
                       {item.threadRoot && <InThread onClick={() => setActiveThreadRootId(item.threadRoot!)} />}
@@ -1312,6 +1359,17 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       <MatrixLinkModal target={matrixLinkTarget} onClose={() => setMatrixLinkTarget(null)} />
       <StickerPanelModal open={stickerOpen} onOpenChange={setStickerOpen} roomId={activeRoomId} />
       <KlipyPanelModal open={klipyOpen} onOpenChange={setKlipyOpen} roomId={activeRoomId} />
+      {profileUser && (
+        <UserProfileModal
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setProfileUser(null);
+          }}
+          userId={profileUser.userId}
+          displayName={profileUser.displayName}
+          avatarMxc={profileUser.avatarMxc}
+        />
+      )}
     </section>
     {activeThreadRootId && (
       <ThreadPanel

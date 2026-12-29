@@ -9,6 +9,7 @@ import { haloMatrix } from '@/matrix/client';
 import type { ManagedDevice } from '@/matrix/devices';
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
+import { AdvancedSettingsSections } from './AdvancedSettingsSections';
 import { ChangePasswordSection } from './ChangePasswordSection';
 import { RecoveryKeySection } from './RecoveryKeySection';
 
@@ -16,9 +17,11 @@ interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSetUpIdentity: () => void;
+  onOpenProfile?: () => void;
+  onOpenAccounts?: () => void;
 }
 
-export function SettingsModal({ open, onOpenChange, onSetUpIdentity }: SettingsModalProps) {
+export function SettingsModal({ open, onOpenChange, onSetUpIdentity, onOpenProfile, onOpenAccounts }: SettingsModalProps) {
   const { session, preferences, updatePreferences, logout } = useAuthStore();
   const [secInfo, setSecInfo] = useState<Awaited<ReturnType<typeof haloMatrix.getDeviceSecurityInfo>> | null>(null);
   const [managedDevices, setManagedDevices] = useState<ManagedDevice[] | null>(null);
@@ -362,6 +365,11 @@ export function SettingsModal({ open, onOpenChange, onSetUpIdentity }: SettingsM
           </section>
 
           <ChangePasswordSection />
+
+          <AdvancedSettingsSections
+            onOpenProfile={() => onOpenProfile?.()}
+            onOpenAccounts={() => onOpenAccounts?.()}
+          />
 
           {statusMsg && (
             <div

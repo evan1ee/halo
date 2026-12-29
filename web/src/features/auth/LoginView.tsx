@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { beginOidcLogin } from '@/matrix/oidc';
 import { useAuthStore } from '@/stores/authStore';
 
-export function LoginView() {
+export function LoginView({ onRegister }: { onRegister?: () => void } = {}) {
   const { login, syncState, error, resolvedTheme, updatePreferences } = useAuthStore();
   const [homeserverUrl, setHomeserverUrl] = useState('https://matrix.org');
   const [username, setUsername] = useState('');
@@ -182,6 +182,17 @@ export function LoginView() {
           >
             {oidcBusy ? 'Redirecting to SSO / OIDC…' : 'Sign in with SSO / OIDC'}
           </Button>
+          {onRegister && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              disabled={isConnecting}
+              onClick={onRegister}
+            >
+              Create an account
+            </Button>
+          )}
         </form>
 
         <div className="mt-6 pt-4 border-t border-[var(--halo-border)] flex items-center justify-center gap-4 text-[11px] text-[var(--halo-text-secondary)]">

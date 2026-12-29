@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Copy, Flag, Image as ImageIcon, Lock, LogOut, MessagesSquare, Shield, Star, UserPlus, X } from 'lucide-react';
+import { SCENE_BACKGROUNDS } from '@/domain/appearance';
 import { buildMatrixToUrl } from '@/domain/matrixLink';
+import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { ReportModal } from '@/features/timeline/ReportModal';
 import { RoomAdminModal } from './RoomAdminModal';
 import { RoomMediaGalleryModal } from './RoomMediaGalleryModal';
@@ -11,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { haloMatrix } from '@/matrix/client';
+import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
 
@@ -40,6 +43,19 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
   const [threadsOpen, setThreadsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [roomNick, setRoomNick] = useState('');
+  const [sceneId, setSceneId] = useState<string | null>(null);
+  const [selectedMember, setSelectedMember] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!open || !myUserId) return;
+    let active = true;
+    void HaloStorage.getRoomAppearance(myUserId, roomId).then((rec) => {
+      if (active) setSceneId(rec?.background?.kind === 'scene' ? (rec.background.name ?? null) : null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, myUserId, roomId]);
 
   const permissions = useMemo(() => {
     if (!sdkRoom || !myUserId) {
@@ -63,6 +79,7 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
       .map((m) => ({
         userId: m.userId,
         name: m.name || m.userId,
+        avatarMxc: m.getMxcAvatarUrl() ?? null,
         membership: m.membership ?? 'join',
         powerLevel: m.powerLevel ?? 0,
       }))
@@ -334,12 +351,63 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
           )}
 
           <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
+              Chat Background
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!myUserId) return;
+                  setSceneId(null);
+                  void HaloStorage.deleteRoomAppearance(myUserId, roomId).then(() => {
+                    window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                  });
+                }}
+                className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
+                  sceneId === null ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium' : 'border-[var(--halo-border)]'
+                }`}
+              >
+                Default
+              </button>
+              {SCENE_BACKGROUNDS.map((scene) => (
+                <button
+                  key={scene.id}
+                  type="button"
+                  onClick={() => {
+                    if (!myUserId) return;
+                    setSceneId(scene.id);
+                    void HaloStorage.saveRoomAppearance({
+                      userId: myUserId,
+                      roomId,
+                      background: { kind: 'scene', name: scene.id },
+                      updatedAt: Date.now(),
+                    }).then(() => {
+                      window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } }));
+                    });
+                  }}
+                  className={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
+                    sceneId === scene.id ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/12 font-medium' : 'border-[var(--halo-border)]'
+                  }`}
+                >
+                  {scene.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
               Members ({members.length})
             </h4>
             <div className="max-h-48 overflow-y-auto rounded-lg border border-[var(--halo-border)] divide-y divide-[var(--halo-border)]">
               {members.map((m) => (
-                <div key={m.userId} className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+                <button
+                  key={m.userId}
+                  type="button"
+                  onClick={() => setSelectedMember({ userId: m.userId, displayName: m.name, avatarMxc: m.avatarMxc })}
+                  className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[var(--halo-bg-secondary)] cursor-pointer"
+                >
                   <div className="min-w-0">
                     <div className="truncate font-medium">{m.name}</div>
                     <div className="truncate text-[10px] text-[var(--halo-text-secondary)] font-mono">{m.userId}</div>
@@ -349,7 +417,7 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
                     {m.powerLevel >= 100 && <HaloPill tone="accent">Admin</HaloPill>}
                     {m.powerLevel >= 50 && m.powerLevel < 100 && <HaloPill tone="neutral">Mod</HaloPill>}
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -380,6 +448,17 @@ export function RoomDetailsDrawer({ open, onOpenChange, roomId }: RoomDetailsDra
       <RoomMediaGalleryModal open={mediaOpen} onOpenChange={setMediaOpen} roomId={roomId} />
       <RoomThreadsModal open={threadsOpen} onOpenChange={setThreadsOpen} roomId={roomId} onOpenThread={() => setThreadsOpen(false)} />
       <ReportModal open={reportOpen} onOpenChange={setReportOpen} roomId={roomId} />
+      {selectedMember && (
+        <UserProfileModal
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setSelectedMember(null);
+          }}
+          userId={selectedMember.userId}
+          displayName={selectedMember.displayName}
+          avatarMxc={selectedMember.avatarMxc}
+        />
+      )}
     </Dialog>
   );
 }

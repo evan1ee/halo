@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { LoginView } from '@/features/auth/LoginView';
 import { OidcCallbackView } from '@/features/auth/OidcCallbackView';
+import { RegisterView } from '@/features/auth/RegisterView';
+import { AccountSwitcherModal } from '@/features/profile/AccountSwitcherModal';
+import { ProfileModal } from '@/features/profile/ProfileModal';
 import { RoomSidebar } from '@/features/rooms/RoomSidebar';
 import { TimelineView } from '@/features/timeline/TimelineView';
 import { EffectPlayer } from '@/features/effects/EffectPlayer';
@@ -46,6 +49,8 @@ function WorkspaceShell() {
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
   const [spaceHomeId, setSpaceHomeId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
   const [identityOpen, setIdentityOpen] = useState(false);
   const [identityChanges, setIdentityChanges] = useState(0);
 
@@ -178,7 +183,17 @@ function WorkspaceShell() {
           setSettingsOpen(false);
           setIdentityOpen(true);
         }}
+        onOpenProfile={() => {
+          setSettingsOpen(false);
+          setProfileOpen(true);
+        }}
+        onOpenAccounts={() => {
+          setSettingsOpen(false);
+          setAccountsOpen(true);
+        }}
       />
+      <ProfileModal open={profileOpen} onOpenChange={setProfileOpen} />
+      <AccountSwitcherModal open={accountsOpen} onOpenChange={setAccountsOpen} />
       <IdentitySetupDialog
         open={identityOpen}
         onOpenChange={setIdentityOpen}
@@ -202,6 +217,16 @@ function WorkspaceShell() {
   );
 }
 
+function LoginRoute() {
+  const navigate = useNavigate();
+  return <LoginView onRegister={() => navigate('/register')} />;
+}
+
+function RegisterRoute() {
+  const navigate = useNavigate();
+  return <RegisterView onBackToLogin={() => navigate('/login')} />;
+}
+
 export function App() {
   const { initialized, session, bootstrap } = useAuthStore();
 
@@ -222,7 +247,8 @@ export function App() {
       <Routes>
         {!session ? (
           <>
-            <Route path="/login" element={<LoginView />} />
+            <Route path="/login" element={<LoginRoute />} />
+            <Route path="/register" element={<RegisterRoute />} />
             <Route path="/auth/callback" element={<OidcCallbackView />} />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </>
