@@ -51,6 +51,24 @@ struct VerificationStartTests {
         #expect(controller.starts == 0)
     }
 
+    @Test("A request that ends while it is being accepted stays ended, and nothing is started", arguments: [true, false])
+    func endedWhileAccepting(declinedHere: Bool) async throws {
+        let port = port
+        try await port.cancelVerification()  // only to connect the delegate
+        let phases = port.verificationPhases()
+        controller.delegate?.didReceiveVerificationRequest(details: SessionVerificationRequestDetails(
+            senderProfile: MatrixRustSDK.UserProfile(userId: "@ann:example.org", displayName: nil, avatarUrl: nil, status: nil, call: nil),
+            flowId: "flow", deviceId: "OTHER", deviceDisplayName: nil, firstSeenTimestamp: 0))
+        for await phase in phases { if case .incomingRequest = phase { break } }
+
+        controller.whileAccepting = { delegate in
+            if declinedHere { try? await port.cancelVerification() } else { delegate?.didCancel() }
+        }
+        try await port.acceptVerificationRequest()
+        #expect(await phase() == (declinedHere ? .idle : .cancelled(reason: nil)))
+        #expect(controller.starts == 0)
+    }
+
     @Test("The device that asked starts as soon as its request is accepted")
     func requesterStarts() async throws {
         try await port.acceptVerificationRequest()  // only to connect the delegate
@@ -107,6 +125,7 @@ private final class FakeController: SessionVerificationControllerProtocol {
         var starts = 0
         var approvals = 0
         var whileApproving: (@Sendable ((any SessionVerificationControllerDelegate)?) -> Void)?
+        var whileAccepting: (@Sendable ((any SessionVerificationControllerDelegate)?) async -> Void)?
     }
 
     private let state = Mutex(State())
@@ -119,6 +138,10 @@ private final class FakeController: SessionVerificationControllerProtocol {
         get { state.withLock { $0.whileApproving } }
         set { state.withLock { $0.whileApproving = newValue } }
     }
+    var whileAccepting: (@Sendable ((any SessionVerificationControllerDelegate)?) async -> Void)? {
+        get { state.withLock { $0.whileAccepting } }
+        set { state.withLock { $0.whileAccepting = newValue } }
+    }
     func started() async { _ = await startCalls.stream.first { _ in true } }
 
     func setDelegate(delegate: (any SessionVerificationControllerDelegate)?) { state.withLock { $0.delegate = delegate } }
@@ -130,7 +153,7 @@ private final class FakeController: SessionVerificationControllerProtocol {
         state.withLock { $0.approvals += 1 }
         whileApproving?(delegate)
     }
-    func acceptVerificationRequest() async throws {}
+    func acceptVerificationRequest() async throws { await whileAccepting?(delegate) }
     func acknowledgeVerificationRequest(senderId: String, flowId: String) async throws {}
     func cancelVerification() async throws {}
     func declineVerification() async throws {}

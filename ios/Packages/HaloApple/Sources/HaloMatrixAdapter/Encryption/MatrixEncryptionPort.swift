@@ -177,9 +177,10 @@ public final class MatrixEncryptionPort: EncryptionPort {
 
     public func acceptVerificationRequest() async throws(HaloError) {
         let controller = try await ensureVerificationController()
+        let asked = state.withLock { $0.phase }
         do {
             try await controller.acceptVerificationRequest()
-            updatePhaseIfNotComparing(.startingSAS)
+            awaitStart(after: asked)
             startLate(controller)
         } catch {
             let mapped = ErrorMapper.map(error)
@@ -245,6 +246,17 @@ public final class MatrixEncryptionPort: EncryptionPort {
             state.withLock { $0.handles = handles }
         }
         refresh(encryption)
+    }
+
+    /// The request can end, or the comparison start, while the SDK sends the acceptance. That phase then stays: a request that
+    /// was declined or cancelled must not look as if it were starting.
+    private func awaitStart(after asked: SessionVerificationPhase) {
+        let continuations = state.withLock { state -> [AsyncStream<SessionVerificationPhase>.Continuation] in
+            guard state.phase == asked else { return [] }
+            state.phase = .startingSAS
+            return Array(state.phaseContinuations.values)
+        }
+        for continuation in continuations { continuation.yield(.startingSAS) }
     }
 
     /// Only the device that asked for the verification starts the comparison, as soon as its request is accepted. When both
