@@ -15,36 +15,43 @@ public final class MatrixEncryptionPort: EncryptionPort {
         var phase: SessionVerificationPhase = .idle
         var continuations: [UUID: AsyncStream<EncryptionStatus>.Continuation] = [:]
         var phaseContinuations: [UUID: AsyncStream<SessionVerificationPhase>.Continuation] = [:]
+        /// Whose `handles` and `controller` these are: after a sign-out this port goes on with the next account's client.
+        weak var client: Client?
+        var isObserving = false
         var handles: [TaskHandle] = []
-        var controller: (any SessionVerificationControllerProtocol)?
+        var controller: SessionVerificationController?
         var delegate: VerificationDelegate?
+        /// The last attempt to get the controller.
+        var connecting: Connection?
         /// Starts the comparison if the device that asked for it doesn't.
         var lateStart: Task<Void, Never>?
         /// What the person is approving, while the SDK takes the approval.
         var approving: SessionVerificationPhase?
     }
 
+    private typealias Connection = Task<Result<SessionVerificationController, HaloError>, Never>
+
     /// How long the device that accepted a request leaves the start of the comparison to the one that asked.
     static let startGrace: Duration = .seconds(10)
 
     private let session: MatrixSessionPort
-    private let makeController: @Sendable () async throws(HaloError) -> any SessionVerificationControllerProtocol
+    private let signedInClient: @Sendable () async throws(HaloError) -> Client
     private let sleep: @Sendable (Duration) async throws -> Void
     private let state = Mutex(State())
 
     public convenience init(session: MatrixSessionPort) {
-        self.init(session: session, sleep: { try await Task.sleep(for: $0) }, makeController: { () async throws(HaloError) in
-            try await session.sessionVerificationController()
+        self.init(session: session, sleep: { try await Task.sleep(for: $0) }, signedInClient: { () async throws(HaloError) in
+            try await session.signedInClient()
         })
     }
 
     init(
         session: MatrixSessionPort, sleep: @escaping @Sendable (Duration) async throws -> Void,
-        makeController: @escaping @Sendable () async throws(HaloError) -> any SessionVerificationControllerProtocol
+        signedInClient: @escaping @Sendable () async throws(HaloError) -> Client
     ) {
         self.session = session
         self.sleep = sleep
-        self.makeController = makeController
+        self.signedInClient = signedInClient
     }
 
     deinit {
@@ -80,7 +87,7 @@ public final class MatrixEncryptionPort: EncryptionPort {
         continuation.onTermination = { [weak self] _ in self?.state.withLock { _ = $0.phaseContinuations.removeValue(forKey: id) } }
         Task { [weak self] in
             guard let self else { return }
-            _ = try? await self.ensureVerificationController()  // best-effort: a cancelled or acknowledged verification step; the flow reports its own state
+            try? await self.observe()  // best-effort: signed out, so there is nothing to verify
         }
         return stream
     }
@@ -228,13 +235,38 @@ public final class MatrixEncryptionPort: EncryptionPort {
 
     // MARK: Internals
 
+    private func currentClient() async throws(HaloError) -> Client {
+        let client = try await signedInClient()
+        let (handles, controller, isIdle) = state.withLock { state -> ([TaskHandle], SessionVerificationController?, Bool) in
+            guard state.client !== client else { return ([], nil, true) }
+            defer {
+                state.client = client
+                state.isObserving = false
+                state.handles = []
+                state.controller = nil
+                state.delegate = nil
+                state.connecting = nil
+            }
+            return (state.handles, state.controller, state.phase == .idle)
+        }
+        for handle in handles { handle.cancel() }
+        controller?.setDelegate(delegate: nil)
+        if !isIdle { updatePhase(.idle) }
+        return client
+    }
+
     private func observe() async throws(HaloError) {
-        let encryption = try await session.encryption()
-        let subscribed = state.withLock { !$0.handles.isEmpty }
+        let client = try await currentClient()
+        let encryption = client.encryption()
+        let subscribed = state.withLock { state in
+            defer { state.isObserving = true }
+            return state.isObserving
+        }
         if !subscribed {
             let handles = [
                 encryption.verificationStateListener(listener: VerificationListener { [weak self] sdkState in
                     self?.update { $0.verification = Self.map(sdkState) }
+                    self?.connectVerification()
                 }),
                 encryption.recoveryStateListener(listener: RecoveryListener { [weak self] sdkState in
                     self?.update { $0.recovery = Self.map(sdkState) }
@@ -243,9 +275,24 @@ public final class MatrixEncryptionPort: EncryptionPort {
                     self?.update { $0.backup = Self.map(sdkState) }
                 }),
             ]
-            state.withLock { $0.handles = handles }
+            let isCurrent = state.withLock { state in
+                guard state.client === client else { return false }
+                state.handles = handles
+                return true
+            }
+            if !isCurrent { for handle in handles { handle.cancel() } }
         }
         refresh(encryption)
+    }
+
+    /// The SDK has no controller until it knows the account's own identity, and drops every incoming request until then. On a new
+    /// account the first device makes the identity some time after sign-in, or another device does later. The SDK reports the
+    /// verification state whenever it has read the account's keys, so each report is a reason to try again.
+    private func connectVerification() {
+        guard state.withLock({ $0.controller == nil }) else { return }
+        Task { [weak self] in
+            _ = try? await self?.ensureVerificationController()  // best-effort: no identity yet; the next report tries again
+        }
     }
 
     /// The request can end, or the comparison start, while the SDK sends the acceptance. That phase then stays: a request that
@@ -285,9 +332,26 @@ public final class MatrixEncryptionPort: EncryptionPort {
         }
     }
 
-    private func ensureVerificationController() async throws(HaloError) -> any SessionVerificationControllerProtocol {
-        if let existing = state.withLock({ $0.controller }) { return existing }
-        let controller = try await makeController()
+    /// One attempt at a time: the SDK makes a second controller when asked twice at once, and only tells one of them about requests.
+    /// An attempt that waited for another still makes its own, as the identity may have come after the other one looked.
+    private func ensureVerificationController() async throws(HaloError) -> SessionVerificationController {
+        let client = try await currentClient()
+        let attempt = state.withLock { state -> Connection in
+            let previous = state.connecting
+            let attempt = Connection {
+                _ = await previous?.value
+                do throws(HaloError) { return .success(try await self.connect(client)) } catch { return .failure(error) }
+            }
+            state.connecting = attempt
+            return attempt
+        }
+        return try await attempt.value.get()
+    }
+
+    private func connect(_ client: Client) async throws(HaloError) -> SessionVerificationController {
+        if let existing = state.withLock({ $0.client === client ? $0.controller : nil }) { return existing }
+        let controller: SessionVerificationController
+        do { controller = try await client.getSessionVerificationController() } catch { throw ErrorMapper.map(error) }
         let delegate = VerificationDelegate(
             onRequest: { [weak self] details in
                 // Acknowledge the incoming request off the callback thread, then publish `.incomingRequest`.
@@ -332,11 +396,14 @@ public final class MatrixEncryptionPort: EncryptionPort {
                 }
             }
         )
-        controller.setDelegate(delegate: delegate)
-        state.withLock { state in
+        let isCurrent = state.withLock { state in
+            guard state.client === client else { return false }
             state.controller = controller
             state.delegate = delegate
+            return true
         }
+        guard isCurrent else { throw .cancelled }  // signed out meanwhile
+        controller.setDelegate(delegate: delegate)
         return controller
     }
 
