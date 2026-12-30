@@ -16,19 +16,28 @@ if [[ ! -f "$env_file" ]]; then
   exit 2
 fi
 
-# A full run, or the encryption test, needs a fresh E2EE account (recovery can be set up once).
-if [[ $# -eq 0 || " $* " == *" encryption "* ]]; then
-  "$(dirname "$0")/../infra/dev/create-fixtures.py" --new-e2ee >/dev/null
-fi
-set -a
-# shellcheck disable=SC1090
-source "$env_file"
-set +a
+load_settings() {
+  set -a
+  # shellcheck disable=SC1090
+  source "$env_file"
+  set +a
+}
+load_settings
 
 if ! curl -sf -m 5 "${TEST_RUNNER_HALO_DEV_SERVER:-http://localhost:8008}/_matrix/client/versions" >/dev/null; then
   echo "contract-test: infra/dev is not reachable; start it with 'docker compose -f infra/dev/docker-compose.yml up -d'" >&2
   exit 2
 fi
+
+# A full run, or the encryption test, needs a fresh E2EE account (recovery can be set up once). Other runs repair the local accounts
+# only if the server refuses them (a new database, e.g. after the container engine changed), so a stale account never looks like a bug.
+fixtures="$(dirname "$0")/../infra/dev/create-fixtures.py"
+if [[ $# -eq 0 || " $* " == *" encryption "* ]]; then
+  "$fixtures" --new-e2ee >&2
+elif [[ "${TEST_RUNNER_HALO_DEV_SERVER:-http://localhost:8008}" =~ ^http://(localhost|127\.0\.0\.1):8008/?$ ]]; then
+  "$fixtures" --check >/dev/null || "$fixtures" >&2
+fi
+load_settings
 
 only=()
 if [[ $# -eq 0 ]]; then
