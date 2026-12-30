@@ -80,6 +80,30 @@ struct NotificationProcessorTests {
         #expect(records.all().first?.timestamp == eventTs)
     }
 
+    @Test("the sender travels beside the ready-made text; an invitation never carries one, and an unread message says so (ADR-0048)")
+    func sender() async throws {
+        let fetcher = FakeNotificationFetchPort()
+        func message(_ text: String) throws -> NotificationMessage {
+            NotificationMessage(
+                sender: try UserID("@bob:x.org"), senderName: "Bob", avatar: MediaRef(token: "photo"), roomName: "Team", isDirect: false, text: text)
+        }
+        let ev3 = try EventID("$e3")
+        fetcher.setResult(.success(.display(NotificationDisplay(title: "Team", body: "Bob: hi", timestamp: eventTs, message: try message("hi")))), for: ev1)
+        fetcher.setResult(.success(.encrypted(roomName: "Team", timestamp: eventTs, message: try message(""))), for: ev2)
+        fetcher.setResult(.success(.display(NotificationDisplay(
+            title: "Team", body: "Bob invited you", timestamp: eventTs, isInvite: true, message: try message("Bob invited you")))), for: ev3)
+        let processor = NotificationProcessor(
+            fetcher: fetcher, records: FakeNotificationRecords(), attention: { AttentionBaseline(counts: [:]) }, isAppForeground: { true }, now: { now })
+
+        #expect(await processor.process(room: roomA, event: ev1)
+            == .deliver(title: "Team", body: "Bob: hi", threadID: roomA.rawValue, badge: nil, outcome: "display", message: try message("hi")))
+        #expect(await processor.process(room: roomA, event: ev1) == .suppressed(outcome: "duplicate"))
+        #expect(await processor.process(room: roomA, event: ev2)
+            == .deliver(title: "Team", body: "Encrypted message", threadID: roomA.rawValue, badge: nil, outcome: "encrypted", message: try message("Encrypted message")))
+        #expect(await processor.process(room: roomB, event: ev3)
+            == .deliver(title: "Team", body: "Bob invited you", threadID: roomB.rawValue, badge: nil, outcome: "display"))
+    }
+
     @Test("duplicate pushes, suppressed events and fetch errors are handled without creating duplicate or phantom records (AC-U7)")
     func duplicateSuppressedAndError() async {
         let fetcher = FakeNotificationFetchPort()
@@ -180,12 +204,12 @@ struct NotificationProcessorTests {
 
         let first = await processor.process(room: roomA, event: ev1)
         let second = await processor.process(room: roomB, event: ev2)
-        if case .deliver(_, _, _, let badge1, _, _) = first {
+        if case .deliver(_, _, _, let badge1, _, _, _) = first {
             #expect(badge1 == 1)
         } else {
             Issue.record("Expected deliver for first push")
         }
-        if case .deliver(_, _, _, let badge2, _, _) = second {
+        if case .deliver(_, _, _, let badge2, _, _, _) = second {
             #expect(badge2 == 2)
         } else {
             Issue.record("Expected deliver for second push")
@@ -202,7 +226,7 @@ struct NotificationProcessorTests {
     }
 
     private func badge(_ decision: NotificationDecision) -> Int? {
-        if case .deliver(_, _, _, let badge, _, _) = decision { return badge }
+        if case .deliver(_, _, _, let badge, _, _, _) = decision { return badge }
         return nil
     }
 
@@ -291,7 +315,7 @@ struct NotificationProcessorTests {
                     title: "Alice", body: "Hi", timestamp: eventTs.addingTimeInterval(Double(index)), isMention: false, mode: .allMessages))), for: event)
                 last = await processor.process(room: roomA, event: event)
             }
-            guard case .deliver(_, _, _, let badge, _, let counts) = last else {
+            guard case .deliver(_, _, _, let badge, _, let counts, _) = last else {
                 Issue.record("expected a delivered notification")
                 return
             }

@@ -215,6 +215,7 @@ extension AppRoot {
     /// The settings a model reads when it is shown; set again on a model started ahead, as they may have changed meanwhile.
     private func configure(_ model: TimelineViewModel) {
         model.klipy = klipy.isAvailable ? klipy : nil
+        model.mediaState.onAvatarShown = { [notificationAvatars] avatar in Task { await notificationAvatars.publish(avatar) } }
     }
 
     /// The view model of a room screen: the one started when the room was chosen in the chat list, so the first

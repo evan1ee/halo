@@ -10,6 +10,8 @@ import Observation
 public final class AppLockCoordinator {
     private var policy: AppLockPolicy
     public private(set) var isAuthenticating = false
+    /// How often App Lock was turned on since launch. Each time deletes the photos kept for notifications.
+    public private(set) var timesTurnedOn = 0
     /// One sentence about the last failed check (not a dismissed one); cleared by the next attempt.
     public private(set) var message: String?
     /// Whether the lock screen still asks by itself on this arrival: true at launch and after each stay in the background,
@@ -97,6 +99,7 @@ public final class AppLockCoordinator {
         let reason = enabled ? coreString("Turn on App Lock") : coreString("Turn off App Lock")
         guard await authenticate(reason: reason) else { return false }
         policy.setEnabled(enabled)
+        if enabled { timesTurnedOn += 1 }
         preferences.appLockEnabled = enabled
         sharedFlag.setEnabled(enabled)
         state.saveBackgroundedAt(nil)

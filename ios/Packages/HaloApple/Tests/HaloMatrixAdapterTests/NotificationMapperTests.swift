@@ -42,4 +42,95 @@ struct NotificationMapperTests {
         #expect(!NotificationMapper.isBadgeNotice(text, rawEvent: #"{"type":"m.room.message","content":{"msgtype":"m.text"}}"#))
         #expect(!NotificationMapper.isBadgeNotice(.notice(content: NoticeMessageContent(body: "x", formatted: nil)), rawEvent: notice))
     }
+
+    // MARK: The sender on their own (ADR-0048)
+
+    private final class FakeEvent: MatrixRustSDK.TimelineEvent, @unchecked Sendable {
+        private let like: MessageLikeEventContent
+        private let sender: String
+
+        init(_ like: MessageLikeEventContent, sender: String) {
+            self.like = like
+            self.sender = sender
+            super.init(noHandle: NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) { fatalError("a fake has no handle") }
+
+        override func content() throws -> TimelineEventContent { .messageLike(content: like) }
+        override func senderId() -> String { sender }
+        override func timestamp() -> Timestamp { 5_000 }
+    }
+
+    private static let text = MessageLikeEventContent.roomMessage(
+        messageType: .text(content: TextMessageContent(body: "hi", formatted: nil)), inReplyToEventId: nil)
+
+    private func item(
+        _ event: NotificationEvent, isDirect: Bool = false, name: String? = "Alice", isAmbiguous: Bool = false, avatar: String? = "mxc://example.org/photo"
+    ) -> NotificationItem {
+        NotificationItem(
+            event: event, rawEvent: "{}", senderInfo: NotificationSenderInfo(displayName: name, avatarUrl: avatar, isNameAmbiguous: isAmbiguous),
+            roomInfo: NotificationRoomInfo(
+                displayName: "Team", avatarUrl: nil, canonicalAlias: nil, topic: nil, joinRule: nil, joinedMembersCount: 3, activeServiceMembersCount: 0,
+                serviceMembers: [], isEncrypted: true, isDirect: isDirect, isSpace: false, isDm: isDirect),
+            isNoisy: nil, hasMention: nil, threadId: nil, actions: nil)
+    }
+
+    private func timeline(_ like: MessageLikeEventContent = text, sender: String = "@alice:example.org") -> NotificationEvent {
+        .timeline(event: FakeEvent(like, sender: sender))
+    }
+
+    private func display(_ result: NotificationFetchResult) throws -> NotificationDisplay {
+        guard case .display(let display) = result else { throw HaloError.notFound }
+        return display
+    }
+
+    @Test("a message carries its sender, photo, room and text beside today's title and body")
+    func sender() throws {
+        let group = try display(NotificationMapper.result(item(timeline())))
+        #expect((group.title, group.body) == ("Team", "Alice: hi"))
+        // The app stores photos under the same reference, made from the same address.
+        let photo = try #require(MatrixRoomListPort.avatar("mxc://example.org/photo"))
+        #expect(group.message == NotificationMessage(
+            sender: try UserID("@alice:example.org"), senderName: "Alice", avatar: photo, roomName: "Team", isDirect: false, text: "hi"))
+
+        let direct = try display(NotificationMapper.result(item(timeline(), isDirect: true, avatar: nil)))
+        #expect((direct.title, direct.body) == ("Alice", "hi"))
+        #expect(direct.message?.isDirect == true)
+        #expect(direct.message?.avatar == nil)
+        #expect(try display(NotificationMapper.result(item(timeline(.sticker)))).message?.text == "Sticker")
+    }
+
+    @Test("a name somebody else in the room uses too comes with the Matrix ID, no name is the Matrix ID; an unusable sender ID means no sender")
+    func ambiguousSender() throws {
+        #expect(try display(NotificationMapper.result(item(timeline(), isAmbiguous: true))).message?.senderName == "Alice (@alice:example.org)")
+        for nameless in [nil, "", " \n"] {
+            #expect(try display(NotificationMapper.result(item(timeline(), name: nameless))).message?.senderName == "@alice:example.org")
+            #expect(try display(NotificationMapper.result(item(timeline(), name: nameless, isAmbiguous: true))).message?.senderName == "@alice:example.org")
+            guard case .encrypted(_, _, _, let message) = NotificationMapper.result(item(timeline(.roomEncrypted), name: nameless)) else {
+                Issue.record("not encrypted")
+                continue
+            }
+            #expect(message?.senderName == "@alice:example.org")
+        }
+        let broken = try display(NotificationMapper.result(item(timeline(sender: "alice"))))
+        #expect(broken.message == nil)
+        #expect(broken.body == "Alice: hi")
+    }
+
+    @Test("a message this device can't read names its sender but has no text; an invitation has no sender")
+    func encryptedAndInvite() throws {
+        guard case .encrypted(let room, _, _, let message) = NotificationMapper.result(item(timeline(.roomEncrypted))) else {
+            Issue.record("not encrypted")
+            return
+        }
+        #expect(room == "Team")
+        #expect(message?.senderName == "Alice")
+        #expect(message?.text.isEmpty == true)
+
+        let invite = try display(NotificationMapper.result(item(.invite(sender: "@alice:example.org"))))
+        #expect(invite.isInvite)
+        #expect((invite.title, invite.body) == ("Team", "Alice invited you"))
+        #expect(invite.message == nil)
+    }
 }

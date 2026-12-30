@@ -46,6 +46,7 @@ Status legend:
 ## 5. Physical-Device & Cross-Client Verification
 All items below are **Previously unresolved; current status unknown** (require physical hardware or manual third-party client testing):
 - **Release NSE soak:** re-run encrypted push soak on a **Release** build (2026-12-02 perf build showed "Encrypted message" at ~13 MB vs 7.1–8.6 MB decrypted on Debug; root cause undetermined).
+- **Communication notifications (`V-PUSH-5`, ADR-0048):** the App ID needs the Communication Notifications capability before a device build can be signed. Then check on an iPhone with real pushes: sender name and photo in direct and group chats, a second account's name, App Lock, Reply and Mark as read, locked phone; and NSE memory on a **Release** build (`nse-metrics.jsonl`, `footprintMB`, `contentMs`).
 - **LifeShare (`V-LIFE-2`, `V-LIFE-3`):** real HealthKit + Apple Watch totals comparison on physical iPhone (`V-LIFE-2`); manual check of LifeShare rendering in Element Web and Element X (`V-LIFE-3`).
 - **Cards & Effects (`M23`, `M25-3`, `V-CARD-2`, `IMV-3`, `IMV-4`, `IMV-5`):** two-phone Effects & Cards checks, Element Web/X rendering of card steps (`V-CARD-2`) and IMP roots (`IMV-3`), cool iPhone 16 perf (`IMV-4`).
 - **Halo Coin (`V-COIN-REBUILD-1`):** 5,000-entry ledger rebuild on physical iPhone 16 including encrypted events (simulator cleartext passed in 4.2 s vs 10 s budget).

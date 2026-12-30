@@ -83,20 +83,32 @@ public struct UserDefaultsAppLockStateStore: AppLockStatePort, Sendable {
 }
 
 /// App Lock's on/off flag in the App Group, written by the app and read by the widgets and the Share extension.
-/// Turning it on or off reloads the widgets so they stop or start showing chat names at once.
+/// Turning it on deletes the photos kept for notifications. Turning it on or off reloads the widgets so they stop or start showing chat names at once.
 public struct AppLockSharedFlag: AppLockSharedFlagPort, Sendable {
     /// `@unchecked Sendable` justification: `UserDefaults` is documented by Apple as thread-safe.
     private struct Box: @unchecked Sendable { let defaults: UserDefaults? }
     private let box: Box
+    private let notificationAvatars: URL?
     public static let key = "appLockEnabled.v1"
 
-    public init(suiteName: String) { box = Box(defaults: UserDefaults(suiteName: suiteName)) }
+    /// - Parameter notificationAvatars: the folder of `NotificationAvatarStore`; only the app, which writes the flag, passes it.
+    public init(suiteName: String, notificationAvatars: URL? = nil) {
+        box = Box(defaults: UserDefaults(suiteName: suiteName))
+        self.notificationAvatars = notificationAvatars
+        // Halo may have been killed between turning App Lock on and deleting them.
+        if isEnabled { removeAvatars() }
+    }
 
     public var isEnabled: Bool { box.defaults?.bool(forKey: Self.key) ?? false }
 
     public func setEnabled(_ enabled: Bool) {
         let changed = isEnabled != enabled
         box.defaults?.set(enabled, forKey: Self.key)
+        if enabled { removeAvatars() }  // after the flag, which stops new ones from being written
         if changed { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    private func removeAvatars() {
+        if let notificationAvatars { NotificationAvatarStore.removeAll(in: notificationAvatars) }
     }
 }

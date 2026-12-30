@@ -91,6 +91,14 @@ final class AppRoot {
     /// Whether protected data (the search index file) is readable, and the lock/unlock calls into search.
     var searchLock: ProtectedData?
     let media: MediaLoader
+    /// Copies people's photos for the notification extension.
+    lazy var notificationAvatars = NotificationAvatarPublisher(media: media) { [weak self] in
+        guard let self, let account = accountHash.value, !appLock.isEnabled else { return nil }
+        let flag = services.appLockFlag
+        return .init(
+            store: NotificationAvatarStore(root: NotificationAvatarStore.defaultRoot(), account: account, isLocked: { flag.isEnabled }),
+            account: account, lockCount: appLock.timesTurnedOn)
+    }
     let previewPolicy: any MediaPreviewPolicyPort
     let roomPort: MatrixRoomPort
     let spacePort: MatrixSpacePort

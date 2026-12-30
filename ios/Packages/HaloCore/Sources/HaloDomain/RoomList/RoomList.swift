@@ -23,8 +23,10 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
     public let isLowPriority: Bool
     /// The newest message as one line for the room list; `nil` when the newest event has no text form.
     public let preview: LatestMessagePreview?
-    /// The room's avatar (for a direct chat the other person's); `nil` when it has none.
+    /// The room's own picture; `nil` when it has none, which is usual for a direct chat.
     public let avatar: MediaRef?
+    /// For a direct chat with one other person: that person's profile photo, the one their messages carry.
+    public let personPhoto: MediaRef?
     /// For an invitation: who invited the user (display name, else Matrix ID); `nil` when unknown or not an invitation.
     public let inviter: String?
     /// For an invitation: the inviter's Matrix user ID (used to hide invitations from ignored users); `nil` when unknown or not an invitation.
@@ -37,8 +39,9 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
         latestEvent: LatestEventRef? = nil, ownReadThrough: Date? = nil, ownReceiptEventID: EventID? = nil,
         isFavourite: Bool = false, preview: LatestMessagePreview? = nil,
         avatar: MediaRef? = nil, inviter: String? = nil, inviterID: UserID? = nil,
-        successor: RoomSuccessor? = nil, isLowPriority: Bool = false
+        successor: RoomSuccessor? = nil, isLowPriority: Bool = false, personPhoto: MediaRef? = nil
     ) {
+        self.personPhoto = personPhoto
         self.isLowPriority = isLowPriority
         self.successor = successor
         self.inviter = inviter
