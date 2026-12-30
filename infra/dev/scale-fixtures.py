@@ -46,7 +46,8 @@ def private_write(name, text):
 
 def load(name, default):
     try:
-        return json.load(open(path(name)))
+        with open(path(name)) as f:
+            return json.load(f)
     except FileNotFoundError:
         return default
 
@@ -120,6 +121,27 @@ def start():
 
 
 def user_id(localpart): return f"@{localpart}:{NAME}"
+
+
+def current_state():
+    """The saved progress, unless it describes a server that is gone (its volumes were deleted, or the container engine replaced)."""
+    state, passwords = State(), load("passwords.json", {})
+    name = next((n for n in ACCOUNTS if state.get(f"account {n}")), None)
+    if name is None:
+        return state
+    try:
+        session = call("POST", "/_matrix/client/v3/login", {
+            "type": "m.login.password", "identifier": {"type": "m.id.user", "user": name}, "password": passwords.get(name, ""),
+            "initial_device_display_name": "scale fixtures"})["access_token"]
+        call("POST", "/_matrix/client/v3/logout", {}, session)
+        return state
+    except Failed as error:
+        if error.status != 403:
+            raise
+    stale = f"state.stale-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    os.replace(path("state.json"), path(stale))
+    print(f"state.json describes a server that no longer exists; kept as {stale}, starting again", flush=True)
+    return State()
 
 
 def accounts(state):
@@ -378,7 +400,7 @@ def interactive_room(token, state, tokens, plain=False):
 # MARK: Commands
 
 def up():
-    token, state = start(), State()
+    token, state = start(), current_state()
     tokens = accounts(state)
     try:
         call("POST", "/_matrix/client/v3/register", {"type": "m.login.application_service", "username": "m-0", "inhibit_login": True}, token)

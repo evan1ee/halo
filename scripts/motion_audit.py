@@ -39,7 +39,10 @@ def simulator(name="Halo Perf"):
 
 
 def docker_container(action, name="halo-scale-synapse-1"):
-    env = dict(os.environ, DOCKER_CONFIG=os.environ.get("DOCKER_CONFIG", "/tmp/halo-docker-motion"))
+    # The empty config hides the current context (e.g. Kiri's), so its endpoint is passed on.
+    host = run(["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]).strip()
+    env = dict(os.environ, DOCKER_CONFIG=os.environ.get("DOCKER_CONFIG", "/tmp/halo-docker-motion"), DOCKER_HOST=host)
+    env.pop("DOCKER_CONTEXT", None)
     os.makedirs(env["DOCKER_CONFIG"], exist_ok=True)
     if not os.path.exists(os.path.join(env["DOCKER_CONFIG"], "config.json")):
         open(os.path.join(env["DOCKER_CONFIG"], "config.json"), "w").write("{}\n")

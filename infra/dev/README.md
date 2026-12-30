@@ -2,6 +2,17 @@
 
 Local-only Synapse (`v1.165.0`, Postgres 17) stack with native password login, Simplified Sliding Sync, optional Sygnal APNs push gateway, and an isolated MAS/OIDC stack.
 
+## Container engine
+Containers run on **Kiri** (`docker context ls` shows `kiri *`); any engine with a Docker-compatible CLI works. Scripts follow the current Docker context, so none is hard-coded.
+
+Each engine has its own volumes. After switching engines, or after `down -v`, the databases are new and every account and room id saved in `~/.config/halo-dev/` is stale. Repair:
+```bash
+docker compose -f infra/dev/docker-compose.yml up -d --wait
+infra/dev/create-fixtures.py --check      # what is stale (exit 1), or whether the server is down (exit 2)
+infra/dev/create-fixtures.py              # keeps what works, makes the rest again
+```
+If sign-in fails in a test, run `--check` before looking for a product bug.
+
 ## Quick start
 ```bash
 docker compose -f infra/dev/docker-compose.yml up -d      # first run generates config + secrets in volume
@@ -24,10 +35,12 @@ docker compose -f infra/dev/docker-compose.yml down       # stop (add -v to wipe
 ## Contract tests & `contract.env`
 - Generate throwaway accounts, fixture rooms, and `~/.config/halo-dev/contract.env` (mode `600`, override with `HALO_CONTRACT_ENV`, template in [contract.env.example](contract.env.example)):
   ```bash
-  infra/dev/create-fixtures.py              # idempotent; never prints passwords
+  infra/dev/create-fixtures.py              # idempotent, replaces stale accounts and rooms; never prints passwords
+  infra/dev/create-fixtures.py --check      # report only
   infra/dev/create-fixtures.py --new-e2ee   # fresh E2EE account (recovery can only be set up once)
   ```
-- Run adapter contract suites:
+- It also makes the web live-test accounts (`halowebtest`, `halowebtest2`) and, while the MAS stack runs, the MAS account. `TEST_RUNNER_HALO_PUBLIC_*` accounts live on a public server: they are neither checked nor changed.
+- `scripts/contract-test.sh` runs the check first and repairs stale local accounts itself. Run adapter contract suites:
   ```bash
   HALO_SIM="iPhone Air" scripts/contract-test.sh
   HALO_SIM="iPhone Air" scripts/contract-offline-test.sh
@@ -41,11 +54,8 @@ docker compose -f infra/dev/docker-compose.yml down       # stop (add -v to wipe
 
 ## MAS / OIDC end-to-end stack
 - `mas/mas.dev.yaml` sets `experimental.access_token_ttl` and `compat_token_ttl` to `60` s (test stack only; never use in production). After changing MAS config, run `docker compose -f infra/dev/docker-compose.mas.yml up -d --force-recreate mas`.
-- Register a throwaway MAS user:
-  ```bash
-  docker exec halo-dev-mas-mas-1 mas-cli manage register-user -c /mas-data/mas.yaml --yes --ignore-password-complexity --password '<password>' haloauth
-  ```
-- Add `TEST_RUNNER_HALO_MAS_SERVER=http://127.0.0.1:8009`, `TEST_RUNNER_HALO_MAS_USER`, and `TEST_RUNNER_HALO_MAS_PASSWORD` to `~/.config/halo-dev/contract.env` (mode `600`).
+- With both stacks running, `infra/dev/create-fixtures.py` registers the throwaway MAS user (or resets its password) and writes `TEST_RUNNER_HALO_MAS_SERVER`, `_USER` and `_PASSWORD` to `contract.env`.
+- The MAS containers have no restart policy: after the engine restarts, start the stack again.
 - With **both** the plain dev stack and the MAS stack running, run:
   ```bash
   TEST_RUNNER_HALO_DEV_MAS_SYNAPSE_URL=http://127.0.0.1:8009 HALO_SIM="iPhone Air" scripts/contract-test.sh oidcDiscovery
@@ -59,5 +69,5 @@ docker compose -f infra/dev/docker-compose.yml down       # stop (add -v to wipe
 - **Known limit:** `matrix-rust-sdk` refuses non-HTTPS OIDC revocation endpoints, so `signOut` verifies local erase only on this HTTP stack; test server-side revocation manually on an HTTPS homeserver.
 
 ## Scale & throwaway test servers
-- Scale server (`halo-scale`, `localhost:8108`, state in `~/.config/halo-dev/scale/`): `infra/dev/scale-fixtures.py up` (~20 min; `down` stops, `remove --yes` deletes). Run `HALO_SIM="iPhone Air" scripts/scale-gate.sh` against it.
+- Scale server (`halo-scale`, `localhost:8108`, state in `~/.config/halo-dev/scale/`): `infra/dev/scale-fixtures.py up` (~20 min; `down` stops, `remove --yes` deletes). If its database is gone, `up` sets the old `state.json` aside and builds everything again. Run `HALO_SIM="iPhone Air" scripts/scale-gate.sh` against it.
 - Ephemeral fault/interop/scenario server: `infra/test/run.sh <scenarios|faults|interop|search|identity|redecryption|store|devices|scheduled|federation> [test ...]`.
