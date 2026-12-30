@@ -40,8 +40,28 @@ struct RedecryptionContractTests {
         #expect(open.reasons.isEmpty)
     }
 
-    /// Compares emoji on both devices. The SDK sometimes hands a device the emoji again after it approved them; like a person
-    /// who sees them again, the device then approves again.
+    /// Both sides may start the comparison; when they did at the same time, a device could approve one that the other had replaced
+    /// and wait for ever. Four accounts at once, each verifying five new devices in turn.
+    @Test("Twenty verifications all finish, with each person approving once", .timeLimit(.minutes(4)))
+    func verificationsFinish() async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for lane in 5...8 {
+                group.addTask {
+                    let user = (env["HALO_FAULT_USER"] ?? "") + "h\(lane)"
+                    let first = try await Device(user: user, name: "first")
+                    _ = try await first.encryption.enableRecovery()
+                    for _ in 1...5 {
+                        let second = try await Device(user: user, name: "second")
+                        try await verify(second, with: first)
+                        try? await second.session.logout()
+                    }
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
+
+    /// Compares emoji on both devices; each approves once, as a person who was shown the emoji once does.
     private func verify(_ second: Device, with first: Device) async throws {
         let firstPhase = Follower(first.encryption.verificationPhases()), secondPhase = Follower(second.encryption.verificationPhases())
         let statuses = Follower(second.encryption.statuses())
@@ -53,10 +73,10 @@ struct RedecryptionContractTests {
             guard case .comparingEmojis(let one) = firstPhase.last, case .comparingEmojis(let two) = secondPhase.last else { return false }
             return one == two
         }
-        try await SearchStage.wait(60, "the second device to be verified") {
-            if case .comparingEmojis = firstPhase.last { try await first.encryption.approveVerification() }
-            if case .comparingEmojis = secondPhase.last { try await second.encryption.approveVerification() }
-            return statuses.last?.verification == .verified
+        try await first.encryption.approveVerification()
+        try await second.encryption.approveVerification()
+        try await SearchStage.wait(20, "both devices to finish") {
+            firstPhase.last == .verified && secondPhase.last == .verified && statuses.last?.verification == .verified
         }
     }
 
