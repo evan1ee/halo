@@ -26,6 +26,8 @@ export interface VerificationSnapshot {
   initiatedByMe: boolean;
   isSelfVerification: boolean;
   phase: VerificationUiPhase;
+  /** Whether this browser may start the comparison now, see `START_GRACE_MS`. */
+  canStart: boolean;
   emojis?: Array<{ symbol: string; name: string }>;
   decimals?: [number, number, number];
   cancellationCode?: string | null;
@@ -45,10 +47,22 @@ interface VerificationStoreState {
   dismiss: () => void;
 }
 
+/**
+ * How long a browser that accepted a request leaves the start of the comparison to the device that asked. Halo iOS starts as soon
+ * as it is accepted, and two starts that cross can leave it on a comparison that was replaced, which never finishes. Some clients
+ * wait for the other side instead, so the person can start it here after that.
+ */
+export const START_GRACE_MS = 10_000;
+
 let activeRequest: VerificationRequest | null = null;
 let activeVerifier: Verifier | null = null;
 let activeSas: ShowSasCallbacks | null = null;
 let waitingConfirm = false;
+let starting = false;
+let graceOver = false;
+let graceTimer: ReturnType<typeof setTimeout> | null = null;
+/** Verifiers whose `verify()` was called: a second call could send the accept twice. */
+const running = new WeakSet<Verifier>();
 let cleanupRequestListeners: (() => void) | null = null;
 let cleanupVerifierListeners: (() => void) | null = null;
 
@@ -85,6 +99,7 @@ function buildSnapshot(req: VerificationRequest, error?: string | null): Verific
     initiatedByMe: req.initiatedByMe,
     isSelfVerification: req.isSelfVerification,
     phase,
+    canStart: phase === 'ready' && (req.initiatedByMe || graceOver),
     emojis,
     decimals,
     cancellationCode: req.cancellationCode,
@@ -101,6 +116,10 @@ function clearActive() {
   activeVerifier = null;
   activeSas = null;
   waitingConfirm = false;
+  starting = false;
+  graceOver = false;
+  if (graceTimer) clearTimeout(graceTimer);
+  graceTimer = null;
 }
 
 export const useVerificationStore = create<VerificationStoreState>((set, get) => {
@@ -136,6 +155,29 @@ export const useVerificationStore = create<VerificationStoreState>((set, get) =>
     if (existingSas) {
       onShowSas(existingSas);
     }
+    run(verifier);
+  }
+
+  /**
+   * Whichever side started, the SDK exchanges keys only once `verify()` is called: it accepts a comparison the other device
+   * started, and only waits for one started here. It approves nothing; that takes `confirmSas()`.
+   */
+  function run(verifier: Verifier) {
+    if (running.has(verifier)) return;
+    running.add(verifier);
+    verifier.verify().catch((err: unknown) => {
+      if (activeVerifier !== verifier || !activeRequest) return;
+      const ended = activeRequest.phase === VerificationPhase.Cancelled || activeRequest.phase === VerificationPhase.Done;
+      sync(ended ? null : err instanceof Error ? err.message : 'Verification failed.');
+    });
+  }
+
+  function startGrace(req: VerificationRequest) {
+    if (req.initiatedByMe || graceTimer || req.phase !== VerificationPhase.Ready) return;
+    graceTimer = setTimeout(() => {
+      graceOver = true;
+      sync();
+    }, START_GRACE_MS);
   }
 
   function trackRequest(req: VerificationRequest) {
@@ -148,6 +190,7 @@ export const useVerificationStore = create<VerificationStoreState>((set, get) =>
         activeSas = null;
         waitingConfirm = false;
       }
+      startGrace(req);
       sync();
     };
 
@@ -157,6 +200,7 @@ export const useVerificationStore = create<VerificationStoreState>((set, get) =>
     };
 
     if (req.verifier) attachVerifier(req.verifier);
+    startGrace(req);
     sync();
   }
 
@@ -190,32 +234,30 @@ export const useVerificationStore = create<VerificationStoreState>((set, get) =>
     },
 
     async accept() {
-      if (!activeRequest) return;
+      const req = activeRequest;
+      if (!req) return;
       try {
-        await activeRequest.accept();
-        if (activeRequest.verifier) {
-          attachVerifier(activeRequest.verifier);
-          void activeRequest.verifier.verify().catch(() => sync());
-        }
-        sync();
+        // The SDK reports the change when this is done, and a comparison the other device has started by then.
+        await req.accept();
       } catch (err) {
-        sync(err instanceof Error ? err.message : 'Could not accept verification request.');
+        if (activeRequest === req) sync(err instanceof Error ? err.message : 'Could not accept verification request.');
       }
     },
 
     async startSas() {
-      if (!activeRequest) return;
+      const req = activeRequest;
+      // The other device may have started since the button was drawn: a second start would cross with it.
+      if (!req || starting || req.verifier) return;
+      starting = true;
       try {
-        const verifier = await activeRequest.startVerification('m.sas.v1');
+        const verifier = await req.startVerification('m.sas.v1');
+        if (activeRequest !== req) return;
         attachVerifier(verifier);
         sync();
-        void verifier.verify().catch((err: unknown) => {
-          if (activeRequest?.phase !== VerificationPhase.Cancelled && activeRequest?.phase !== VerificationPhase.Done) {
-            sync(err instanceof Error ? err.message : 'Verification failed.');
-          }
-        });
       } catch (err) {
-        sync(err instanceof Error ? err.message : 'Could not start emoji comparison.');
+        if (activeRequest === req) sync(err instanceof Error ? err.message : 'Could not start emoji comparison.');
+      } finally {
+        if (activeRequest === req) starting = false;
       }
     },
 

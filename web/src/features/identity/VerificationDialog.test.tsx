@@ -11,6 +11,7 @@ const base: VerificationSnapshot = {
   initiatedByMe: false,
   isSelfVerification: true,
   phase: 'requested',
+  canStart: false,
 };
 
 beforeEach(() => {
@@ -64,6 +65,19 @@ describe('VerificationDialog', () => {
     expect(confirmSas).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole('button', { name: "They don't match" }));
     expect(mismatchSas).toHaveBeenCalledOnce();
+  });
+
+  it('offers to start the comparison only once this browser may', async () => {
+    const startSas = vi.fn().mockResolvedValue(undefined);
+    useVerificationStore.setState({ snapshot: { ...base, phase: 'ready' }, startSas });
+    const { rerender } = render(<VerificationDialog />);
+    expect(screen.getByRole('status')).toHaveTextContent('Waiting for the other device to start');
+    expect(screen.queryByRole('button', { name: /Compare/ })).not.toBeInTheDocument();
+
+    useVerificationStore.setState({ snapshot: { ...base, phase: 'ready', canStart: true } });
+    rerender(<VerificationDialog />);
+    await userEvent.click(screen.getByRole('button', { name: /Compare/ }));
+    expect(startSas).toHaveBeenCalledOnce();
   });
 
   it('renders done and cancelled states honestly', async () => {

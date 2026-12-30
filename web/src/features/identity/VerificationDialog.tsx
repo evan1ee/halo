@@ -78,7 +78,20 @@ export function VerificationDialog() {
             </div>
           )}
 
-          {snapshot.phase === 'ready' && (
+          {snapshot.phase === 'ready' && !snapshot.canStart && (
+            <div className="space-y-3">
+              <p role="status" className="text-xs text-[var(--halo-text-secondary)]">
+                Waiting for the other device to start the comparison…
+              </p>
+              <div className="flex justify-end">
+                <Button variant="secondary" size="compact" onClick={() => void cancel()}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {snapshot.phase === 'ready' && snapshot.canStart && (
             <div className="space-y-3">
               <p className="text-xs text-[var(--halo-text-secondary)]">
                 Both devices are ready. Compare emojis or numbers to confirm nobody is intercepting this session.
