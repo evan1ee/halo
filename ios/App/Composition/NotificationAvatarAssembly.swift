@@ -1,4 +1,3 @@
-import FeatureRoomList
 import HaloApplication
 import SwiftUI
 
@@ -7,7 +6,6 @@ struct NotificationAvatarModifier: ViewModifier {
     let root: AppRoot
 
     private struct Inputs: Equatable {
-        let content: RoomListViewModel.Content
         let isSignedIn: Bool
         let appLockEnabled: Bool
     }
@@ -15,13 +13,16 @@ struct NotificationAvatarModifier: ViewModifier {
     private var inputs: Inputs {
         var isSignedIn = false
         if case .signedIn = root.auth.screen { isSignedIn = true }
-        return Inputs(content: root.roomList.content, isSignedIn: isSignedIn, appLockEnabled: root.appLock.isEnabled)
+        return Inputs(isSignedIn: isSignedIn, appLockEnabled: root.appLock.isEnabled)
     }
 
     func body(content: Content) -> some View {
         content.task(id: inputs) {
-            // Also when signed out or locked: the publisher then forgets what it had copied.
-            await root.notificationAvatars.update(rooms: await root.roomCoordinator.rooms)
+            // The summaries, not the rows on screen: a row doesn't change when only the person's photo does.
+            // The first one comes at once, also when signed out or locked: the publisher then forgets what it had copied.
+            for await rooms in await root.roomCoordinator.summaryChanges() {
+                await root.notificationAvatars.update(rooms: rooms)
+            }
         }
     }
 }

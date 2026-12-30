@@ -101,10 +101,18 @@ struct NotificationMapperTests {
         #expect(try display(NotificationMapper.result(item(timeline(.sticker)))).message?.text == "Sticker")
     }
 
-    @Test("a name somebody else in the room uses too comes with the Matrix ID; an unusable sender ID means no sender")
+    @Test("a name somebody else in the room uses too comes with the Matrix ID, no name is the Matrix ID; an unusable sender ID means no sender")
     func ambiguousSender() throws {
         #expect(try display(NotificationMapper.result(item(timeline(), isAmbiguous: true))).message?.senderName == "Alice (@alice:example.org)")
-        #expect(try display(NotificationMapper.result(item(timeline(), name: nil))).message?.senderName == "Someone")
+        for nameless in [nil, "", " \n"] {
+            #expect(try display(NotificationMapper.result(item(timeline(), name: nameless))).message?.senderName == "@alice:example.org")
+            #expect(try display(NotificationMapper.result(item(timeline(), name: nameless, isAmbiguous: true))).message?.senderName == "@alice:example.org")
+            guard case .encrypted(_, _, _, let message) = NotificationMapper.result(item(timeline(.roomEncrypted), name: nameless)) else {
+                Issue.record("not encrypted")
+                continue
+            }
+            #expect(message?.senderName == "@alice:example.org")
+        }
         let broken = try display(NotificationMapper.result(item(timeline(sender: "alice"))))
         #expect(broken.message == nil)
         #expect(broken.body == "Alice: hi")

@@ -60,7 +60,7 @@ public final class NotificationAvatarPublisher {
     /// Copies the photos of the people in the newest direct chats. Call it on sign-out and App Lock too, so it forgets them.
     public func update(rooms: [RoomSummary]) async {
         guard currentStore() != nil else { return }
-        let avatars = rooms.lazy.filter { $0.membership == .joined && $0.isDirect }.compactMap(\.avatar).prefix(Self.directChatLimit)
+        let avatars = rooms.lazy.filter { $0.membership == .joined && $0.isDirect }.compactMap(\.personPhoto).prefix(Self.directChatLimit)
         // One after another: this must not compete with the pictures on screen.
         for avatar in Array(avatars) {
             guard !Task.isCancelled else { return }

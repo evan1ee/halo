@@ -187,6 +187,67 @@ struct AdapterContractTests {
         #expect(display.timestamp != nil)
     }
 
+    @Test("the photo the chat list gives for a direct chat is the one its notifications ask for, also after it changes (ADR-0048)",
+          .enabled(if: env["HALO_DEV_PEER_USER"] != nil && env["HALO_DEV_PEER_PASSWORD"] != nil))
+    func directChatPhoto() async throws {
+        let server = env["HALO_DEV_SERVER"] ?? ""
+        let peerName = env["HALO_DEV_PEER_USER"] ?? ""
+        let peer = try UserID("@\(peerName):halo.localhost")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("halo-photo-contract-\(UUID().uuidString)")
+        let session = port(dir)
+        let details = try await session.loginDetails(server: server)
+        let stored = try await session.loginPassword(
+            PasswordCredentials(username: env["HALO_DEV_USER"] ?? "", password: env["HALO_DEV_PASSWORD"] ?? "", deviceDisplayName: "contract"), on: details)
+        try await MatrixSyncPort(session: session).start()
+        let client = try await session.signedInClient()
+        _ = try await restoring(["m.direct"], of: client, Cleanup.current)
+        let peerHTTP = PeerInviter(server: server)
+        try await peerHTTP.login(peerName, env["HALO_DEV_PEER_PASSWORD"] ?? "")
+        try await peerHTTP.restorePhotoAtEnd(of: peer.rawValue)
+        let first = try await peerHTTP.setNewPhoto(of: peer.rawValue)
+
+        let dm = try await MatrixChatCreationPort(session: session).startDirectChat(with: peer)
+        Cleanup.current.leave(dm.rawValue, as: client)
+        peerHTTP.leaveAtEnd(dm.rawValue)
+        try await peerHTTP.join(dm.rawValue)
+
+        let list = MatrixRoomListPort(session: session)
+        func summary(_ step: String, showing url: String?) async throws -> RoomSummary {
+            let photo = MatrixRoomListPort.avatar(url)
+            return try await within(seconds: 60) {
+                var rooms: [RoomSummary] = []
+                for await diff in list.rooms(filter: .all) {
+                    try RoomListReducer.apply(diff, to: &rooms)
+                    if let room = rooms.first(where: { $0.id == dm }), room.personPhoto == photo { return room }
+                }
+                let last = rooms.first { $0.id == dm }
+                throw ContractViolation(
+                    "\(step) photo: known \(last != nil), direct \(last?.isDirect == true), another photo \(last?.personPhoto != nil)")
+            }
+        }
+        #expect(try await summary("first", showing: first).avatar == nil, "the server has started to send the person's photo as the room's")
+        let second = try await peerHTTP.setNewPhoto(of: peer.rawValue)
+        let shown = try await summary("changed", showing: second)  // the change alone, without a message
+        let event = try EventID(try await peerHTTP.send("photo contract", to: dm.rawValue))
+
+        let nse = MatrixSessionPort(baseDirectory: dir, holderName: "nse", sendsMessages: false, lightweightRuntime: true, enablesSlidingSync: true)
+        try await nse.restore(stored)
+        guard case .display(let display) = try await within(seconds: 30, { try await MatrixNotificationPort(session: nse).fetch(room: dm, event: event) }) else {
+            Issue.record("the notification has no message")
+            return
+        }
+        #expect(display.message?.sender == peer)
+        #expect(display.message?.avatar != nil)
+        #expect(display.message?.avatar == shown.personPhoto)
+
+        // With a third person in it there is no "the other person".
+        let third = env["HALO_DEV_E2EE_USER"].map { "@\($0):halo.localhost" }
+        if let third {
+            #expect(try await peerHTTP.invite(third, to: dm.rawValue) == nil)
+            #expect(try await summary("group", showing: nil).isDirect)
+        }
+    }
+
     @Test("RoomListPortContract (the list settles to the rooms the server says the account is in)")
     func roomList() async throws {
         let session = port()
@@ -2192,6 +2253,30 @@ private final class PeerInviter: @unchecked Sendable {
         let eventID = event.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? event
         let reply = try await call("GET", "/rooms/\(id)/event/\(eventID)", body: nil)
         return (reply["content"] as? [String: Any])?["body"] as? String
+    }
+
+    func join(_ room: String) async throws {
+        let id = room.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? room
+        _ = try #require(try await call("POST", "/rooms/\(id)/join", body: [:])["room_id"] as? String)
+    }
+
+    /// Gives the peer a profile photo of its own address and returns that. No picture is uploaded: nothing downloads it.
+    func setNewPhoto(of user: String) async throws -> String {
+        let url = "mxc://halo.localhost/\(UUID().uuidString.replacingOccurrences(of: "-", with: ""))"
+        try await setPhoto(url, of: user)
+        return url
+    }
+
+    func restorePhotoAtEnd(of user: String) async throws {
+        let id = user.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? user
+        let before = try await call("GET", "/profile/\(id)", body: nil)["avatar_url"] as? String
+        Cleanup.current.add { try? await self.setPhoto(before ?? "", of: user) }
+    }
+
+    private func setPhoto(_ url: String, of user: String) async throws {
+        let id = user.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? user
+        let reply = try await call("PUT", "/profile/\(id)/avatar_url", body: ["avatar_url": url])
+        guard reply["errcode"] == nil else { throw ContractViolation("setting the photo was refused") }
     }
 
     /// Writes the peer's own status field as another client would; `nil` removes it.

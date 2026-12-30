@@ -81,13 +81,15 @@ enum NotificationMapper {
             isMention: item.hasMention ?? false, mode: mode, message: message(senderID: event.senderId(), item: item, text: text))
     }
 
-    /// The sender on their own; `nil` without a valid sender ID. Somebody else in the room with the same name gets the Matrix ID
-    /// added, since the name is all that tells them apart next to a photo anybody can copy.
+    /// The sender on their own; `nil` without a valid sender ID. Without a name the Matrix ID is shown, as in an invitation.
+    /// If somebody else in the room has the same name the Matrix ID is added, since the name is all that tells them apart
+    /// next to a photo anybody can copy.
     static func message(senderID: String, item: NotificationItem, text: String) -> NotificationMessage? {
         guard let sender = try? UserID(senderID) else { return nil }
-        let name = item.senderInfo.displayName ?? String(localized: "Someone", bundle: .module)
+        let name = item.senderInfo.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let senderName = name.isEmpty ? sender.rawValue : item.senderInfo.isNameAmbiguous ? "\(name) (\(sender.rawValue))" : name
         return NotificationMessage(
-            sender: sender, senderName: item.senderInfo.isNameAmbiguous ? "\(name) (\(sender.rawValue))" : name,
+            sender: sender, senderName: senderName,
             avatar: MatrixRoomListPort.avatar(item.senderInfo.avatarUrl), roomName: item.roomInfo.displayName, isDirect: item.roomInfo.isDirect, text: text)
     }
 

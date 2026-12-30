@@ -68,7 +68,8 @@ struct NotificationAvatarPublisherTests {
 
     private func room(_ name: String, isDirect: Bool = true, membership: Membership = .joined) throws -> RoomSummary {
         RoomSummary(
-            id: try RoomID("!\(name):x.org"), name: name, isDirect: isDirect, isEncrypted: true, membership: membership, avatar: ref(name))
+            id: try RoomID("!\(name):x.org"), name: name, isDirect: isDirect, isEncrypted: true, membership: membership,
+            avatar: ref("room picture"), personPhoto: ref(name))
     }
 
     private func media(_ names: [String]) -> (FakeMediaPort, MediaLoader) {
@@ -77,9 +78,9 @@ struct NotificationAvatarPublisherTests {
         return (port, MediaLoader(port: port))
     }
 
-    @Test("only the people of joined direct chats are copied from the list; a photo that can't load is left out")
+    @Test("only the people of joined direct chats are copied from the list; a photo that can't load and a room's own picture are left out")
     func directChats() async throws {
-        let (_, loader) = media(["ann", "group", "stranger"])
+        let (_, loader) = media(["ann", "group", "stranger", "room picture"])
         let store = FakeStore()
         let publisher = NotificationAvatarPublisher(media: loader) { .init(store: store, account: "a", lockCount: 0) }
         await publisher.update(rooms: [
