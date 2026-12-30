@@ -13,7 +13,7 @@ of copyleft sources (ADR-0013). That's risk reduction, not a guarantee.
 |---|---|---|
 | Depend on a library, unmodified | `GRDB.swift` (`7.12.0`), `swift-crypto` (`5.2.0`) (`scripts/allowed-deps.json`) | Licence + notices in the distribution |
 | Link statically / dynamically into the app binary | All Rust crates inside `MatrixSDKFFI.xcframework` (dynamic framework); GRDB & `swift-crypto` (static) | Same as distributing those works in binary form → notices for **all transitive crates** |
-| Patch upstream source | Bindings-only patch on `matrix-sdk-ffi` (`ios/SDKPatches/0001-*.patch`, `ios/SDKVERSION.md`, ADR-0027) | Apache-2.0 §4(b): carry prominent modification notices in patched files (included in patch); MPL-2.0 crates remain unmodified |
+| Patch upstream source | Patches on `matrix-sdk-ffi` and `matrix-sdk-crypto` (`ios/SDKPatches/`, `ios/SDKVERSION.md`, ADR-0027, ADR-0050) | Apache-2.0 §4(b): carry prominent modification notices in patched files (included in patch); MPL-2.0 crates remain unmodified |
 | Depend on first-party code | `halo-emoji` (`0.2.1`, proprietary, same copyright holder as Halo; `LicenseRef-evan1ee-proprietary` in `scripts/allowed-deps.json`) | None to third parties; no notices entry. halo-emoji's own clean-room rule bars copyleft code |
 | Copy source | Not allowed for copyleft code; permissive snippets only with a header and a notices entry (CONTRIBUTING) | Licence of the copied code applies to that code |
 | Distribute binaries | TestFlight (yes, it's distribution), App Store | Notices reach users (Acknowledgements screen) |
@@ -45,7 +45,7 @@ Don't assume an SDK's licence covers its dependencies: the inventory checks **ev
 - [x] Proprietary LICENSE in the repository.
 - [x] Clean-room policy (CONTRIBUTING.md, ADR-0013).
 - [x] Rust inventory for the SDK at the pinned rev (with the sentry feature) — no GPL/LGPL/AGPL.
-- [x] Map the shipped SDK package version → SDK commit and confirm the feature set — V-SDK-1: `26.11.17-halo.2` (based on `26.11.17` ← `b93751e`), `sentry` included (`ios/SDKVERSION.md`); re-checked at every bump by `licenses.yml`.
+- [x] Map the shipped SDK package version → SDK commit and confirm the feature set — V-SDK-1: `26.11.17-halo.3` (based on `26.11.17` ← `b93751e`), `sentry` included (`ios/SDKVERSION.md`); re-checked at every bump by `licenses.yml`.
 - [x] Acknowledgements screen & generated CSV (`FeatureSettings/Acknowledgements.swift`, `acknowledgements.csv`, `AcknowledgementsTests`).
 - [ ] Apache NOTICE files collected (crates that ship `NOTICE`).
 - [ ] MPL source pointers listed.

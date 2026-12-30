@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "git@github.com:evan1ee/matrix-rust-components-swift.git",
       "state" : {
-        "revision" : "3e42db7664765b672e07c2040da75ecb2d3d9263",
-        "version" : "26.11.17-halo.2"
+        "revision" : "76a60c2683eeba7fcd781858cad65a408adc6d44",
+        "version" : "26.11.17-halo.3"
       }
     },
     {

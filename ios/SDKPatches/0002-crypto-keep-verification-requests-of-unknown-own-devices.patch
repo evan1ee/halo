@@ -1,0 +1,418 @@
+From ca7544552996782655c416fd2dd444d3ee1b22c2 Mon Sep 17 00:00:00 2001
+From: evan1ee <evan1ee@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 14:28:21 +0800
+Subject: [PATCH 2/2] fix(crypto): keep verification requests of own devices we
+ don't know yet (Halo patch)
+
+A sync response can bring a verification request together with the first news
+of the device that sent it, whose keys are only queried afterwards. Such
+requests were ignored. Keep them in memory, and receive them again, with the
+same checks, once the device is known. Halo ADR-0050, upstream issue 5007.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../changelog.d/5007.fixed.md                 |   3 +
+ crates/matrix-sdk-crypto/src/machine/mod.rs   |  13 ++
+ .../machine/tests/interactive_verification.rs | 151 +++++++++++++++++-
+ .../src/verification/machine.rs               | 104 +++++++++++-
+ 4 files changed, 265 insertions(+), 6 deletions(-)
+ create mode 100644 crates/matrix-sdk-crypto/changelog.d/5007.fixed.md
+
+diff --git a/crates/matrix-sdk-crypto/changelog.d/5007.fixed.md b/crates/matrix-sdk-crypto/changelog.d/5007.fixed.md
+new file mode 100644
+index 000000000..62640c701
+--- /dev/null
++++ b/crates/matrix-sdk-crypto/changelog.d/5007.fixed.md
+@@ -0,0 +1,3 @@
++Keep a verification request of one of our own devices that arrives before we
++know the device's keys, for instance in the same sync response as the first news
++of the device, and hand it out once they are known. Such requests were ignored.
+diff --git a/crates/matrix-sdk-crypto/src/machine/mod.rs b/crates/matrix-sdk-crypto/src/machine/mod.rs
+index 02f78992e..5f18eb63e 100644
+--- a/crates/matrix-sdk-crypto/src/machine/mod.rs
++++ b/crates/matrix-sdk-crypto/src/machine/mod.rs
+@@ -1964,6 +1964,19 @@ impl OlmMachine {
+             // transaction. Just use PlainText for that.
+             .map(|e| ProcessedToDeviceEvent::PlainText(e.clone()))
+             .collect();
++
++        // Verification requests that arrived before we knew the device that sent
++        // them. Applications look for the request object when they are told about
++        // the event, so they are told again now that there is one.
++        events.extend(
++            self.inner
++                .verification_machine
++                .receive_waiting_requests()
++                .await
++                .into_iter()
++                .map(ProcessedToDeviceEvent::PlainText),
++        );
++
+         // The account is automatically saved by the store transaction created
+         // by the caller.
+         let mut changes = Default::default();
+diff --git a/crates/matrix-sdk-crypto/src/machine/tests/interactive_verification.rs b/crates/matrix-sdk-crypto/src/machine/tests/interactive_verification.rs
+index 9dca7dba4..3b006c364 100644
+--- a/crates/matrix-sdk-crypto/src/machine/tests/interactive_verification.rs
++++ b/crates/matrix-sdk-crypto/src/machine/tests/interactive_verification.rs
+@@ -12,14 +12,27 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ 
++// Modified by the Halo project (2026-12-30): tests of requests that arrive
++// before the keys of the device that sent them.
++
+ use matrix_sdk_test::async_test;
+ use ruma::{
+-    api::client::to_device::send_event_to_device::v3::Response as ToDeviceResponse,
+-    events::key::verification::VerificationMethod,
++    MilliSecondsSinceUnixEpoch, TransactionId, UserId,
++    api::client::{
++        keys::get_keys::v3::Response as KeysQueryResponse, sync::sync_events::DeviceLists,
++        to_device::send_event_to_device::v3::Response as ToDeviceResponse,
++    },
++    device_id,
++    events::{AnyToDeviceEvent, key::verification::VerificationMethod},
++    serde::Raw,
+ };
++use serde_json::json;
+ 
+ use crate::{
++    DecryptionSettings, EncryptionSyncChanges, OlmMachine, TrustRequirement,
++    VerificationRequestState,
+     machine::{test_helpers::get_machine_pair_with_setup_sessions_test_helper, tests},
++    types::events::ToDeviceEvents,
+     verification::tests::{outgoing_request_to_event, request_to_event},
+ };
+ 
+@@ -287,3 +300,137 @@ async fn test_interactive_verification_started_from_request() {
+     assert!(alice_sas.is_done());
+     assert!(bob_device.is_verified());
+ }
++
++const FLOW_ID: &str = "flow";
++
++/// Two devices of one user, of which the first doesn't know the second.
++async fn own_devices() -> (OlmMachine, OlmMachine) {
++    let user_id = tests::user_id();
++    let first = OlmMachine::new(user_id, device_id!("FIRST")).await;
++    let second = OlmMachine::new(user_id, device_id!("SECOND")).await;
++    first.update_tracked_users([user_id]).await.unwrap();
++    (first, second)
++}
++
++fn verification_event(
++    sender: &UserId,
++    event_type: &str,
++    mut content: serde_json::Value,
++) -> Raw<AnyToDeviceEvent> {
++    content["transaction_id"] = FLOW_ID.into();
++    Raw::new(&json!({ "type": event_type, "sender": sender, "content": content }))
++        .unwrap()
++        .cast_unchecked()
++}
++
++fn request_event(sender: &UserId) -> Raw<AnyToDeviceEvent> {
++    verification_event(
++        sender,
++        "m.key.verification.request",
++        json!({
++            "from_device": "SECOND",
++            "methods": ["m.sas.v1"],
++            "timestamp": MilliSecondsSinceUnixEpoch::now(),
++        }),
++    )
++}
++
++/// One sync response that also says that the user's devices changed. Returns
++/// how many verification requests the application is told about.
++async fn sync(machine: &OlmMachine, to_device_events: Vec<Raw<AnyToDeviceEvent>>) -> usize {
++    let mut changed_devices = DeviceLists::new();
++    changed_devices.changed.push(machine.user_id().to_owned());
++
++    let (events, _) = machine
++        .receive_sync_changes(
++            EncryptionSyncChanges {
++                to_device_events,
++                changed_devices: &changed_devices,
++                one_time_keys_counts: &Default::default(),
++                unused_fallback_keys: None,
++                next_batch_token: None,
++            },
++            &DecryptionSettings { sender_device_trust_requirement: TrustRequirement::Untrusted },
++        )
++        .await
++        .unwrap();
++
++    events
++        .iter()
++        .filter(|e| {
++            matches!(
++                e.to_raw().deserialize_as_unchecked::<ToDeviceEvents>(),
++                Ok(ToDeviceEvents::KeyVerificationRequest(_))
++            )
++        })
++        .count()
++}
++
++/// The first device reads the keys of the second.
++async fn query_keys(first: &OlmMachine, second: &OlmMachine) {
++    let keys =
++        second.get_device(second.user_id(), second.device_id(), None).await.unwrap().unwrap();
++    let mut response = KeysQueryResponse::new();
++    response.device_keys.insert(
++        second.user_id().to_owned(),
++        [(
++            second.device_id().to_owned(),
++            Raw::new(keys.as_device_keys()).unwrap().cast_unchecked(),
++        )]
++        .into(),
++    );
++    first.mark_request_as_sent(&TransactionId::new(), &response).await.unwrap();
++}
++
++#[async_test]
++async fn test_request_with_the_first_news_of_its_device() {
++    let (first, second) = own_devices().await;
++    let user_id = first.user_id();
++
++    sync(&first, vec![request_event(user_id)]).await;
++    assert!(first.get_verification_request(user_id, FLOW_ID).is_none());
++    assert_eq!(sync(&first, vec![]).await, 0, "the device is still unknown");
++
++    query_keys(&first, &second).await;
++    assert_eq!(sync(&first, vec![]).await, 1, "the application is told again");
++
++    let request = first.get_verification_request(user_id, FLOW_ID).unwrap();
++    let VerificationRequestState::Requested { other_device_data, .. } = request.state() else {
++        panic!("the request should wait for the person's answer");
++    };
++    assert_eq!(other_device_data.device_id(), second.device_id());
++    let device = first.get_device(user_id, second.device_id(), None).await.unwrap().unwrap();
++    assert!(!device.is_verified(), "hearing the request verifies nothing");
++
++    assert_eq!(sync(&first, vec![]).await, 0, "only once");
++}
++
++#[async_test]
++async fn test_waiting_request_that_was_cancelled() {
++    let (first, second) = own_devices().await;
++    let user_id = first.user_id();
++    let cancel = verification_event(
++        user_id,
++        "m.key.verification.cancel",
++        json!({ "code": "m.user", "reason": "cancelled" }),
++    );
++
++    sync(&first, vec![request_event(user_id)]).await;
++    sync(&first, vec![cancel]).await;
++    query_keys(&first, &second).await;
++
++    assert_eq!(sync(&first, vec![]).await, 0);
++    assert!(first.get_verification_request(user_id, FLOW_ID).is_none());
++}
++
++#[async_test]
++async fn test_request_of_another_user_does_not_wait() {
++    let (first, _) = own_devices().await;
++    let other = OlmMachine::new(tests::alice_id(), device_id!("SECOND")).await;
++
++    sync(&first, vec![request_event(other.user_id())]).await;
++    query_keys(&first, &other).await;
++
++    assert_eq!(sync(&first, vec![]).await, 0);
++    assert!(first.get_verification_request(other.user_id(), FLOW_ID).is_none());
++}
+diff --git a/crates/matrix-sdk-crypto/src/verification/machine.rs b/crates/matrix-sdk-crypto/src/verification/machine.rs
+index 1b28d1d64..2907fde9a 100644
+--- a/crates/matrix-sdk-crypto/src/verification/machine.rs
++++ b/crates/matrix-sdk-crypto/src/verification/machine.rs
+@@ -11,6 +11,8 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
++// Modified by the Halo project (2026-12-30): requests from our own devices wait
++// until the keys of the device that sent them are known.
+ 
+ use std::{collections::HashMap, sync::Arc};
+ 
+@@ -26,7 +28,7 @@ use ruma::{
+     uint,
+ };
+ use tokio::sync::Mutex;
+-use tracing::{Span, debug, info, instrument, trace, warn};
++use tracing::{Span, debug, error, info, instrument, trace, warn};
+ 
+ use super::{
+     FlowId, Verification, VerificationResult, VerificationStore,
+@@ -39,8 +41,11 @@ use crate::{
+     DeviceData, OtherUserIdentityData,
+     olm::{PrivateCrossSigningIdentity, StaticAccountData},
+     store::{CryptoStoreError, CryptoStoreWrapper},
+-    types::requests::{
+-        OutgoingRequest, OutgoingVerificationRequest, RoomMessageRequest, ToDeviceRequest,
++    types::{
++        events::ToDeviceEvents,
++        requests::{
++            OutgoingRequest, OutgoingVerificationRequest, RoomMessageRequest, ToDeviceRequest,
++        },
+     },
+ };
+ 
+@@ -49,6 +54,14 @@ pub struct VerificationMachine {
+     pub(crate) store: VerificationStore,
+     verifications: VerificationCache,
+     requests: Arc<StdRwLock<HashMap<OwnedUserId, HashMap<String, VerificationRequest>>>>,
++    /// To-device requests of our own user that arrived before we know the
++    /// device that sent them, by flow ID.
++    ///
++    /// A sync response can bring a request together with the first news of its
++    /// device, whose keys can only be queried after that response has been
++    /// processed. Nothing is done with a waiting request: once the device is
++    /// known it goes through all the checks a newly received one does.
++    waiting_requests: Arc<StdRwLock<HashMap<String, Raw<AnyToDeviceEvent>>>>,
+ }
+ 
+ impl VerificationMachine {
+@@ -61,6 +74,7 @@ impl VerificationMachine {
+             store: VerificationStore { account, private_identity: identity, inner: store },
+             verifications: VerificationCache::new(),
+             requests: Default::default(),
++            waiting_requests: Default::default(),
+         }
+     }
+ 
+@@ -283,6 +297,32 @@ impl VerificationMachine {
+         events
+     }
+ 
++    /// Receive the waiting requests whose device is known by now.
++    ///
++    /// Returns their events, so they can be handed out again as if they had
++    /// just been received: when they arrived there was no
++    /// [`VerificationRequest`] for them yet. Requests whose device is still
++    /// unknown go on waiting until they are too old.
++    pub async fn receive_waiting_requests(&self) -> Vec<Raw<AnyToDeviceEvent>> {
++        let waiting = std::mem::take(&mut *self.waiting_requests.write());
++        let mut received = vec![];
++
++        for (flow_id, raw) in waiting {
++            let result = match raw.deserialize_as::<ToDeviceEvents>() {
++                Ok(event) => self.receive_any_event(&event).await,
++                Err(e) => Err(e.into()),
++            };
++
++            if let Err(e) = result {
++                error!(flow_id, "Error receiving a waiting verification request: {e:?}");
++            } else if self.get_request(self.own_user_id(), &flow_id).is_some() {
++                received.push(raw);
++            }
++        }
++
++        received
++    }
++
+     async fn mark_sas_as_done(
+         &self,
+         sas: &Sas,
+@@ -379,6 +419,22 @@ impl VerificationMachine {
+                 let Some(device_data) =
+                     self.store.get_device(event.sender(), r.from_device()).await?
+                 else {
++                    // Requests of other users are sent in rooms, so only our own devices are
++                    // worth waiting for.
++                    if let AnyEvent::ToDevice(ToDeviceEvents::KeyVerificationRequest(e)) = &event
++                        && e.sender == self.own_user_id()
++                    {
++                        info!(
++                            from_device = r.from_device().as_str(),
++                            "The device of the incoming verification request isn't known yet, \
++                             keeping the request until its keys are"
++                        );
++                        self.waiting_requests
++                            .write()
++                            .insert(flow_id.as_str().to_owned(), Raw::new(e)?.cast_unchecked());
++                        return Ok(());
++                    }
++
+                     warn!(
+                         "Could not retrieve the device data for the incoming verification request, \
+                          ignoring it"
+@@ -386,6 +442,10 @@ impl VerificationMachine {
+                     return Ok(());
+                 };
+ 
++                if event.sender() == self.own_user_id() {
++                    self.waiting_requests.write().remove(flow_id.as_str());
++                }
++
+                 let request = VerificationRequest::from_request(
+                     self.verifications.clone(),
+                     self.store.clone(),
+@@ -398,6 +458,10 @@ impl VerificationMachine {
+                 self.insert_request(request);
+             }
+             AnyVerificationContent::Cancel(c) => {
++                if event.sender() == self.own_user_id() {
++                    self.waiting_requests.write().remove(flow_id.as_str());
++                }
++
+                 if let Some(verification) = self.get_request(event.sender(), flow_id.as_str()) {
+                     verification.receive_cancel(event.sender(), c);
+                 }
+@@ -562,7 +626,8 @@ mod tests {
+     use std::sync::Arc;
+ 
+     use matrix_sdk_test::async_test;
+-    use ruma::TransactionId;
++    use ruma::{MilliSecondsSinceUnixEpoch, TransactionId, UInt, serde::Raw};
++    use serde_json::json;
+     use tokio::sync::Mutex;
+ 
+     use super::{Sas, VerificationMachine};
+@@ -585,6 +650,7 @@ mod tests {
+             store,
+             verifications: VerificationCache::new(),
+             requests: Default::default(),
++            waiting_requests: Default::default(),
+         };
+ 
+         (machine, bob_store)
+@@ -858,4 +924,34 @@ mod tests {
+         assert!(!first_request.is_cancelled());
+         assert!(!second_request.is_cancelled());
+     }
++
++    /// A waiting request is judged by its age again when its device is known.
++    #[async_test]
++    async fn test_waiting_request_that_became_too_old() {
++        let (machine, _) = verification_machine().await;
++        let own_user_id = machine.own_user_id().to_owned();
++        let event = |age: u32| {
++            let now = MilliSecondsSinceUnixEpoch::now().get();
++            Raw::new(&json!({
++                "type": "m.key.verification.request",
++                "sender": own_user_id,
++                "content": {
++                    "from_device": "OTHER",
++                    "transaction_id": "flow",
++                    "methods": ["m.sas.v1"],
++                    "timestamp": now - UInt::from(age * 1000),
++                },
++            }))
++            .unwrap()
++            .cast_unchecked()
++        };
++
++        machine.waiting_requests.write().insert("flow".to_owned(), event(0));
++        assert!(machine.receive_waiting_requests().await.is_empty());
++        assert!(!machine.waiting_requests.read().is_empty(), "it still waits for its device");
++
++        machine.waiting_requests.write().insert("flow".to_owned(), event(601));
++        assert!(machine.receive_waiting_requests().await.is_empty());
++        assert!(machine.waiting_requests.read().is_empty());
++    }
+ }
+-- 
+2.54.0 (Apple Git-157)
+
