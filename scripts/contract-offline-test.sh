@@ -10,9 +10,12 @@ set -euo pipefail
 
 container="${HALO_SYNAPSE_CONTAINER:-halo-dev-synapse-1}"
 server="http://localhost:8008"
-# The default docker config's osxkeychain credential helper makes the CLI hang.
+# The default docker config's osxkeychain credential helper makes the CLI hang. An empty config also hides the current context
+# (e.g. Kiri's), so keep that context's endpoint.
+DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
 DOCKER_CONFIG="$(mktemp -d -t halo-docker)"
-export DOCKER_CONFIG
+export DOCKER_HOST DOCKER_CONFIG
+unset DOCKER_CONTEXT
 dir="$(mktemp -d -t halo-offline)"
 watcher=""
 
