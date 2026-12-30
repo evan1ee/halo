@@ -695,12 +695,6 @@ public actor MatrixSessionPort: SessionPort {
         return client.encryption()
     }
 
-    /// The SDK's session verification controller for SAS (emoji / decimal) verification.
-    func sessionVerificationController() async throws(HaloError) -> SessionVerificationController {
-        guard let client else { throw .unauthorized(soft: false) }
-        do { return try await client.getSessionVerificationController() } catch { throw ErrorMapper.map(error) }
-    }
-
     /// Active session's store directory ID, if signed in (used to avoid deleting the active store's open SQLite files).
     public func activeStoreID() -> String? { storeID }
 
