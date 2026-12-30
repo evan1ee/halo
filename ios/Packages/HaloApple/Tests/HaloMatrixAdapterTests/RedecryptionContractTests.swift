@@ -61,6 +61,22 @@ struct RedecryptionContractTests {
         }
     }
 
+    /// The app follows the phases as soon as it is signed in. On a new account that is before the SDK has made the identity, and
+    /// without one it has no verification controller and drops requests.
+    @Test("The device whose sign-in creates the identity hears the first request without a relaunch", .timeLimit(.minutes(2)))
+    func requestAfterFirstSignIn() async throws {
+        let user = (env["HALO_FAULT_USER"] ?? "") + "h9"
+        let first = try await Device(user: user, name: "first")
+        let firstPhase = Follower(first.encryption.verificationPhases()), firstStatus = Follower(first.encryption.statuses())
+        try await SearchStage.wait(60, "the first device to sign itself") { firstStatus.last?.verification == .verified }
+
+        let second = try await Device(user: user, name: "second")
+        let secondStatus = Follower(second.encryption.statuses())
+        try await SearchStage.wait(60, "the encryption status") { secondStatus.last?.verification == .unverified }
+        try await second.encryption.requestDeviceVerification()
+        try await SearchStage.wait(20, "the request on the first device") { if case .incomingRequest = firstPhase.last { true } else { false } }
+    }
+
     /// Compares emoji on both devices; each approves once, as a person who was shown the emoji once does.
     private func verify(_ second: Device, with first: Device) async throws {
         let firstPhase = Follower(first.encryption.verificationPhases()), secondPhase = Follower(second.encryption.verificationPhases())
