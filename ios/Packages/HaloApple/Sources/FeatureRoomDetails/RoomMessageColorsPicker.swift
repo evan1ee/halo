@@ -40,7 +40,7 @@ struct RoomMessageColorsPicker: View {
             }
             .padding(HaloSpacing.l)
         }
-        .background(HaloColor.bgSecondary)
+        .background(HaloPageFill())
         .navigationTitle(String(localized: "Message colors", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
         .haloFeedback(.reaction, trigger: own)

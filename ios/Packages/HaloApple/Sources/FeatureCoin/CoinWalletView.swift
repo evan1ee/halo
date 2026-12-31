@@ -11,6 +11,10 @@ public struct CoinWalletView: View {
 
     public init(model: CoinWalletViewModel) { self.model = model }
 
+    private var showsList: Bool {
+        model.content == .loaded && !(model.ledgers.isEmpty && model.declared.isEmpty)
+    }
+
     public var body: some View {
         Group {
             switch model.content {
@@ -37,7 +41,7 @@ public struct CoinWalletView: View {
                     creating = true
                 }
             case .loaded:
-                List {
+                HaloGroupedList {
                     ForEach(model.ledgers) { ledger in
                         // A destination link: the app's stack holds its own typed routes, so a value link (EventID) pushed nothing.
                         NavigationLink { CoinLedgerDetailView(model: model, id: ledger.id) } label: { CoinLedgerRow(ledger: ledger) }
@@ -52,7 +56,7 @@ public struct CoinWalletView: View {
             }
         }
         .haloLoadingFade(model.content == .loading)
-        .haloGlassHeader(Text("Points", bundle: .module), surface: .grouped)
+        .haloGlassHeader(Text("Points", bundle: .module), surface: showsList ? .grouped : .plain)  // only the list draws the grouped grey
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { creating = true } label: {

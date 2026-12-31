@@ -508,7 +508,7 @@ public struct InactiveRoomsView: View {
                     message: String(localized: "Pending join requests, left rooms and banned rooms appear here so you can manage or forget them.", bundle: .module)
                 )
             } else {
-                List {
+                HaloGroupedList {
                     if let error = model.errorMessage {
                         Section {
                             Text(error)

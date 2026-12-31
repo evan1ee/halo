@@ -64,7 +64,7 @@ public struct StickerPackSettingsView: View {
                     message: String(localized: "Sticker packs you enable appear here.", bundle: .module)
                 )
             } else {
-                List {
+                HaloGroupedList {
                     if let error = model.error {
                         Section {
                             ErrorState(layout: .inline, title: String(localized: "Couldn't remove pack", bundle: .module), message: error)

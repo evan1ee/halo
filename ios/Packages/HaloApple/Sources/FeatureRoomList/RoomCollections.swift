@@ -215,7 +215,7 @@ public struct RoomCollectionsView: View {
 }
 
 /// Grid card used by Services on regular-width iPad / Mac screens.
-private struct RoomCollectionCard: View {
+struct RoomCollectionCard: View {
     let collection: RoomCollection
     let notice: String?
     let action: () -> Void
@@ -239,13 +239,13 @@ private struct RoomCollectionCard: View {
                     Text(notice ?? collection.detail)
                         .font(notice == nil ? HaloTypography.subheadline : HaloTypography.subheadline.weight(.semibold))
                         .foregroundStyle(notice == nil ? HaloColor.textSecondary : HaloColor.accent)
-                        .lineLimit(2)
+                        .lineLimit(2, reservesSpace: true)  // a one-line card was shorter than the others in its row
                         .multilineTextAlignment(.leading)
                 }
             }
             .padding(HaloSpacing.l)
             .frame(maxWidth: .infinity, minHeight: 136, alignment: .topLeading)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
+            .background(HaloSurfaceFill(), in: RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
                     .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)

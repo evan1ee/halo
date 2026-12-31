@@ -115,11 +115,6 @@ struct TimelineScreen: View {
         }
     }
 
-    private var roomSubtitle: String? {
-        guard horizontalSizeClass == .regular else { return nil }
-        return model.lifecycle.isEncrypted == true ? String(localized: "End-to-end encrypted") : nil
-    }
-
     private func toggleRoomInfo() {
         if usesInspector {
             inspector = isInfoInspectorOpen ? nil : .roomInfo(room)
@@ -163,8 +158,6 @@ struct TimelineScreen: View {
                 root.roomFirstRows = nil
             },
             backdrop: root.roomBackgrounds.backdrop(for: room),
-            roomTitle: title.isEmpty ? nil : title,
-            roomSubtitle: roomSubtitle,
             dashboard: dashboard,
             onOpenDashboard: { toggleDashboard() },
             isCovered: isCovered,
@@ -180,24 +173,8 @@ struct TimelineScreen: View {
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if horizontalSizeClass == .regular {
-                    Button {
-                        roomSearch.open(holdingFocus: false)
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                            .frame(width: 44, height: 44)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    #if os(iOS)
-                    .hoverEffect(.highlight)
-                    #endif
-                    .accessibilityLabel("Search in chat")
-                    .accessibilityIdentifier("room-search-button")
-                    .haloGlass(.regular.interactive(), in: .circle)
-                }
                 Button { toggleRoomInfo() } label: {
-                    AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false) { [roomList = root.roomList] in
+                    AvatarView(name: title, ref: roomAvatar, size: 30, showsOuterFrame: false, inToolbar: true) { [roomList = root.roomList] in
                         await roomList.avatarData($0)
                     }
                     .overlay {

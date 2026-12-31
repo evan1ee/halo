@@ -139,7 +139,7 @@ public struct RoomDetailsView: View {
     }
 
     private func listBody(_ details: RoomDetails, _ members: [RoomMemberInfo]) -> some View {
-        List {
+        HaloGroupedList {
             // Floating Hero Header (no white card enclosure)
             Section {
                 RoomDetailsHeroHeader(
@@ -155,7 +155,7 @@ public struct RoomDetailsView: View {
                     if let local = model.localAvatar {
                         AvatarCircle(name: details.name ?? "?", imageData: local, size: 76)
                     } else {
-                        AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 76) { await model.avatarData($0) }
+                        AvatarLoader(name: details.name ?? "?", ref: details.shownAvatar, size: 76) { await model.avatarData($0) }
                     }
                 }
                 .listRowBackground(Color.clear)
@@ -211,22 +211,32 @@ public struct RoomDetailsView: View {
             }
 
             Section {
-                Picker(
-                    selection: Binding(
-                        get: { details.notificationMode },
-                        set: { mode in Task { await model.setNotificationMode(mode) } }
-                    )
-                ) {
-                    Text("All messages", bundle: .module).tag(RoomNotificationChoice.allMessages)
-                    Text("Mentions and keywords", bundle: .module).tag(RoomNotificationChoice.mentionsAndKeywords)
-                    Text("Mute", bundle: .module).tag(RoomNotificationChoice.mute)
+                // A menu around the row the others use: a picker lays its own value out beside the label and, in the narrow
+                // panel, broke "Notifications" over two lines.
+                Menu {
+                    Picker(
+                        String(localized: "Notifications", bundle: .module),
+                        selection: Binding(
+                            get: { details.notificationMode },
+                            set: { mode in Task { await model.setNotificationMode(mode) } }
+                        )
+                    ) {
+                        ForEach(RoomNotificationChoice.allCases, id: \.self) { Text($0.rowTitle).tag($0) }
+                    }
+                    .pickerStyle(.inline)
                 } label: {
-                    RoomDetailsRow(
-                        systemImage: details.notificationMode == .mute ? "bell.slash.fill" : "bell.badge.fill",
-                        tone: .rose,
-                        title: String(localized: "Notifications", bundle: .module)
-                    )
+                    HStack {
+                        RoomDetailsRow(
+                            systemImage: details.notificationMode == .mute ? "bell.slash.fill" : "bell.badge.fill",
+                            tone: .rose,
+                            title: String(localized: "Notifications", bundle: .module),
+                            value: details.notificationMode.rowTitle
+                        )
+                        Image(systemName: "chevron.up.chevron.down").font(HaloTypography.captionEmphasis).foregroundStyle(HaloColor.textSecondary)
+                    }
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("roomNotificationMode")
 
                 if let backgrounds = model.backgrounds {

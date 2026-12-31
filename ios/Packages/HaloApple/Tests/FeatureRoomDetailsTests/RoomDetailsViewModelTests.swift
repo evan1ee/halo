@@ -172,6 +172,28 @@ extension RoomDetailsViewModelTests {
         #expect(model.actionError?.contains("permission") == true)
     }
 
+    @Test("a direct chat without its own picture shows the other person's, which can't be removed as the room's")
+    func directChatShowsPersonPhoto() async throws {
+        let id = try RoomID("!dm:x.org")
+        let own = MediaRef(token: "room-picture"), photo = MediaRef(token: "person")
+        func details(_ membership: Membership = .joined, avatar: MediaRef? = nil) -> RoomDetails {
+            RoomDetails(
+                id: id, name: "Ben", topic: nil, isDirect: true, isEncrypted: true, joinedMemberCount: 2, notificationMode: .allMessages,
+                avatar: avatar, membership: membership, personPhoto: photo)
+        }
+        #expect(details(.invited).shownAvatar == nil, "a stranger's photo isn't loaded before the user accepts")
+
+        let port = FakeRoomPort(details: details(avatar: own))
+        let model = RoomDetailsViewModel(port: port, room: id)
+        func shown() -> MediaRef? { if case .loaded(let details, _) = model.content { details.shownAvatar } else { nil } }
+        await model.load()
+        #expect(shown() == own && model.hasAvatar)
+        await model.removePhoto()
+        #expect(shown() == photo && !model.hasAvatar)
+        await model.setNotificationMode(.mute)
+        #expect(shown() == photo, "changing something else keeps the photo")
+    }
+
     @Test("avatar bytes come from the media loader; without one, or on failure, there are none")
     func avatarData() async throws {
         let (port, _, id) = try fixture()

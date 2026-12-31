@@ -158,6 +158,7 @@ struct RootView: View {
                         dueToday: root.dueToday,
                         servicesLastActivity: root.servicesLastActivity,
                         isServicesSelected: Self.isPad && horizontalSizeClass == .regular && router.path.first == .collections,
+                        isSidebar: Self.isPad && horizontalSizeClass == .regular,
                         onOpenCollections: { openServices() },
                         onCollection: { router.push(Self.route(for: $0)) },
                         onNewChat: { startNewChat() },
@@ -169,6 +170,8 @@ struct RootView: View {
                         }
                     ) {
                         MessageSearchResultsSection(model: searchModel, onVerify: { sheets.present(.deviceVerification) }) { row in
+                            // Beside the list the search stays open, and its keyboard covered the message just jumped to.
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                             if let thread = row.threadRoot {
                                 router.openThread(room: row.roomID, rootEvent: thread, focus: row.eventID)
                             } else {
@@ -194,7 +197,8 @@ struct RootView: View {
                                     imageData: ownAvatar,
                                     size: 30,
                                     showsOuterFrame: false,
-                                    avatarBorderColor: root.recovery.needsRecovery ? HaloColor.warning : nil
+                                    avatarBorderColor: root.recovery.needsRecovery ? HaloColor.warning : nil,
+                                    inToolbar: true
                                 )
                                 .frame(width: 44, height: 44)
                                 .contentShape(.circle)
@@ -249,6 +253,11 @@ struct RootView: View {
     private var splitShell: some View {
         NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             roomListRoot
+                .background {
+                    // The system draws the sidebar in glass, which is grey over a white page. A white panel covers it,
+                    // except beside a chat with a picture: there the glass lets the picture through.
+                    if isPaper && !showsPicture { HaloPaperPanel().ignoresSafeArea() }
+                }
                 .navigationSplitViewColumnWidth(
                     min: HaloLayout.sidebarMinWidth,
                     ideal: HaloLayout.sidebarIdealWidth,
@@ -269,17 +278,17 @@ struct RootView: View {
                 }
             }
         }
+        // Over the split view, not in its detail column: there the card's own navigation took the place of the chat's.
+        .overlay(alignment: .topTrailing) { infoCard }
+        .animation(HaloMotion.standard(reduceMotion: HaloMotion.systemReduceMotion), value: infoRoom)
+        // Set on the split view: pages pushed in its detail column don't get what is set on the stack inside it.
+        .environment(\.haloPaper, isPaper)
+        .environment(\.haloTrailingCardWidth, infoRoom == nil ? 0 : InfoCardLayout.width + InfoCardLayout.margin)
         .inspector(isPresented: Binding(
-            get: { inspector != nil },
-            set: { if !$0 { inspector = nil } }
+            get: { if case .thread = inspector { true } else { false } },
+            set: { if !$0, case .thread = inspector { inspector = nil } }
         )) {
             switch inspector {
-            case .roomInfo(let room), .roomDashboard(let room):
-                if let model = inspectorModel {
-                    roomInfoInspector(model, room: room, tab: inspector == .roomDashboard(room) ? .dashboard : .info)
-                        .id(inspector)
-                        .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
-                }
             case .thread(let room, let rootEvent, let focus):
                 ThreadScreen(
                     root: root,
@@ -291,7 +300,7 @@ struct RootView: View {
                 )
                 .id(inspector)
                 .inspectorColumnWidth(min: 320, ideal: 370, max: 460)
-            case nil:
+            case .roomInfo, .roomDashboard, nil:
                 EmptyView()
             }
         }
@@ -311,6 +320,40 @@ struct RootView: View {
                 inspectorModelRoom = nil
                 inspectorModel = nil
             }
+        }
+    }
+
+    private var isPaper: Bool { Self.isPad && horizontalSizeClass == .regular }
+
+    /// The chat on screen has a background picture, which then runs behind the whole window.
+    private var showsPicture: Bool {
+        guard case .room(let room, _) = router.path.last else { return false }
+        return root.roomBackgrounds.backdrop(for: room) != nil
+    }
+
+    /// The chat whose info card is open; `nil` when it is closed or a thread stands in its place.
+    private var infoRoom: RoomID? {
+        switch inspector {
+        case .roomInfo(let room), .roomDashboard(let room): room
+        case .thread, nil: nil
+        }
+    }
+
+    /// Chat info as a card that floats under the chat's picture button, over the page instead of beside it.
+    @ViewBuilder private var infoCard: some View {
+        if let room = infoRoom, let model = inspectorModel {
+            roomInfoInspector(model, room: room, tab: inspector == .roomDashboard(room) ? .dashboard : .info)
+                .haloGlassColumn()
+                // The room as well as the destination: when the chat changes under an open card, its new model arrives one update
+                // after the new destination, and a page keeps the model it was made with.
+                .id([AnyHashable(inspector), AnyHashable(inspectorModelRoom)])
+                .haloInfoCard(overPicture: showsPicture)
+                .frame(width: InfoCardLayout.width)
+                .frame(maxHeight: InfoCardLayout.maxHeight)
+                .padding(.top, InfoCardLayout.top)
+                .padding(.trailing, InfoCardLayout.margin)
+                .padding(.bottom, InfoCardLayout.bottom)
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
         }
     }
 

@@ -71,34 +71,54 @@ final class HaloIPadUITests: XCTestCase {
         app.collectionViews.firstMatch.cells
     }
 
-    /// Which chat the detail column shows: the initial in the Room info avatar button (the timeline shows no title), `nil` when none.
+    /// Which chat the detail column shows: the initial of the name in the Room info button's label, `nil` when none. The avatar's
+    /// own letter is drawn as a picture (Mac toolbars clip a text label), so it can't be read.
     @MainActor
     private func detailTitle(_ app: XCUIApplication) -> String? {
-        let initial = app.buttons["roomInfo"].staticTexts.firstMatch
-        return initial.exists ? initial.label : nil
+        let button = app.buttons["roomInfo"]
+        let prefix = "Chat info for "
+        guard button.exists, button.label.hasPrefix(prefix) else { return nil }
+        return button.label.dropFirst(prefix.count).first.map { String($0).uppercased() }
     }
 
     /// Indexes of the first rows that are real chats (not the "Services" row) and can open a room with a composer.
     @MainActor
     private func openChat(_ app: XCUIApplication, at ordinal: Int) throws -> XCUIElement {
+        // Favourites stand above the rows as faces, which share one cell of the list.
+        let isFace = NSPredicate(format: "identifier BEGINSWITH 'sidebar-face-'")
+        let faces = app.buttons.matching(isFace)
+        if ordinal < faces.count {
+            let face = faces.element(boundBy: ordinal)
+            let initial = String(face.label.prefix(1)).uppercased()
+            face.tap()
+            waitForChat(app, initial: initial, ordinal: ordinal)
+            return face
+        }
         let cells = chatRows(app)
-        var seen = 0
+        var seen = faces.count
         for index in 0..<min(cells.count, 12) {
             let cell = cells.element(boundBy: index)
-            if cell.staticTexts["Services"].exists { continue }
+            // The filter chips and the "Services" row are cells of the same list.
+            if cell.staticTexts["Services"].exists || cell.buttons["sidebar-filter-chip-All"].exists { continue }
+            if cell.buttons.matching(isFace).firstMatch.exists { continue }
             if seen == ordinal {
                 let initial = cell.staticTexts.firstMatch.label
                 cell.tap()
-                XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 15), "Chat \(ordinal) opens in the detail column")
-                // A previous chat's composer is still there until the detail switches: wait for this chat's avatar.
-                let deadline = Date().addingTimeInterval(10)
-                while detailTitle(app) != initial, Date() < deadline { _ = app.buttons["roomInfo"].waitForExistence(timeout: 0.3) }
-                XCTAssertEqual(detailTitle(app), initial, "Chat \(ordinal) is the one in the detail column")
+                waitForChat(app, initial: initial, ordinal: ordinal)
                 return cell
             }
             seen += 1
         }
         throw XCTSkip("The account has fewer than \(ordinal + 1) chats.")
+    }
+
+    @MainActor
+    private func waitForChat(_ app: XCUIApplication, initial: String, ordinal: Int) {
+        XCTAssertTrue(app.buttons["sticker-button"].waitForExistence(timeout: 15), "Chat \(ordinal) opens in the detail column")
+        // A previous chat's composer is still there until the detail switches: wait for this chat's avatar.
+        let deadline = Date().addingTimeInterval(10)
+        while detailTitle(app) != initial, Date() < deadline { _ = app.buttons["roomInfo"].waitForExistence(timeout: 0.3) }
+        XCTAssertEqual(detailTitle(app), initial, "Chat \(ordinal) is the one in the detail column")
     }
 
     /// Types ⌘`key` and waits for `done`; the menu's commands are validated after a focus change, so a key typed in the instant
@@ -117,7 +137,7 @@ final class HaloIPadUITests: XCTestCase {
     /// Whether a sidebar row reports the selected state (the row's button carries the trait).
     @MainActor
     private func isSelected(_ row: XCUIElement) -> Bool {
-        row.isSelected || row.buttons.firstMatch.isSelected
+        row.isSelected || (row.buttons.firstMatch.exists && row.buttons.firstMatch.isSelected)
     }
 
     @MainActor
@@ -131,6 +151,22 @@ final class HaloIPadUITests: XCTestCase {
     }
 
     // MARK: 1. Sidebar selection
+
+    /// The filter chips stand above the chats in the sidebar, and one tap filters the list.
+    @MainActor
+    func testSidebarShowsTheFilterChips() throws {
+        let app = try launchSignedIn()
+        let all = app.buttons["sidebar-filter-chip-All"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5), "The sidebar offers the filters")
+        XCTAssertTrue(all.isSelected, "Every chat is shown at first")
+        let people = app.buttons["sidebar-filter-chip-People"]
+        people.tap()
+        XCTAssertTrue(people.isSelected, "The tapped filter is on")
+        XCTAssertFalse(all.isSelected)
+        XCTAssertFalse(app.buttons["active-filter"].exists, "The chip marks the filter; the top bar doesn't repeat it")
+        all.tap()
+        XCTAssertTrue(all.isSelected)
+    }
 
     /// A chat tapped in the sidebar shows in the detail column, the row stays selected, and another chat switches the detail.
     @MainActor
@@ -172,6 +208,43 @@ final class HaloIPadUITests: XCTestCase {
         XCTAssertEqual(detailTitle(app), title, "The chat is still the one that was open")
     }
 
+    /// With the info card open, another chat from the sidebar brings its own info: the card kept the first chat's.
+    @MainActor
+    func testTheInfoCardFollowsTheChat() throws {
+        let app = try launchSignedIn()
+        _ = try openChat(app, at: 0)
+        app.buttons["roomInfo"].tap()
+        XCTAssertTrue(roomInfoContent(app).waitForExistence(timeout: 10))
+        func cardShowsTheOpenChat() -> Bool {
+            let name = app.buttons["roomInfo"].label.replacingOccurrences(of: "Chat info for ", with: "")
+            let page = app.descendants(matching: .any).matching(identifier: "roomDetailsPage")
+            return page.staticTexts[name].firstMatch.waitForExistence(timeout: 10)
+        }
+        XCTAssertTrue(cardShowsTheOpenChat(), "The card is about the open chat")
+        _ = try openChat(app, at: 1)
+        XCTAssertTrue(cardShowsTheOpenChat(), "The card follows to the second chat")
+    }
+
+    /// A long press on a message opened its menu over the chat list: the list lifted the whole row, which runs on beneath the
+    /// sidebar.
+    @MainActor
+    func testAMessagesMenuOpensBesideTheMessage() throws {
+        let app = try launchSignedIn()
+        _ = try openChat(app, at: 0)
+        let chatStart = app.buttons["attachment-button"].frame.minX
+        let times = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]{1,2}:[0-9]{2}.*"))
+        let time = try XCTUnwrap(
+            times.allElementsBoundByIndex.last { $0.frame.minX > chatStart && $0.isHittable }, "The chat has a message with its time")
+        let message = time.frame
+        time.press(forDuration: 1)
+        let reply = app.buttons["Reply"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 5), "A long press opens the message's menu")
+        XCTAssertGreaterThanOrEqual(reply.frame.minX, chatStart, "The menu is over the chat, not the chat list")
+        XCTAssertLessThan(abs(reply.frame.midX - message.midX), 400, "The menu is beside the message")
+        reply.tap()
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 5), "The menu's Reply works")
+    }
+
     /// Room info's Dashboard tab fits the inspector column, and the toolbar button closes it from there too.
     @MainActor
     func testDashboardTabInTheInspector() throws {
@@ -197,6 +270,19 @@ final class HaloIPadUITests: XCTestCase {
         XCTAssertTrue(pressCommand("i", in: app) { roomInfoContent(app).exists }, "⌘I opens Room info")
         app.typeKey("i", modifierFlags: .command)
         XCTAssertTrue(roomInfoContent(app).waitForNonExistence(timeout: 10), "⌘I closes it again")
+    }
+
+    /// The chat's top bar holds only Back and the chat info button, as on iPhone: the name and the search are in the info panel.
+    @MainActor
+    func testTheChatHeaderHasNoTitleOrSearchButton() throws {
+        let app = try launchSignedIn()
+        _ = try openChat(app, at: 0)
+        XCTAssertFalse(app.descendants(matching: .any)["toolbar-title"].exists, "No title in the chat's top bar")
+        XCTAssertFalse(app.buttons["room-search-button"].exists, "No search button in the chat's top bar")
+        app.buttons["roomInfo"].tap()
+        XCTAssertTrue(roomInfoContent(app).waitForExistence(timeout: 5))
+        app.buttons["Search in chat"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["room-search-field"].waitForExistence(timeout: 5), "The info panel still opens the search")
     }
 
     /// With a chat open ⌘F goes to the chat's own search (it takes the composer's place), not the sidebar's field (D145).

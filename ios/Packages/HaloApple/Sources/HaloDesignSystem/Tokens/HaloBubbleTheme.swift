@@ -125,6 +125,7 @@ public struct HaloBubbleFill: ShapeStyle {
             if !isOwn && environment.hasRoomBackdrop && environment.colorScheme == .light {
                 return HaloColor.bgPrimary
             }
+            if environment.haloPaper { return isOwn ? HaloColor.paperOwnCard : HaloColor.paperCard }
             return isOwn ? HaloColor.bubbleOwn : HaloColor.bubbleOther
         }
         let fill = isOwn ? fills.sent : fills.received

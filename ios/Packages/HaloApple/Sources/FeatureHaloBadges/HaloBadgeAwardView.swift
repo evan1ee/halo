@@ -17,7 +17,7 @@ struct HaloBadgeAwardView: View {
     @State private var reviewing = false
 
     var body: some View {
-        List {
+        HaloGroupedList {
             Section {
                 TextField(text: $message, axis: .vertical) { Text("Say why (optional)", bundle: .module) }
                     .lineLimit(2...6)

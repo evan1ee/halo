@@ -27,6 +27,9 @@ public struct RoomSummary: Sendable, Equatable, Identifiable {
     public let avatar: MediaRef?
     /// For a direct chat with one other person: that person's profile photo, the one their messages carry.
     public let personPhoto: MediaRef?
+    /// The picture a chat list shows: the room's own, else the other person's in a direct chat the user has joined.
+    /// An invitation keeps to the room's own, so a stranger's photo isn't loaded before the user accepts.
+    public var listAvatar: MediaRef? { avatar ?? (membership == .joined ? personPhoto : nil) }
     /// For an invitation: who invited the user (display name, else Matrix ID); `nil` when unknown or not an invitation.
     public let inviter: String?
     /// For an invitation: the inviter's Matrix user ID (used to hide invitations from ignored users); `nil` when unknown or not an invitation.

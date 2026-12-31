@@ -44,7 +44,7 @@ struct IdentityResetSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 Section {
                     Text("Use this only if you have lost your recovery key and have no other device that is signed in to this account.", bundle: .module)
                 }

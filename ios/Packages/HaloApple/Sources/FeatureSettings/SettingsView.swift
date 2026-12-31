@@ -185,7 +185,6 @@ public struct SettingsView: View {
     private var exportDiagnosticsZip: (@Sendable () async -> URL?)? { config.exportDiagnosticsZip }
     private var reconcile: (@Sendable () async -> Void)? { config.reconcile }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var makeProfileView: (@MainActor () -> AnyView)? { config.makeProfileView }
     private var stickerPacks: StickerPackSettingsActions? { config.stickerPacks }
     private var devices: DevicesSettingsActions? { config.devices }
@@ -284,11 +283,7 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
-        GeometryReader { proxy in
-            let horizontalMargin = horizontalSizeClass == .regular
-                ? max(HaloSpacing.l, (proxy.size.width - HaloLayout.detailContentMaxWidth) / 2)
-                : HaloSpacing.l
-            List {
+        HaloGroupedList {
             if let makeProfileView {
                 Section {
                     NavigationLink {
@@ -535,8 +530,7 @@ public struct SettingsView: View {
                     .padding(.top, HaloSpacing.xs)
             }
         }
-        .contentMargins(.horizontal, horizontalMargin, for: .scrollContent)
-        }
+        .haloReadableListColumn()
         .modifier(AccessibilityStackedLabels())
         .haloTopFade(.grouped)
         .navigationTitle("")
@@ -817,7 +811,7 @@ public struct DiagnosticsView: View {
     }
 
     public var body: some View {
-        List {
+        HaloGroupedList {
             Section {
                 Text(text.isEmpty ? String(localized: "Collecting…", bundle: .module) : text)
                     .font(HaloTypography.codeFootnote)
@@ -906,7 +900,7 @@ public struct AcknowledgementsView: View {
         let filteredSwift = Acknowledgements.filter(Acknowledgements.swiftPackages, query: query)
         let filteredRust = Acknowledgements.filter(rustCrates, query: query)
         let hasMatches = !filteredSwift.isEmpty || !filteredRust.isEmpty
-        List {
+        HaloGroupedList {
             if hasMatches || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Section {
                     Text("Halo is built on the Matrix Rust SDK, GRDB and the open-source components below.", bundle: .module).font(.footnote).foregroundStyle(.secondary)

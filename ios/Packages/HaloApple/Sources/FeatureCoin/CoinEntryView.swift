@@ -163,7 +163,7 @@ public struct CoinEntryView: View {
     private func page(_ ledger: CoinWalletLedger, _ entry: CoinAppliedEntry, previous: CoinAppliedEntry?, later: Int) -> some View {
         let currency = ledger.state.currency
         let summary = CoinEntrySummary(entry)
-        return List {
+        return HaloGroupedList {
             Section {
                 VStack(alignment: .leading, spacing: HaloSpacing.s) {
                     Text(summary.title).font(HaloTypography.meta.weight(.medium)).foregroundStyle(HaloColor.textSecondary)

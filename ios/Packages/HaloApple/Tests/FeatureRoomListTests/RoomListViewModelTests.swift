@@ -665,6 +665,31 @@ struct RoomListFirstPaintTests {
         return nil
     }
 
+    @Test("a direct chat without its own picture shows the other person's, and a new photo of theirs replaces it")
+    func directChatShowsPersonPhoto() async throws {
+        let own = MediaRef(token: "room-picture"), old = MediaRef(token: "old-photo"), new = MediaRef(token: "new-photo")
+        func chat(_ id: String, _ membership: Membership = .joined, avatar: MediaRef? = nil, photo: MediaRef?) throws -> RoomSummary {
+            RoomSummary(id: try RoomID(id), name: id, isDirect: true, isEncrypted: false, membership: membership, avatar: avatar, personPhoto: photo)
+        }
+        #expect(try chat("!own:x.org", avatar: own, photo: old).listAvatar == own)
+        #expect(try chat("!invite:x.org", .invited, photo: old).listAvatar == nil, "a stranger's photo isn't loaded before the user accepts")
+        #expect(try chat("!none:x.org", photo: nil).listAvatar == nil)
+
+        let id = try RoomID("!dm:x.org")
+        let f = await fixture(rooms: [try chat("!dm:x.org", photo: old)], media: nil)
+        let status = try #require(await loadedStatus(f))
+        await f.model.listChanged(status)
+        #expect(f.model.allJoinedRows.map(\.avatar) == [old])
+        #expect(f.model.roomAvatar(for: id) == old)
+
+        // The same room with only the photo changed: the list follows it.
+        let changes = await f.coordinator.summaryChanges()
+        try f.port.emit(.set(index: 0, try chat("!dm:x.org", photo: new)))
+        for await rooms in changes where rooms.first?.personPhoto == new { break }
+        await f.model.summariesChanged()
+        #expect(f.model.allJoinedRows.map(\.avatar) == [new])
+    }
+
     @Test("rows that are shown stay while the list resubscribes")
     func loadedRowsSurviveLoading() async throws {
         let f = await fixture(rooms: [try room("!a:x.org")])
@@ -861,6 +886,20 @@ struct RoomListHeaderStatusTests {
         #expect(model.headerStatus?.kind == .filter, "ending the Focus leaves the person's own filter")
         model.showAllChats()
         #expect(model.filter == .all && model.headerStatus?.kind == .invitations)
+    }
+
+    @Test("beside the sidebar's filter chips the capsule doesn't repeat the filter, and still tells of the rest")
+    func filterChipsReplaceTheCapsule() async throws {
+        let model = try await makeRig().model
+        model.connectionChanged(.connected)
+        model.filter = .unread
+        #expect(model.headerStatus(filterShownInList: true)?.kind == .invitations)
+        model.filter = .invites
+        #expect(model.headerStatus(filterShownInList: true) == nil, "the invitations are the list itself")
+        model.setFocus(.people)
+        #expect(model.headerStatus(filterShownInList: true)?.kind == .focus, "no chip tells of a Focus")
+        model.connectionChanged(.offline(.serverUnreachable))
+        #expect(model.headerStatus(filterShownInList: true)?.kind == .connection(isWarning: true))
     }
 
     @Test("a failure names the action and the chat, stays out of the header, and Try again repeats the same change")

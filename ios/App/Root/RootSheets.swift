@@ -177,7 +177,6 @@ struct RootSheetsModifier: ViewModifier {
                     sheets.close(.notificationPriming)
                 }
             )
-            .presentationDetents([.medium, .large])
         case .deviceVerification:
             RecoveryView(model: root.recovery)
         }

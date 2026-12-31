@@ -27,8 +27,6 @@ public struct TimelineView: View {
     private let onFirstRows: (@MainActor () -> Void)?
     private let onRowsDrawn: (@MainActor () -> Void)?
     private let backdrop: RoomBackdrop?
-    private let roomTitle: String?
-    private let roomSubtitle: String?
     private let showsPinnedBanner: Bool
     private let dashboard: RoomDashboardModel?
     private let onOpenDashboard: (@MainActor () -> Void)?
@@ -84,6 +82,9 @@ public struct TimelineView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.haloTrailingCardWidth) private var trailingCardWidth
+    @Environment(\.haloPaper) private var paper
+    @State private var pageWidth: CGFloat = 0
     /// Extra top content margin that keeps a short room anchored just above the composer.
     @State private var shortRoomTopMargin: Double = 0
     /// Recent short-room margin changes, to stop a layout loop instead of freezing (`ShortRoomAlignment`).
@@ -129,8 +130,6 @@ public struct TimelineView: View {
         onFirstRows: (@MainActor () -> Void)? = nil,
         onRowsDrawn: (@MainActor () -> Void)? = nil,
         backdrop: RoomBackdrop? = nil,
-        roomTitle: String? = nil,
-        roomSubtitle: String? = nil,
         showsPinnedBanner: Bool = true,
         dashboard: RoomDashboardModel? = nil,
         onOpenDashboard: (@MainActor () -> Void)? = nil,
@@ -152,8 +151,6 @@ public struct TimelineView: View {
         self.onFirstRows = onFirstRows
         self.onRowsDrawn = onRowsDrawn
         self.backdrop = backdrop
-        self.roomTitle = roomTitle
-        self.roomSubtitle = roomSubtitle
         self.showsPinnedBanner = showsPinnedBanner
         self.dashboard = dashboard
         self.onOpenDashboard = onOpenDashboard
@@ -163,9 +160,14 @@ public struct TimelineView: View {
 
     public var body: some View {
         bodyContent
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .haloRoomBackdrop(backdrop)
             .modifier(TimelineDropModifier(model: model))
     }
+
+    /// The list shows a page behind it instead of the system's own: a picture, or Paper, whose dark page isn't the system's pure
+    /// black beside the sidebar's softer one.
+    private var drawsPage: Bool { backdrop != nil || paper }
 
     /// The room has what it lands on and few enough rows to show them at once (see `revealedAtOnce`).
     private func startsPlaced(_ rows: [TimelineRow]) -> Bool {
@@ -213,7 +215,7 @@ public struct TimelineView: View {
                             }
                         }
                         .listRowSeparator(.hidden)
-                        .listRowBackground(backdrop == nil ? nil : Color.clear)
+                        .listRowBackground(drawsPage ? Color.clear : nil)
                         // History loads only while this row is on screen (the user is at the top), and continues until the
                         // screen is full or the start marker arrives; opening a room never loads it all.
                         .onAppear { headerVisible = true }
@@ -240,7 +242,8 @@ public struct TimelineView: View {
                     ForEach(model.entries) { entry in listItem(entry) }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(backdrop == nil ? .automatic : .hidden)
+                .scrollContentBackground(drawsPage ? .hidden : .automatic)
+                .background(backdrop == nil && paper ? HaloColor.bgPrimary : .clear)
                 .haloTopFade()
                 // A finger dragging the conversation closes the keyboard or panel (the drag gesture below). The list itself
                 // never dismisses the keyboard: a programmatic move (a short room's margin changing as the keyboard rises)
@@ -647,15 +650,13 @@ public struct TimelineView: View {
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                let pins = model.pinnedMessages
-                if horizontalSizeClass == .regular {
-                    if let roomTitle, !roomTitle.isEmpty {
-                        regularHeaderTitle(title: roomTitle, subtitle: roomSubtitle)
+                // On iPad and Mac the bar stays empty: the pins and the dashboard pill are under it.
+                if horizontalSizeClass != .regular {
+                    if showsPins {
+                        pinnedMessagesBanner(pins: model.pinnedMessages)
+                    } else {
+                        dashboardPill
                     }
-                } else if showsPins {
-                    pinnedMessagesBanner(pins: pins)
-                } else {
-                    dashboardPill
                 }
             }
             .sharedBackgroundVisibility(.hidden)
@@ -850,27 +851,6 @@ public struct TimelineView: View {
         return nil
     }
 
-    private func regularHeaderTitle(title: String, subtitle: String?) -> some View {
-        VStack(spacing: 0) {
-            Text(title)
-                .font(HaloTypography.headline)
-                .foregroundStyle(HaloColor.textPrimary)
-                .lineLimit(1)
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(HaloTypography.caption)
-                    .foregroundStyle(HaloColor.textSecondary)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.horizontal, HaloSpacing.m)
-        .frame(minHeight: HaloToolbarTitle.minimumHeight)
-        .haloGlass(.regular, in: .capsule)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("toolbar-title")
-    }
-
     private var showsPins: Bool { showsPinnedBanner && !model.pinnedMessages.isEmpty }
 
     @ViewBuilder private var dashboardPill: some View {
@@ -975,13 +955,14 @@ public struct TimelineView: View {
         }
         .frame(maxWidth: horizontalSizeClass == .regular ? HaloLayout.timelineMaxWidth : nil)
         .frame(maxWidth: .infinity)
+        .padding(.trailing, InfoCardLayout.messageInset(page: pageWidth, card: trailingCardWidth))
         .background(isHighlighted ? HaloColor.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
         .animation(HaloMotion.highlightFade(reduceMotion: reduceMotion), value: isHighlighted)
         // The pill's target: whether the first row that was unread at open is on screen.
         .onScrollVisibilityChange { if let marker = model.navigation.unreadMarkerID, entry.contains(rowID: marker) { markerVisible = $0 } }
         .modifier(EntryVisibility(entry: entry, model: model))
         .listRowSeparator(.hidden, edges: .all)
-        .listRowBackground(backdrop == nil ? nil : Color.clear)
+        .listRowBackground(drawsPage ? Color.clear : nil)
         .listRowInsets(insets(for: entry.rows[0]))
     }
 

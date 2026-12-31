@@ -34,7 +34,7 @@ struct RoomUpgradeView: View {
     }
 
     private var contentList: some View {
-        List {
+        HaloGroupedList {
             if let current = model.currentVersion {
                 Section(String(localized: "Current version", bundle: .module)) {
                     Text(String(localized: "Room version \(current)", bundle: .module))

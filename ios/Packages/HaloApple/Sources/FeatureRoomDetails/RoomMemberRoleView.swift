@@ -59,7 +59,7 @@ struct RoomMemberRoleSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            HaloGroupedList {
                 Section {
                     ForEach(model.choices) { choice in
                         Button { choose(choice) } label: {

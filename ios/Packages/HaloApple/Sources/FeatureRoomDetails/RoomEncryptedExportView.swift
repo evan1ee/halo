@@ -34,7 +34,7 @@ public struct RoomEncryptedExportView: View {
     }
 
     public var body: some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 SecureField(String(localized: "Passphrase (min. 8 characters)", bundle: .module), text: $passphrase)
                     .textContentType(.newPassword)

@@ -17,7 +17,7 @@ struct HaloBadgeEditorView: View {
     @State private var loaded = false
 
     var body: some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 VStack(spacing: HaloSpacing.s) {
                     HaloBadgeMedal(template: template, size: 150)

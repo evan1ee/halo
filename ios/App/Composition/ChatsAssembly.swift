@@ -163,7 +163,7 @@ extension AppRoot {
                             name: summary.name ?? String(localized: "Unnamed room"),
                             isDirect: summary.isDirect,
                             isEncrypted: summary.isEncrypted,
-                            avatar: summary.avatar
+                            avatar: summary.listAvatar
                         )
                     }
                 return (sourceIsEncrypted, targets)

@@ -19,7 +19,7 @@ public struct StickerLibraryView: View {
     }
 
     public var body: some View {
-        List {
+        HaloGroupedList {
             if let error = model.error {
                 Section {
                     HaloBanner(

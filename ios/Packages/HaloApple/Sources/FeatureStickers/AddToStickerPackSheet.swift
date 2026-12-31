@@ -21,7 +21,7 @@ public struct AddToStickerPackSheet: View {
 
     public var body: some View {
         NavigationStack {
-            List {
+            HaloGroupedList {
                 if let error = model.error {
                     Section {
                         HaloBanner(

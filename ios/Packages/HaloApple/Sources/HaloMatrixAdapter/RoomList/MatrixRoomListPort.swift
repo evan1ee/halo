@@ -560,8 +560,8 @@ public final class MatrixRoomListPort: RoomListPort {
     /// The other person's photo in a direct chat; `nil` when more than one other person is in it. The room's own avatar is empty
     /// there, and Halo's sync gets no room heroes, only the members, all of them: reading the stored ones asks the server nothing.
     /// - Parameter serviceMembers: bots the room marks as such; they don't count as people.
-    private static func personPhoto(in room: Room, serviceMembers: [String]) async -> MediaRef? {
-        guard let members = try? await room.membersNoSync() else { return nil }  // best-effort: the notification then has no photo
+    static func personPhoto(in room: Room, serviceMembers: [String]) async -> MediaRef? {
+        guard let members = try? await room.membersNoSync() else { return nil }  // best-effort: the chat then shows its initials
         let skipped = Set(serviceMembers + [room.ownUserId()])
         var others: [MatrixRustSDK.RoomMember] = []
         while others.count < 2, let chunk = members.nextChunk(chunkSize: 50) {

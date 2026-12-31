@@ -11,6 +11,8 @@ public struct ChatLookPreview: View {
     private let showsPattern: Binding<Bool>?
     private let onExpand: (() -> Void)?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.haloPaper) private var paper
+    @Environment(\.haloBubbleTheme) private var theme
 
     public init(
         backdrop: RoomBackdrop? = nil,
@@ -132,6 +134,12 @@ public struct ChatLookPreview: View {
 
     private func bubble(_ message: String, isOwn: Bool, sender: String? = nil, time: String? = nil) -> some View {
         let corners = HaloBubbleCorners.grouped(isOwn: isOwn, continuesRun: false, endsRun: true)
+        let style = HaloTextBubbleStyle.style(isOwn: isOwn, paper: paper, theme: theme, hasBackdrop: backdrop != nil)
+        let fill: AnyShapeStyle = switch style {
+        case .filled: AnyShapeStyle(HaloBubbleFill(isOwn: isOwn))
+        case .solid: AnyShapeStyle(HaloColor.paperOwn)
+        case .bare: AnyShapeStyle(.clear)
+        }
         return VStack(alignment: .leading, spacing: 2) {
             if let sender {
                 Text(verbatim: sender)
@@ -146,7 +154,7 @@ public struct ChatLookPreview: View {
                     Text(verbatim: time)
                         .font(HaloTypography.caption)
                         .monospacedDigit()
-                        .foregroundStyle(HaloColor.textSecondary)
+                        .foregroundStyle(HaloBubbleSecondaryInk())
                 }
             } else {
                 Text(message)
@@ -154,10 +162,11 @@ public struct ChatLookPreview: View {
                     .foregroundStyle(HaloColor.textPrimary)
             }
         }
+        .haloTextBubbleInks(style)
         .padding(.horizontal, HaloSpacing.m)
         .padding(.top, sender != nil ? 7 : HaloSpacing.s)
         .padding(.bottom, time != nil ? 7 : HaloSpacing.s)
-        .background(HaloBubbleFill(isOwn: isOwn), in: corners.shape)
+        .background(fill, in: corners.shape)
         .haloBackdropBase(corners: corners)
         .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
         .accessibilityHidden(true)
