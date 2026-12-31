@@ -344,6 +344,19 @@ struct RoomDetailsRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var titleText: some View {
+        Text(title)
+            .font(HaloTypography.body)
+            .foregroundStyle(HaloColor.textPrimary)
+    }
+
+    private var valueText: Text? {
+        guard let value, !value.isEmpty else { return nil }
+        return Text(value)
+            .font(HaloTypography.meta)
+            .foregroundStyle(HaloColor.textSecondary)
+    }
+
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: HaloSpacing.xs) {
@@ -363,18 +376,31 @@ struct RoomDetailsRow: View {
         } else {
             HStack(spacing: HaloSpacing.m) {
                 FeatureIconBadge(systemName: systemImage, tone: tone, size: 28)
-                Text(title)
-                    .font(HaloTypography.body)
-                    .foregroundStyle(HaloColor.textPrimary)
-                    .lineLimit(2)
-                Spacer(minLength: HaloSpacing.s)
-                if let value, !value.isEmpty {
-                    Text(value)
-                        .font(HaloTypography.meta)
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .lineLimit(1)
+                // The info panel beside a chat is narrow: when the two don't fit on one line the value goes under the title,
+                // rather than squeezing the title until its words are hyphenated.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: HaloSpacing.s) {
+                        titleText.lineLimit(1)
+                        Spacer(minLength: 0)
+                        valueText?.lineLimit(1)
+                    }
+                    VStack(alignment: .leading, spacing: HaloSpacing.xxs) {
+                        titleText.lineLimit(2)
+                        valueText?.lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+        }
+    }
+}
+
+extension RoomNotificationChoice {
+    var rowTitle: String {
+        switch self {
+        case .allMessages: String(localized: "All messages", bundle: .module)
+        case .mentionsAndKeywords: String(localized: "Mentions and keywords", bundle: .module)
+        case .mute: String(localized: "Mute", bundle: .module)
         }
     }
 }

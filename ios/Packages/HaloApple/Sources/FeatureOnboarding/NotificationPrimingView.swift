@@ -8,6 +8,7 @@ import SwiftUI
 public struct NotificationPrimingView: View {
     private let onTurnOn: () async -> Void
     private let onNotNow: () -> Void
+    @State private var contentHeight: CGFloat?
 
     public init(onTurnOn: @escaping () async -> Void, onNotNow: @escaping () -> Void) {
         self.onTurnOn = onTurnOn
@@ -17,7 +18,11 @@ public struct NotificationPrimingView: View {
     public var body: some View {
         ScrollView {
             NotificationPrimingContent(onTurnOn: onTurnOn, onNotNow: onNotNow)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        // As tall as the content: the medium height cut "Not now" off at the bottom of the sheet, most visibly on iPad.
+        .presentationDetents(contentHeight.map { [.height($0)] } ?? [.medium])
     }
 }
 

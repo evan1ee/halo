@@ -33,7 +33,7 @@ struct RoomDashboardView: View {
     private var isLoaded: Bool { dashboard.itemsStatus == .loaded && dashboard.pollsStatus == .loaded && dashboard.badgesStatus == .loaded }
 
     var body: some View {
-        List {
+        HaloGroupedList {
             status(dashboard.itemsStatus, loading: String(localized: "Loading lists, expenses and cards", bundle: .module),
                    locked: String(localized: "Unlock to see lists, expenses and cards", bundle: .module),
                    failed: String(localized: "Couldn't load lists, expenses and cards", bundle: .module))

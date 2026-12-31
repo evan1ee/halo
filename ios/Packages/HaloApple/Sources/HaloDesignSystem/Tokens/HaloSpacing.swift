@@ -39,6 +39,8 @@ public enum HaloLayout {
     public static let sidebarMinWidth: CGFloat = 290
     public static let sidebarIdealWidth: CGFloat = 324
     public static let sidebarMaxWidth: CGFloat = 390
+    /// The widest a text bubble gets on iPad and Mac, so long messages keep a readable line length.
+    public static let textBubbleMaxWidth: CGFloat = 520
     public static let composerPopoverWidth: CGFloat = 376
     public static let composerPopoverHeight: CGFloat = 420
 }

@@ -126,8 +126,7 @@ struct Composer: View {
                 ) {
                     if let panelPopoverContent {
                         panelPopoverContent(.attachments)
-                            .frame(width: HaloLayout.composerPopoverWidth, height: HaloLayout.composerPopoverHeight)
-                            .presentationCompactAdaptation(.none)
+                            .composerPopoverSize()
                     }
                 }
                 .accessibilityIdentifier("attachment-button")
@@ -190,8 +189,7 @@ struct Composer: View {
                     ) {
                         if let panelPopoverContent {
                             panelPopoverContent(.expression)
-                                .frame(width: HaloLayout.composerPopoverWidth, height: HaloLayout.composerPopoverHeight)
-                                .presentationCompactAdaptation(.none)
+                                .composerPopoverSize()
                         }
                     }
                     .accessibilityLabel(expressionActive ? String(localized: "Show keyboard", bundle: .module) : String(localized: "Emoji, stickers and GIFs", bundle: .module))
@@ -532,7 +530,7 @@ struct Composer: View {
                         }
                         .padding(.horizontal, HaloSpacing.s)
                         .padding(.vertical, 6)
-                        .background(HaloColor.bgSecondary, in: .capsule)
+                        .background(HaloSurfaceFill(), in: .capsule)
                     }
                 }
                 .padding(.horizontal, HaloSpacing.xs)
@@ -658,6 +656,35 @@ struct Composer: View {
         }
         guard let data = try? Data(contentsOf: url) else { model.composer.reportFileUnreadable(); return }
         await model.attachFile(data: data, filename: url.lastPathComponent, mimeType: type?.preferredMIMEType ?? "application/octet-stream")
+    }
+}
+
+extension View {
+    /// The size of the composer's panels in their iPad and Mac popover.
+    ///
+    /// The height gives way when the popover is offered less, as above the keyboard while searching emoji: at a fixed height
+    /// the search field and the tabs were cut off. The keyboard's inset is ignored because the popover already moves clear of
+    /// the keyboard, so adding it again left the content in the upper half of an oversized popover.
+    func composerPopoverSize() -> some View {
+        frame(width: HaloLayout.composerPopoverWidth)
+            .frame(idealHeight: HaloLayout.composerPopoverHeight, maxHeight: HaloLayout.composerPopoverHeight)
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .presentationCompactAdaptation(.none)
+            .modifier(PaperPopoverModifier())
+    }
+}
+
+/// On paper the panel is a white sheet: the system's popover glass is grey there. Over a chat's picture it stays glass.
+private struct PaperPopoverModifier: ViewModifier {
+    @Environment(\.haloPaper) private var paper
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
+
+    func body(content: Content) -> some View {
+        if paper && !hasBackdrop {
+            content.presentationBackground(HaloColor.bgElevated)
+        } else {
+            content
+        }
     }
 }
 #endif

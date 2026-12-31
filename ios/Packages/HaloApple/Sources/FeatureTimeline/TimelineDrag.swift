@@ -1,8 +1,12 @@
 #if canImport(SwiftUI)
 import Foundation
+import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Extracts draggable payloads from a timeline row (iPad drag and drop out of a conversation). Pure.
 enum TimelineDragExtractor {
@@ -42,24 +46,33 @@ struct DraggedTimelineFile: Transferable, Sendable {
     }
 }
 
-/// Attaches `.draggable(text)` on iPad when a row has draggable text (on iPhone, `UIDragInteraction` intercepts long-press actions).
+/// Lets a message's text be dragged out where the row has any.
 struct OptionalTextDragModifier: ViewModifier {
     let text: String?
 
     func body(content: Content) -> some View {
-        #if canImport(UIKit)
-        if let text, UIDevice.current.userInterfaceIdiom == .pad {
-            content.draggable(text)
-        } else {
-            content
-        }
-        #else
         if let text {
-            content.draggable(text)
+            content.haloDraggable(cornerRadius: HaloRadius.bubble) { text }
         } else {
             content
         }
-        #endif
     }
 }
+
+#if canImport(UIKit)
+/// Lets a loaded photo be dragged out. It goes around the photo's box: the picture in it is larger than what shows of it.
+struct OptionalPhotoDragModifier: ViewModifier {
+    let data: Data?
+
+    func body(content: Content) -> some View {
+        if let data {
+            content.haloDraggable(cornerRadius: HaloRadius.bubble) {
+                Image(uiImage: UIImage(data: data) ?? UIImage()) // decode: only when a drag starts, never while drawing
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif
 #endif

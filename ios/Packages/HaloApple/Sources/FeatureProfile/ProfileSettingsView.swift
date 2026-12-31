@@ -21,7 +21,7 @@ public struct ProfileSettingsView: View {
     }
 
     public var body: some View {
-        List {
+        HaloGroupedList {
             Section { identityCard }
             if model.offersStatus {
                 Section {

@@ -114,7 +114,7 @@ struct FeedbackSheetView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 Section {
                     Text("Share feedback or a bug report. Diagnostics are never attached automatically — tap below only if you want to include a redacted diagnostics archive.", bundle: .module)
                         .font(HaloTypography.meta)

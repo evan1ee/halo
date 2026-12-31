@@ -13,7 +13,7 @@ struct ReplyQuoteCard: View {
         Button(action: open) {
             HStack(spacing: HaloSpacing.s) {
                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                    .fill(HaloColor.accent)
+                    .fill(HaloBubbleAccentInk())
                     .frame(width: 2.5)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {

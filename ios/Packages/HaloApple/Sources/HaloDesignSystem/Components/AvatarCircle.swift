@@ -88,20 +88,26 @@ public struct AvatarCircle: View {
     private let size: CGFloat
     private let showsOuterFrame: Bool
     private let avatarBorderColor: Color?
+    private let inToolbar: Bool
     @Environment(\.colorScheme) private var colorScheme
 
+    /// - Parameter inToolbar: pass `true` when the avatar is the label of a toolbar button or menu. On a Mac the system
+    ///   replaces such a label with the bare `Text` (or, in a menu, the `Image`) inside it: a letter without its circle and
+    ///   glass, or a dark block for a picture. A `Canvas` holds neither, so both are drawn in one instead.
     public init(
         name: String,
         imageData: Data?,
         size: CGFloat = 44,
         showsOuterFrame: Bool = false,
-        avatarBorderColor: Color? = nil
+        avatarBorderColor: Color? = nil,
+        inToolbar: Bool = false
     ) {
         self.name = name
         self.imageData = imageData
         self.size = size
         self.showsOuterFrame = showsOuterFrame
         self.avatarBorderColor = avatarBorderColor
+        self.inToolbar = inToolbar
     }
 
     /// Thickness of the circular ring between the outer circle border and the inner avatar circle.
@@ -125,6 +131,14 @@ public struct AvatarCircle: View {
         hasImage || size >= 40
     }
 
+    /// Where a picture of `picture` size goes to fill `bounds`, centred and with its proportions kept.
+    static func fillRect(for picture: CGSize, in bounds: CGSize) -> CGRect {
+        guard picture.width > 0, picture.height > 0 else { return CGRect(origin: .zero, size: bounds) }
+        let scale = max(bounds.width / picture.width, bounds.height / picture.height)
+        let size = CGSize(width: picture.width * scale, height: picture.height * scale)
+        return CGRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
+    }
+
     private func color(_ rgb: AvatarTint.RGB) -> Color {
         Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b)
     }
@@ -141,16 +155,30 @@ public struct AvatarCircle: View {
             DecodedImage(imageData, maxPixel: ImagePipeline.Size.avatar(points: diameter)) { image in
                 ZStack {
                     Circle().fill(.quaternary)
-                    image.resizable().scaledToFill()
+                    if inToolbar {
+                        Canvas { context, size in
+                            let picture = context.resolve(image)
+                            context.draw(picture, in: Self.fillRect(for: picture.size, in: size))
+                        }
+                    } else {
+                        image.resizable().scaledToFill()
+                    }
                 }
             } placeholder: {
                 let hue = AvatarTint.hue(for: name)
                 let dark = colorScheme == .dark
                 ZStack {
                     Circle().fill(color(AvatarTint.background(hue, dark: dark)))
-                    Text(avatarInitial(for: name))
+                    let letter = Text(avatarInitial(for: name))
                         .font(.system(size: diameter * 0.42, weight: .semibold, design: .rounded))
                         .foregroundStyle(color(AvatarTint.letter(hue, dark: dark)))
+                    if inToolbar {
+                        Canvas { context, size in
+                            context.draw(letter, at: CGPoint(x: size.width / 2, y: size.height / 2))
+                        }
+                    } else {
+                        letter
+                    }
                 }
             }
         }

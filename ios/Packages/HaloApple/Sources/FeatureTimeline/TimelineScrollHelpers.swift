@@ -1,5 +1,6 @@
 import Foundation
 #if canImport(SwiftUI)
+import HaloDesignSystem
 import SwiftUI
 #endif
 #if canImport(UIKit)
@@ -271,12 +272,16 @@ struct ScrollSafeLongPressModifier: ViewModifier {
     let enabled: Bool
     let onTrigger: () -> Void
     @State private var held = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         #if canImport(UIKit)
         if enabled {
             content
                 .disabled(held)
+                // Only once the press counts, so scrolling over messages still moves nothing.
+                .scaleEffect(held && !reduceMotion ? 0.95 : 1)
+                .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: held)
                 .gesture(ScrollSafeLongPress(held: $held, onTrigger: onTrigger))
         } else {
             content

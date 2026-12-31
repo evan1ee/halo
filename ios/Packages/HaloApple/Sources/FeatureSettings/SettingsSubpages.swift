@@ -269,7 +269,7 @@ struct AppearanceAndEffectsSettingsView: View {
     }
 
     var body: some View {
-        List {
+        HaloGroupedList {
             Section {
                 Picker(String(localized: "Theme", bundle: .module), selection: $appearance) {
                     ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
@@ -378,7 +378,7 @@ struct NotificationsSettingsView: View {
     @Binding var statusText: String
 
     var body: some View {
-        List {
+        HaloGroupedList {
             if let notificationStatus {
                 Section {
                     LabeledContent(String(localized: "Notifications", bundle: .module), value: statusText)
@@ -441,7 +441,7 @@ struct PrivacySettingsView: View {
     @Binding var linkPreviewsInEncryptedChats: Bool
 
     var body: some View {
-        List {
+        HaloGroupedList {
             Section {
                 Toggle(String(localized: "Private read receipts", bundle: .module), isOn: $privateReceipts)
                     .accessibilityIdentifier("private-receipts")
@@ -529,7 +529,7 @@ struct SecuritySettingsView: View {
     @State var accountPage: AccountPageModel?
 
     var body: some View {
-        List {
+        HaloGroupedList {
             if let verifyDevice, verifyDevice.isNeeded() {
                 Section {
                     SettingsVerifyDeviceBanner(onVerify: onVerifyTap)
@@ -666,7 +666,7 @@ struct ChatsMediaSettingsView: View {
     }
 
     var body: some View {
-        List {
+        HaloGroupedList {
             Section {
                 Toggle(String(localized: "Show Services", bundle: .module), isOn: $showsCollections)
                     .accessibilityIdentifier("show-collections")
@@ -734,7 +734,7 @@ struct StorageAndSearchSettingsView: View {
     let preferences: PreferencesStore
 
     var body: some View {
-        List {
+        HaloGroupedList {
             if let storage {
                 StorageSettingsSection(actions: storage, preferences: preferences)
             }
@@ -755,7 +755,7 @@ struct AboutSettingsView: View {
     let onFeedback: () -> Void
 
     var body: some View {
-        List {
+        HaloGroupedList {
             Section(String(localized: "About", bundle: .module)) {
                 LabeledContent(String(localized: "Version", bundle: .module), value: "\(version) (\(build))")
                 Button(action: onWhatsNew) {

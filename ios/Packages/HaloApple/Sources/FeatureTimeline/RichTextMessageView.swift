@@ -48,7 +48,7 @@ struct RichTextMessageView: View {
         case .quote(let segments):
             HStack(alignment: .top, spacing: HaloSpacing.s) {
                 RoundedRectangle(cornerRadius: 1.5)
-                    .fill(HaloColor.accent.opacity(0.6))
+                    .fill(HaloBubbleAccentInk().opacity(0.6))
                     .frame(width: 3)
                 InlineSegmentsView(
                     segments: segments,
@@ -56,7 +56,7 @@ struct RichTextMessageView: View {
                     initiallyRevealed: initiallyRevealedSpoilers,
                     loadEmoticon: loadEmoticon
                 )
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(HaloBubbleSecondaryInk())
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
@@ -66,7 +66,7 @@ struct RichTextMessageView: View {
                     HStack(alignment: .firstTextBaseline, spacing: HaloSpacing.xs) {
                         Text(item.marker)
                             .font(HaloTypography.body)
-                            .foregroundStyle(HaloColor.textSecondary)
+                            .foregroundStyle(HaloBubbleSecondaryInk())
                             .fixedSize()
                         InlineSegmentsView(
                             segments: item.segments,
@@ -92,6 +92,7 @@ private struct InlineSegmentsView: View {
     let idPrefix: String
     let initiallyRevealed: Set<String>
     let loadEmoticon: (@MainActor (String) async -> Data?)?
+    @Environment(\.haloOnSolidBubble) private var onSolidBubble
 
     private var hasEmoticons: Bool {
         segments.contains { if case .emoticon = $0 { true } else { false } }
@@ -99,7 +100,7 @@ private struct InlineSegmentsView: View {
 
     var body: some View {
         if segments.count == 1, case .styled(let attr) = segments[0] {
-            Text(attr)
+            Text(onSolidBubble ? attr.underliningLinks() : attr)
                 .fixedSize(horizontal: false, vertical: true)
         } else if hasEmoticons {
             EmoticonFlowLayout(spacing: HaloSpacing.xxs, lineSpacing: HaloSpacing.xxs) {
@@ -108,7 +109,7 @@ private struct InlineSegmentsView: View {
                     case .styled(let attr):
                         let trimmed = Self.trimEdgeWhitespace(attr)
                         if !trimmed.characters.isEmpty {
-                            Text(trimmed)
+                            Text(onSolidBubble ? trimmed.underliningLinks() : trimmed)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     case .emoticon(let shortcode, let mxcURL):
@@ -130,7 +131,7 @@ private struct InlineSegmentsView: View {
                     case .styled(let attr):
                         let trimmed = Self.trimEdgeWhitespace(attr)
                         if !trimmed.characters.isEmpty {
-                            Text(trimmed)
+                            Text(onSolidBubble ? trimmed.underliningLinks() : trimmed)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     case .spoiler(let reason, let content):
@@ -178,12 +179,12 @@ struct InlineEmoticonView: View {
             } else {
                 Text(shortcode)
                     .font(HaloTypography.caption)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(HaloBubbleSecondaryInk())
             }
             #else
             Text(shortcode)
                 .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(HaloBubbleSecondaryInk())
             #endif
         }
         .accessibilityElement(children: .ignore)
@@ -443,7 +444,7 @@ struct SafeTableView: View {
             if table.truncated {
                 Text("Table truncated", bundle: .module)
                     .font(HaloTypography.caption)
-                    .foregroundStyle(HaloColor.textSecondary)
+                    .foregroundStyle(HaloBubbleSecondaryInk())
             }
         }
         .accessibilityIdentifier("rich-text-table")

@@ -49,6 +49,8 @@ struct ThumbnailView: View {
     var isSticker = false
     var corners: HaloBubbleCorners = HaloBubbleCorners(uniform: 12)
     var slice: Slice?
+    /// Off for the still of a file or a video, which isn't the thing itself.
+    var isDraggable = true
     var onOpen: (() -> Void)?
     @State private var data: Data?
     /// An animated sticker's full file, played in place of the still thumbnail.
@@ -63,6 +65,7 @@ struct ThumbnailView: View {
         isSticker: Bool = false,
         corners: HaloBubbleCorners = HaloBubbleCorners(uniform: 12),
         slice: Slice? = nil,
+        isDraggable: Bool = true,
         onOpen: (() -> Void)? = nil
     ) {
         self.image = image
@@ -70,6 +73,7 @@ struct ThumbnailView: View {
         self.isSticker = isSticker
         self.corners = corners
         self.slice = slice
+        self.isDraggable = isDraggable
         self.onOpen = onOpen
         // A rebuilt view (scrolled back into view, list reset) paints the picture already loaded, on its first frame.
         _data = State(initialValue: model.mediaState.cachedThumbnail(for: image))
@@ -96,13 +100,7 @@ struct ThumbnailView: View {
             } else if let data {
                 // A photo fills its box (cropped when the event announced no size; the viewer shows all of it); a sticker fits.
                 let renderedImage = DecodedImage(data, maxPixel: isSticker ? ImagePipeline.Size.sticker : ImagePipeline.Size.timeline) { rendered in
-                    if UIDevice.current.userInterfaceIdiom == .pad,
-                       TimelineDragExtractor.allowsPhotoDrag(isSticker: isSticker, hasImageData: true) {
-                        rendered.resizable().aspectRatio(contentMode: .fill)
-                            .draggable(rendered)
-                    } else {
-                        rendered.resizable().aspectRatio(contentMode: isSticker ? .fit : .fill)
-                    }
+                    rendered.resizable().aspectRatio(contentMode: isSticker ? .fit : .fill)
                 } placeholder: { Rectangle().fill(.secondary.opacity(0.2)) }
                 if let onOpen, !isSticker {
                     Button(action: onOpen) { renderedImage }
@@ -148,6 +146,9 @@ struct ThumbnailView: View {
         }
         .modifier(ThumbnailSize(isSticker: isSticker, aspectRatio: image.aspectRatio, fillsSpace: slice != nil))
         .clipShape(isSticker ? AnyShape(Rectangle()) : AnyShape(corners.shape))
+        #if canImport(UIKit)
+        .modifier(OptionalPhotoDragModifier(data: draggedData))
+        #endif
         .task(id: LoadKey(shown: model.mediaState.showsPreview(of: image), attempt: attempt)) {
             guard isSticker || model.mediaState.showsPreview(of: image) else { return }
             let loaded = await model.mediaState.thumbnail(for: image)
@@ -162,6 +163,11 @@ struct ThumbnailView: View {
             }
             #endif
         }
+    }
+
+    private var draggedData: Data? {
+        let isShown = isDraggable && !failed && model.mediaState.showsPreview(of: image)
+        return isShown && TimelineDragExtractor.allowsPhotoDrag(isSticker: isSticker, hasImageData: data != nil) ? data : nil
     }
 
     private struct LoadKey: Equatable {
@@ -228,7 +234,7 @@ struct FileTileView<Footer: View>: View {
             }
             if let thumbnail = file.thumbnail {
                 Button(action: open) {
-                    ThumbnailView(image: thumbnail, model: model)
+                    ThumbnailView(image: thumbnail, model: model, isDraggable: false)
                         .overlay {
                             if isOpening {
                                 ProgressView()
@@ -330,9 +336,9 @@ private struct OptionalFileDragModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if TimelineDragExtractor.allowsFileDrag(size: file.size) {
-            content.draggable(DraggedTimelineFile(filename: file.name) {
-                try await model.mediaState.downloadFileToTemp(file)
-            })
+            content.haloDraggable(cornerRadius: HaloRadius.bubble) {
+                DraggedTimelineFile(filename: file.name) { try await model.mediaState.downloadFileToTemp(file) }
+            }
         } else {
             content
         }

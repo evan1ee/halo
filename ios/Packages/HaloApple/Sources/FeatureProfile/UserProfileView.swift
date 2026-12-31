@@ -54,7 +54,7 @@ public struct UserProfileView: View {
         let initialSeed = nonEmptyName ?? profile.userID.rawValue
         let homeserver = homeserverDomain(from: profile.userID.rawValue)
 
-        return List {
+        return HaloGroupedList {
             Section {
                 UserProfileHeroHeader(
                     name: name,

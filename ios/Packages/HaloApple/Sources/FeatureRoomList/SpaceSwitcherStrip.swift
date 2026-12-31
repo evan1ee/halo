@@ -43,7 +43,7 @@ struct SpaceSwitcherStrip: View {
                                     .font(HaloTypography.captionEmphasis)
                                     .padding(.horizontal, HaloSpacing.m)
                                     .padding(.vertical, HaloSpacing.xs)
-                                    .background(HaloColor.bgSecondary, in: Capsule())
+                                    .background(HaloSurfaceFill(), in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("space-explore")
@@ -86,7 +86,7 @@ struct SpaceSwitcherStrip: View {
             .foregroundStyle(isSelected ? HaloColor.bgPrimary : HaloColor.textPrimary)
             .padding(.horizontal, HaloSpacing.m)
             .padding(.vertical, HaloSpacing.xs)
-            .background(isSelected ? HaloColor.accent : HaloColor.bgSecondary, in: Capsule())
+            .background(isSelected ? AnyShapeStyle(HaloColor.accent) : AnyShapeStyle(HaloSurfaceFill()), in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -119,7 +119,7 @@ struct SpaceSwitcherStrip: View {
             .disabled(busy)
         }
         .padding(HaloSpacing.s)
-        .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+        .background(HaloSurfaceFill(), in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
     }
 }
 #endif

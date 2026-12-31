@@ -41,7 +41,7 @@ struct RoomOwnProfileView: View {
     }
 
     private func form(_ profile: RoomOwnProfile) -> some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 HStack(spacing: HaloSpacing.m) {
                     if let local = model.localAvatar {

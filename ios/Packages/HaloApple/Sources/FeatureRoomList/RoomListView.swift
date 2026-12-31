@@ -17,13 +17,13 @@ public struct RoomListView<SearchResults: View>: View {
     private let dueToday: Int
     private let servicesLastActivity: Date?
     private let isServicesSelected: Bool
+    private let isSidebar: Bool
     private let onOpenCollections: () -> Void
     private let onCollection: (RoomCollection) -> Void
     private let onNewChat: (() -> Void)?
     private let onOpenSpace: ((RoomID) -> Void)?
     private let searchResults: SearchResults
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var previousTopIDs: [RoomID]?
     @State private var feedbackTrigger = 0
 
@@ -31,6 +31,8 @@ public struct RoomListView<SearchResults: View>: View {
     /// `collections` are the features behind the "Services" row (`onOpenCollections`), which `showsCollectionsRow` hides;
     /// `waitingCards` is how many cards need the person's answer and `dueToday` how many things are due, which the row then says;
     /// a search still finds each by its title (`onCollection`);
+    /// `isSidebar` says the list stands beside the open chat on iPad and Mac. The list can't tell by itself: a split view gives
+    /// its sidebar column the compact size class, so asking for the regular one here was never true;
     /// `searchQuery` filters rooms by name while typing and `searchResults` embeds a "Messages" section.
     /// Navigation itself belongs to the composition root.
     public init(
@@ -45,6 +47,7 @@ public struct RoomListView<SearchResults: View>: View {
         dueToday: Int = 0,
         servicesLastActivity: Date? = nil,
         isServicesSelected: Bool = false,
+        isSidebar: Bool = false,
         onOpenCollections: @escaping () -> Void = {},
         onCollection: @escaping (RoomCollection) -> Void = { _ in },
         onNewChat: (() -> Void)? = nil,
@@ -63,6 +66,7 @@ public struct RoomListView<SearchResults: View>: View {
         self.dueToday = dueToday
         self.servicesLastActivity = servicesLastActivity
         self.isServicesSelected = isServicesSelected
+        self.isSidebar = isSidebar
         self.onOpenCollections = onOpenCollections
         self.onCollection = onCollection
         self.onNewChat = onNewChat
@@ -101,7 +105,7 @@ public struct RoomListView<SearchResults: View>: View {
             }
         }
         .foregroundStyle(HaloColor.textPrimary)
-        return SidebarRowChrome(isOpen: isServicesSelected, isRegular: horizontalSizeClass == .regular) {
+        return SidebarRowChrome(isOpen: isServicesSelected, isSidebar: isSidebar) {
             content
         }
         .accessibilityAddTraits(isServicesSelected ? .isSelected : [])
@@ -125,7 +129,10 @@ public struct RoomListView<SearchResults: View>: View {
                     ? rows
                     : (showsRoomMatches ? model.matchingRows(for: trimmedQuery) : [])
                 // Invitations wait in the header capsule; the Invites filter and a search by name list them here too.
-                let listRows = model.effectiveFilter == .invites || !trimmedQuery.isEmpty ? visibleRows : visibleRows.filter { !$0.isInvite }
+                let unsplitRows = model.effectiveFilter == .invites || !trimmedQuery.isEmpty ? visibleRows : visibleRows.filter { !$0.isInvite }
+                let split = SidebarFaces.split(
+                    unsplitRows, isSidebar: isSidebar, isSearching: !trimmedQuery.isEmpty, filter: model.effectiveFilter)
+                let listRows = split.rows
                 let listed = showsRoomMatches
                     ? RoomCollection.listed(
                         collections,
@@ -147,8 +154,11 @@ public struct RoomListView<SearchResults: View>: View {
                     if isLoaded && trimmedQuery.isEmpty && (!model.joinedSpaces.isEmpty || !model.invitedSpaces.isEmpty) {
                         SpaceSwitcherStrip(model: model, onOpenSpace: onOpenSpace)
                     }
-                    if horizontalSizeClass == .regular && isLoaded && trimmedQuery.isEmpty {
+                    if isSidebar && isLoaded && trimmedQuery.isEmpty {
                         RoomListFilterStrip(model: model)
+                    }
+                    if !split.faces.isEmpty {
+                        faces(split.faces)
                     }
                     if hasRoomSection {
                         Section {
@@ -191,7 +201,7 @@ public struct RoomListView<SearchResults: View>: View {
                     if isLoaded && trimmedQuery.isEmpty && !model.lowPriorityRows.isEmpty {
                         lowPrioritySection
                     }
-                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && showsCollections && model.lowPriorityRows.isEmpty {
+                    if isLoaded && trimmedQuery.isEmpty && unsplitRows.isEmpty && showsCollections && model.lowPriorityRows.isEmpty {
                         let filter = model.effectiveFilter
                         Section {
                             EmptyState(
@@ -218,15 +228,18 @@ public struct RoomListView<SearchResults: View>: View {
                 }
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
+                // The iPad and Mac sidebar is the system's translucent grey, so fading into the plain white of a phone's list
+                // drew white bands across its top and bottom.
                 .haloTopFade()
                 .haloBottomFade()
+                .haloGlassColumn(isSidebar)
                 .contentMargins(.top, 8, for: .scrollContent)
                 .refreshable { await model.refresh() }
                 .accessibilityIdentifier("room-list")
                 .onAppear { LaunchTrace.note("rows:appear") }
                 .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
-                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && !showsCollections && model.lowPriorityRows.isEmpty {
+                    if isLoaded && trimmedQuery.isEmpty && unsplitRows.isEmpty && !showsCollections && model.lowPriorityRows.isEmpty {
                         let filter = model.effectiveFilter
                         EmptyState(
                             icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(filter),
@@ -251,7 +264,9 @@ public struct RoomListView<SearchResults: View>: View {
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                RoomListHeaderCapsule(model: model)
+                // A search hides the chips, so then the capsule says what the results are narrowed to.
+                RoomListHeaderCapsule(
+                    model: model, filterShownInList: isSidebar && searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -357,6 +372,81 @@ public struct RoomListView<SearchResults: View>: View {
         }
     }
 
+    /// The favourite chats as large faces above the list, on iPad and Mac.
+    private func faces(_ rows: [RoomListViewModel.Row]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.xs), count: SidebarFaces.columns), spacing: HaloSpacing.xs) {
+            ForEach(rows) { row in
+                let isOpen = selectedRoom == row.id
+                let unsent = model.status(row)
+                Button { onSelect(row.id) } label: {
+                    SidebarFace(row: row, isOpen: isOpen, indicator: Self.indicatorStyle(row.display), hasFailed: unsent?.status == .notSent) {
+                        AvatarView(name: row.name, ref: row.avatar, size: SidebarFaces.avatarSize, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
+                    }
+                }
+                .buttonStyle(.haloPress)
+                // Not `contextMenu`: the faces share one list row, which would be lifted as a whole.
+                .haloContextMenu(cornerRadius: 18) { [rowMenuEntries(row)] }
+                .accessibilityLabel(row.name)
+                .accessibilityValue(unsent?.text ?? (row.hasUnread ? String(localized: "Unread", bundle: .module) : ""))
+                .accessibilityHint(model.previewLine(row) ?? "")
+                .accessibilityAddTraits(isOpen ? .isSelected : [])
+                .accessibilityIdentifier("sidebar-face-\(row.id.rawValue)")
+            }
+        }
+        // A list row merges what it holds: with a single face the whole row became its button.
+        .accessibilityElement(children: .contain)
+        .listRowInsets(EdgeInsets(top: HaloSpacing.xs, leading: HaloPaperPanel.inset + HaloSpacing.xs, bottom: HaloSpacing.s, trailing: HaloPaperPanel.inset + HaloSpacing.xs))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private func rowMenu(_ row: RoomListViewModel.Row) -> some View {
+        ForEach(rowMenuEntries(row), id: \.title) { entry in
+            Button(entry.title, systemImage: entry.symbol ?? "", action: entry.action)
+                .accessibilityIdentifier(entry.identifier ?? "")
+        }
+    }
+
+    /// What a chat's menu offers, the same on its row and on its face.
+    private func rowMenuEntries(_ row: RoomListViewModel.Row) -> [HaloMenuEntry] {
+        let info = onRoomInfo.map { open in
+            HaloMenuEntry(title: String(localized: "Chat info", bundle: .module), symbol: "info.circle") { open(row.id) }
+        }
+        return [
+            info,
+            HaloMenuEntry(
+                title: row.hasUnread ? String(localized: "Mark as read", bundle: .module) : String(localized: "Mark as unread", bundle: .module),
+                symbol: row.hasUnread ? "envelope.open" : "envelope.badge"
+            ) {
+                feedbackTrigger += 1
+                Task {
+                    if row.hasUnread { await model.markRead(row.id) } else { await model.markUnread(row.id) }
+                }
+            },
+            HaloMenuEntry(
+                title: row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module),
+                symbol: row.isFavourite ? "star.slash" : "star"
+            ) {
+                feedbackTrigger += 1
+                Task { await model.toggleFavourite(row) }
+            },
+            HaloMenuEntry(
+                title: row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module),
+                symbol: row.isMuted ? "bell" : "bell.slash"
+            ) {
+                feedbackTrigger += 1
+                Task { await model.toggleMute(row) }
+            },
+            HaloMenuEntry(
+                title: row.isLowPriority ? String(localized: "Remove from low priority", bundle: .module) : String(localized: "Low priority", bundle: .module),
+                symbol: row.isLowPriority ? "arrow.up.circle" : "arrow.down.circle", identifier: "row-low-priority"
+            ) {
+                feedbackTrigger += 1
+                Task { await model.toggleLowPriority(row) }
+            },
+        ].compactMap(\.self)
+    }
+
     @ViewBuilder
     private func joinedRoomRow(_ row: RoomListViewModel.Row) -> some View {
         let unsent = model.status(row)
@@ -380,7 +470,7 @@ public struct RoomListView<SearchResults: View>: View {
         // The chat open beside the sidebar (iPad/Mac). A `List(selection:)` in a `NavigationSplitView` sidebar made the split view
         // reset the detail's stack on every tap, so the highlight and the selected trait are drawn here.
         let isOpen = selectedRoom == row.id
-        SidebarRowChrome(isOpen: isOpen, isRegular: horizontalSizeClass == .regular) {
+        SidebarRowChrome(isOpen: isOpen, isSidebar: isSidebar) {
             content
         }
             .accessibilityAddTraits(isOpen ? .isSelected : [])
@@ -432,36 +522,7 @@ public struct RoomListView<SearchResults: View>: View {
                 }
                 .tint(HaloColor.textSecondary)
             }
-            .contextMenu {
-                if let onRoomInfo {
-                    Button(String(localized: "Chat info", bundle: .module), systemImage: "info.circle") { onRoomInfo(row.id) }
-                }
-                Button(
-                    row.hasUnread ? String(localized: "Mark as read", bundle: .module) : String(localized: "Mark as unread", bundle: .module),
-                    systemImage: row.hasUnread ? "envelope.open" : "envelope.badge"
-                ) {
-                    feedbackTrigger += 1
-                    Task {
-                        if row.hasUnread { await model.markRead(row.id) } else { await model.markUnread(row.id) }
-                    }
-                }
-                Button(row.isFavourite ? String(localized: "Unfavourite", bundle: .module) : String(localized: "Favourite", bundle: .module), systemImage: row.isFavourite ? "star.slash" : "star") {
-                    feedbackTrigger += 1
-                    Task { await model.toggleFavourite(row) }
-                }
-                Button(row.isMuted ? String(localized: "Unmute", bundle: .module) : String(localized: "Mute", bundle: .module), systemImage: row.isMuted ? "bell" : "bell.slash") {
-                    feedbackTrigger += 1
-                    Task { await model.toggleMute(row) }
-                }
-                Button(
-                    row.isLowPriority ? String(localized: "Remove from low priority", bundle: .module) : String(localized: "Low priority", bundle: .module),
-                    systemImage: row.isLowPriority ? "arrow.up.circle" : "arrow.down.circle"
-                ) {
-                    feedbackTrigger += 1
-                    Task { await model.toggleLowPriority(row) }
-                }
-                .accessibilityIdentifier("row-low-priority")
-            }
+            .contextMenu { rowMenu(row) }
     }
 }
 
@@ -517,14 +578,15 @@ private struct RoomListFilterStrip: View {
                     } label: {
                         Text(option.title)
                             .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(isSelected ? HaloColor.onAccent : HaloColor.textSecondary)
+                            .foregroundStyle(isSelected ? HaloColor.onAccent : HaloColor.textPrimary)
                             .padding(.horizontal, HaloSpacing.m)
                             .padding(.vertical, 6)
                             .background(
-                                isSelected ? HaloColor.accent : HaloColor.bgSecondary,
+                                isSelected ? HaloColor.accent : HaloColor.paperCard,
                                 in: .capsule
                             )
-                            .contentShape(.capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.haloPress)
                     #if os(iOS)
@@ -534,9 +596,10 @@ private struct RoomListFilterStrip: View {
                     .accessibilityIdentifier("sidebar-filter-chip-\(option.title)")
                 }
             }
-            .padding(.vertical, 2)
+            .padding(.horizontal, HaloSpacing.l)
         }
-        .listRowInsets(EdgeInsets(top: 2, leading: HaloSpacing.m, bottom: 8, trailing: HaloSpacing.m))
+        // Up to the panel's border, so chips scroll out under it; a deeper inset cut them off short of it.
+        .listRowInsets(EdgeInsets(top: 0, leading: HaloPaperPanel.inset, bottom: 0, trailing: HaloPaperPanel.inset))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
@@ -545,18 +608,18 @@ private struct RoomListFilterStrip: View {
 /// Gives sidebar rows an inset continuous rounded pill selection and subtle pointer hover on regular-width windows.
 private struct SidebarRowChrome<Content: View>: View {
     let isOpen: Bool
-    let isRegular: Bool
+    let isSidebar: Bool
     @ViewBuilder let content: Content
     @State private var isHovered = false
 
     var body: some View {
-        if isRegular {
+        if isSidebar {
             content
                 .padding(.horizontal, HaloSpacing.s)
                 .background(
                     isOpen
-                        ? HaloColor.accent.opacity(0.16)
-                        : (isHovered ? HaloColor.textPrimary.opacity(0.05) : Color.clear),
+                        ? HaloColor.paperOwnCard
+                        : (isHovered ? HaloColor.paperCard : Color.clear),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -564,7 +627,7 @@ private struct SidebarRowChrome<Content: View>: View {
                 #if os(iOS)
                 .hoverEffect(.highlight)
                 #endif
-                .listRowInsets(EdgeInsets(top: 3, leading: HaloSpacing.s, bottom: 3, trailing: HaloSpacing.s))
+                .listRowInsets(EdgeInsets(top: 3, leading: HaloPaperPanel.inset + HaloSpacing.xs, bottom: 3, trailing: HaloPaperPanel.inset + HaloSpacing.xs))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         } else {
@@ -582,6 +645,7 @@ public struct AvatarView: View {
     let ref: MediaRef?
     let size: CGFloat
     let showsOuterFrame: Bool
+    let inToolbar: Bool
     let cached: (@MainActor (MediaRef) -> Data?)?
     let load: @Sendable (MediaRef) async -> Data?
     @State private var data: Data?
@@ -591,6 +655,7 @@ public struct AvatarView: View {
         ref: MediaRef?,
         size: CGFloat = 44,
         showsOuterFrame: Bool = false,
+        inToolbar: Bool = false,
         cached: (@MainActor (MediaRef) -> Data?)? = nil,
         load: @escaping @Sendable (MediaRef) async -> Data?
     ) {
@@ -598,13 +663,14 @@ public struct AvatarView: View {
         self.ref = ref
         self.size = size
         self.showsOuterFrame = showsOuterFrame
+        self.inToolbar = inToolbar
         self.cached = cached
         self.load = load
         _data = State(initialValue: ref.flatMap { cached?($0) })
     }
 
     public var body: some View {
-        AvatarCircle(name: name, imageData: data, size: size, showsOuterFrame: showsOuterFrame)
+        AvatarCircle(name: name, imageData: data, size: size, showsOuterFrame: showsOuterFrame, inToolbar: inToolbar)
             .onAppear {
                 LaunchTrace.noteLimited("avatar:appear", limit: 20)
             }

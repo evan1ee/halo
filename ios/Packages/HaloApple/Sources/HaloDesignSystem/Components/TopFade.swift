@@ -8,11 +8,22 @@ public extension View {
     ///
     /// Halo's bars have no background and no scroll-edge blur, so without this the clock and battery sit directly on whatever
     /// text or photo passes under them. Apply to the scroll view itself.
-    ///
-    /// - Parameter surface: what the scrolled content lies on, and so fades into.
+    /// `surface` is what the scrolled content lies on, and so fades into.
     func haloTopFade(_ surface: HaloTopFade.Surface = .plain) -> some View {
         modifier(HaloTopFadeModifier(surface: surface))
     }
+
+    /// Says the view is a side column (sidebar or inspector) drawn on the system's glass.
+    ///
+    /// Such a column has no colour of its own to fade into: the fades drew a white or black band across it. Inside it they
+    /// are off and the system's own scroll-edge effect is used.
+    func haloGlassColumn(_ isGlassColumn: Bool = true) -> some View {
+        environment(\.isGlassColumn, isGlassColumn)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var isGlassColumn = false
 }
 
 /// The shape of `haloTopFade()`, public so a test can pin that the clock's half of the bar stays covered.
@@ -58,12 +69,14 @@ public extension View {
 
 private struct HaloTopFadeModifier: ViewModifier {
     let surface: HaloTopFade.Surface
+    @Environment(\.isGlassColumn) private var isGlassColumn
+    @Environment(\.haloPaper) private var paper
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         content
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectHidden(!isGlassColumn, for: .top)
             .overlay(alignment: .top) {
                 GeometryReader { proxy in
                     let height = proxy.safeAreaInsets.top
@@ -80,12 +93,13 @@ private struct HaloTopFadeModifier: ViewModifier {
                                 .mask { gradient(HaloColor.mediaBackdrop) }
                             }
                         } else {
-                            gradient(surface.color)
+                            gradient(paper ? HaloColor.bgPrimary : surface.color)
                         }
                     }
                     .frame(height: height)
                     .offset(y: -height)
                 }
+                .opacity(isGlassColumn ? 0 : 1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
@@ -101,6 +115,8 @@ private struct HaloTopFadeModifier: ViewModifier {
 
 private struct HaloBottomFadeModifier: ViewModifier {
     let surface: HaloTopFade.Surface
+    @Environment(\.isGlassColumn) private var isGlassColumn
+    @Environment(\.haloPaper) private var paper
 
     func body(content: Content) -> some View {
         content
@@ -110,13 +126,14 @@ private struct HaloBottomFadeModifier: ViewModifier {
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         LinearGradient(
-                            stops: HaloBottomFade.stops.map { .init(color: surface.color.opacity($0.opacity), location: $0.location) },
+                            stops: HaloBottomFade.stops.map { .init(color: (paper ? HaloColor.bgPrimary : surface.color).opacity($0.opacity), location: $0.location) },
                             startPoint: .bottom, endPoint: .top
                         )
                         .frame(height: height)
                         .offset(y: proxy.safeAreaInsets.bottom)
                     }
                 }
+                .opacity(isGlassColumn ? 0 : 1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }

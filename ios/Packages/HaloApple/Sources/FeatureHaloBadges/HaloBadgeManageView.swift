@@ -13,7 +13,7 @@ public struct HaloBadgeManageView: View {
     public init(model: HaloBadgeRoomViewModel) { self.model = model }
 
     public var body: some View {
-        List {
+        HaloGroupedList {
             if model.canOfferSetUp {
                 Section { HaloBadgeSetUpCard(model: model).listRowInsets(EdgeInsets()) }
             }
@@ -114,7 +114,7 @@ struct HaloBadgeAdminView: View {
     @State private var revoking: HaloBadgeGrant?
 
     var body: some View {
-        List {
+        HaloGroupedList {
             if let record = model.badge(badgeID) {
                 Section { header(record) }
                 Section {
@@ -228,7 +228,7 @@ struct HaloBadgeRevokeSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 Section {
                     HStack(spacing: HaloSpacing.m) {
                         HaloBadgeArt(definition: grant.definition.definition, size: 56)

@@ -97,7 +97,7 @@ struct EmptyDetailCanvas: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: HaloSpacing.m) {
+            HStack(spacing: HaloSpacing.m) {
                 Image(systemName: symbol)
                     .font(HaloTypography.headline)
                     .foregroundStyle(HaloColor.accent)
@@ -118,7 +118,7 @@ struct EmptyDetailCanvas: View {
                                 .foregroundStyle(HaloColor.textSecondary)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
+                                .background(HaloSurfaceFill(), in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
                         }
                     }
                     Text(subtitle)
@@ -129,8 +129,8 @@ struct EmptyDetailCanvas: View {
                 }
             }
             .padding(HaloSpacing.m)
-            .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
+            .background(HaloSurfaceFill(), in: RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: HaloRadius.card, style: .continuous)
                     .strokeBorder(HaloColor.textSecondary.opacity(0.10), lineWidth: 0.5)
@@ -150,7 +150,7 @@ struct EmptyDetailCanvas: View {
                 .foregroundStyle(HaloColor.textPrimary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
+                .background(HaloSurfaceFill(), in: RoundedRectangle(cornerRadius: HaloRadius.small, style: .continuous))
             Text(label)
                 .font(HaloTypography.caption)
                 .foregroundStyle(HaloColor.textSecondary)

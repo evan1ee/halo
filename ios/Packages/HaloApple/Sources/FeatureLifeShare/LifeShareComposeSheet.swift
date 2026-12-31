@@ -15,7 +15,7 @@ struct LifeShareComposeSheet: View {
     var body: some View {
         NavigationStack {
             if let draft = model.draft {
-                Form {
+                HaloGroupedForm {
                     if let notice = model.notice, notice.kind == .failure {
                         Section {
                             HaloBanner(

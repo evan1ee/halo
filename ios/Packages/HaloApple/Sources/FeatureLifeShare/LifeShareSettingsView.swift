@@ -12,7 +12,7 @@ struct LifeShareSettingsView: View {
     @State private var addingRoom = false
 
     var body: some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 ForEach(LifeSignal.allCases, id: \.self) { signal in
                     Toggle(isOn: Binding(get: { model.policy.sharedSignals.contains(signal) },
@@ -144,7 +144,7 @@ struct RoomRuleView: View {
     @State private var confirmingStop = false
 
     var body: some View {
-        Form {
+        HaloGroupedForm {
             ForEach(LifeSignal.allCases, id: \.self) { signal in
                 Section {
                     Toggle(String(localized: "Allow sharing", bundle: .module),

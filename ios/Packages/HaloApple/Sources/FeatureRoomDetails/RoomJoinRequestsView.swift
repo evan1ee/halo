@@ -10,7 +10,7 @@ struct RoomJoinRequestsView: View {
     @State private var attempt = 0
 
     var body: some View {
-        List {
+        HaloGroupedList {
             if !model.requests.isEmpty {
                 Section {
                     ForEach(model.requests) { request in

@@ -108,12 +108,16 @@ struct RoomListInviteRow: View {
 /// The chat list's status capsule: a short line, and a card below it when there is something to act on.
 struct RoomListHeaderCapsule: View {
     @Bindable var model: RoomListViewModel
+    /// The filter chips stand in the list below (iPad and Mac sidebar), so the capsule leaves the filter to them.
+    var filterShownInList = false
     @State private var showingDetails = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var status: RoomListViewModel.HeaderStatus? { model.headerStatus(filterShownInList: filterShownInList) }
+
     var body: some View {
         Group {
-            if let status = model.headerStatus {
+            if let status {
                 if status.kind == .filter {
                     Button { model.showAllChats() } label: { label(status) }
                         .buttonStyle(.plain)
@@ -133,11 +137,11 @@ struct RoomListHeaderCapsule: View {
                 }
             }
         }
-        .accessibilityIdentifier(Self.identifier(model.headerStatus?.kind))
+        .accessibilityIdentifier(Self.identifier(status?.kind))
         .onChange(of: model.headerHasDetails) { _, hasDetails in if !hasDetails { showingDetails = false } }
         // The failure shows above the search field, which the card would keep dimmed and out of VoiceOver's reach.
         .onChange(of: model.actionFailure?.id) { _, id in if id != nil { showingDetails = false } }
-        .onChange(of: model.headerStatus?.spoken) { _, text in
+        .onChange(of: status?.spoken) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
     }

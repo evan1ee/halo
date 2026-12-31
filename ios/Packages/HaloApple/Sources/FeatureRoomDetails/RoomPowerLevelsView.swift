@@ -44,7 +44,7 @@ struct RoomPowerLevelsView: View {
     }
 
     private func form(usersDefault: Int64) -> some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 thresholdPicker(String(localized: "Send messages", bundle: .module), keyPath: \.eventsDefault, usersDefault: usersDefault, id: "pl-eventsDefault")
                 thresholdPicker(String(localized: "Change room settings", bundle: .module), keyPath: \.stateDefault, usersDefault: usersDefault, id: "pl-stateDefault")

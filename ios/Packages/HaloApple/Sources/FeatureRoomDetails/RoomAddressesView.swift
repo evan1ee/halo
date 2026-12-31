@@ -26,7 +26,7 @@ struct RoomAddressesView: View {
     }
 
     private func list(_ addresses: RoomAddresses) -> some View {
-        List {
+        HaloGroupedList {
             Section {
                 if addresses.entries.isEmpty {
                     Text("This chat has no address yet.", bundle: .module).font(HaloTypography.body).foregroundStyle(HaloColor.textSecondary)

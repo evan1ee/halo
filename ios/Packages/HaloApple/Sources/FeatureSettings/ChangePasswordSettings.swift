@@ -81,7 +81,7 @@ struct ChangePasswordView: View {
     init(actions: ChangePasswordActions) { _model = State(initialValue: ChangePasswordModel(actions: actions)) }
 
     var body: some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 SecureField(String(localized: "Current password", bundle: .module), text: $model.current)
                     .textContentType(.password)

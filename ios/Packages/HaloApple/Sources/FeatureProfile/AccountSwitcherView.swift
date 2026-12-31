@@ -75,7 +75,7 @@ public struct AccountSwitcherView: View {
 
     public var body: some View {
         NavigationStack {
-            List {
+            HaloGroupedList {
                 Section {
                     ForEach(rows) { row in
                         Button {

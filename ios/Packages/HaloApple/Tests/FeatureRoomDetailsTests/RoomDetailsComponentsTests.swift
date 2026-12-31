@@ -3,6 +3,9 @@ import HaloDesignSystem
 import HaloDomain
 import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FeatureRoomDetails
 
 @Suite("Room Info Proposal A components (ROOM_MANAGEMENT §5)")
@@ -89,6 +92,26 @@ struct RoomDetailsComponentsTests {
             renderer.scale = 2
             #expect(renderer.uiImage != nil)
         }
+    }
+
+    @MainActor
+    @Test("a value that doesn't fit beside its title goes under it instead of squeezing the title")
+    func narrowRowStacksItsValue() {
+        func height(_ value: String?, width: CGFloat) -> CGFloat {
+            let row = RoomDetailsRow(systemImage: "bell", tone: .blue, title: "Notifications", value: value)
+                .environment(\.dynamicTypeSize, .large)
+            return UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+        let long = RoomNotificationChoice.mentionsAndKeywords.rowTitle
+        #expect(height(long, width: 500) == height(nil, width: 500), "one line where there is room")
+        #expect(height(long, width: 240) > height(nil, width: 240), "two lines in the narrow info panel")
+        #expect(height(nil, width: 240) == height(nil, width: 500), "the title itself never wraps there")
+    }
+
+    @Test("every notification choice has its own title in the row")
+    func notificationChoiceTitles() {
+        let titles = [RoomNotificationChoice.allMessages, .mentionsAndKeywords, .mute].map(\.rowTitle)
+        #expect(Set(titles).count == 3 && titles.allSatisfy { !$0.isEmpty })
     }
     #endif
 }
