@@ -26,12 +26,24 @@ describe('ScheduledSendModal', () => {
     vi.mocked(api.fetchDelayedEventCapabilities).mockResolvedValue({ enabled: true, maxDelayMs: 86_400_000 });
   });
 
-  it("shows this room's encrypted message with its send time", async () => {
+  it("shows this room's encrypted message", async () => {
     vi.mocked(api.listScheduledEvents).mockResolvedValue([waiting(), waiting({ delayId: 'd2', roomId: '!other:h' })]);
     open();
     expect(await screen.findByText('Waiting (1)')).toBeInTheDocument();
     expect(screen.getByText('Encrypted message')).toBeInTheDocument();
-    expect(screen.getByText(new Date(sendAtMs).toLocaleString())).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a second before it', -1_000],
+    ['exactly', 0],
+    ['a second after it', 1_000],
+  ])('shows the minute that was picked when the server has it %s', async (_name, offset) => {
+    const picked = new Date(2026, 11, 31, 16, 13).getTime();
+    vi.mocked(api.listScheduledEvents).mockResolvedValue([waiting({ sendAtMs: picked + offset })]);
+    open();
+    const label = new Date(picked).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    expect(label).toContain(':13');
+    expect(await screen.findByText(label)).toBeInTheDocument();
   });
 
   it.each([['Cancel', 'cancel'], ['Send now', 'send']] as const)('%s removes the row', async (title, action) => {
