@@ -10,7 +10,9 @@ import { CROSS_SIGNING_SECRETS, isOffline, type RecoveryKeyHolder } from './reco
  */
 export type IdentityState = 'none' | 'unfinished' | 'set';
 
-export type IdentityErrorCode = 'exists' | 'unsupportedAuth' | 'cryptoNotReady' | 'offline' | 'failed' | 'busy' | 'cancelled';
+/** `incomplete`: a reset replaced the identity, but a later step failed, so the new recovery key may or may not work. */
+export type IdentityErrorCode =
+  | 'exists' | 'unsupportedAuth' | 'cryptoNotReady' | 'offline' | 'failed' | 'busy' | 'cancelled' | 'incomplete';
 
 export class IdentityError extends Error {
   readonly code: IdentityErrorCode;
@@ -108,8 +110,8 @@ export async function setUpIdentity(
 /**
  * Replaces the account's cross-signing identity, resets the key backup, and creates fresh
  * secret storage encrypted with `recoveryKey`. Unlike `setUpIdentity`, this explicitly
- * overwrites an existing identity and warns callers that older encrypted history stays unreadable
- * without the previous recovery key.
+ * overwrites an existing identity. The old backup is deleted, so messages that only it could open are lost
+ * and the previous recovery key opens nothing. Fails with `incomplete` once the old identity is gone.
  */
 export async function resetIdentity(
   client: MatrixClient,
@@ -120,12 +122,16 @@ export async function resetIdentity(
   const ensureActive = () => {
     if (!attempt.isActive()) throw new IdentityError('cancelled');
   };
+  let replaced = false;
   try {
     const crypto = requireCrypto(client);
     ensureActive();
     // Not `bootstrapCrossSigning`: that publishes the new identity, then fails to store it under the old recovery key, which
     // nobody typed. This changes nothing until the server accepts the new identity, then removes the old recovery key and backup.
-    await crypto.resetEncryption((upload) => authoriseReset(client, attempt, ensureActive, upload));
+    await crypto.resetEncryption(async (upload) => {
+      await authoriseReset(client, attempt, ensureActive, upload);
+      replaced = true;
+    });
     ensureActive();
     await crypto.bootstrapSecretStorage({
       setupNewSecretStorage: true,
@@ -137,6 +143,8 @@ export async function resetIdentity(
     ensureActive();
     if (result.state !== 'set' || !(await crypto.isCrossSigningReady())) throw new IdentityError('failed');
   } catch (err) {
+    // The caller must show the new key all the same: nothing else can.
+    if (replaced && attempt.isActive()) throw new IdentityError('incomplete', err);
     throw asIdentityError(err);
   } finally {
     holder.clear();

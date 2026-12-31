@@ -289,4 +289,30 @@ describe('resetIdentity', () => {
     expect(account.server.masterKey).toBe(OURS);
     expect(await account.state()).toBe('set');
   });
+
+  it.each<[string, (account: Account) => void]>([
+    ['the new recovery key couldn’t be stored', ({ crypto }) => { crypto.bootstrapSecretStorage.mockRejectedValueOnce(new ConnectionError('offline')); }],
+    ['the last check failed', ({ crypto }) => { crypto.isCrossSigningReady.mockRejectedValueOnce(new ConnectionError('offline')); }],
+  ])('says that the identity is already replaced when %s', async (_, arrange) => {
+    const account = fakeAccount();
+    await account.complete();
+    arrange(account);
+    await expect(account.reset()).rejects.toMatchObject({ code: 'incomplete' });
+    expect(account.server.masterKey).toBe(NEW);
+  });
+
+  it('is an ordinary failure while the old identity is still there', async () => {
+    const account = fakeAccount();
+    await account.complete();
+    account.server.uploadAnswers = [() => new ConnectionError('offline')];
+    await expect(account.reset()).rejects.toMatchObject({ code: 'offline' });
+    expect(account.server.masterKey).toBe(OURS);
+  });
+
+  it('hands no key to a session that has ended', async () => {
+    const account = fakeAccount();
+    await account.complete();
+    account.crypto.bootstrapSecretStorage.mockImplementationOnce(async () => { account.end(); });
+    await expect(account.reset()).rejects.toMatchObject({ code: 'cancelled' });
+  });
 });

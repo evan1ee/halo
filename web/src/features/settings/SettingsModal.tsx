@@ -369,6 +369,7 @@ export function SettingsModal({ open, onOpenChange, onSetUpIdentity, onOpenProfi
           <AdvancedSettingsSections
             onOpenProfile={() => onOpenProfile?.()}
             onOpenAccounts={() => onOpenAccounts?.()}
+            onIdentityChanged={() => setRecoveries((count) => count + 1)}
           />
 
           {statusMsg && (
