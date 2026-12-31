@@ -1,11 +1,12 @@
 import { ConnectionError, MatrixError, type MatrixClient } from 'matrix-js-sdk';
 import { decodeRecoveryKey, encodeRecoveryKey, type CreateSecretStorageOpts } from 'matrix-js-sdk/lib/crypto-api/index.js';
 import { describe, expect, it, vi } from 'vitest';
-import { createRecoveryKey, identityState, setUpIdentity } from '../identity';
+import { createRecoveryKey, identityState, resetIdentity, setUpIdentity } from '../identity';
 import { RecoveryKeyHolder } from '../recovery';
 
 const KEY = encodeRecoveryKey(new Uint8Array(32).map((_, index) => index + 1))!;
 const OURS = 'our-master-key';
+const NEW = 'our-new-master-key';
 const SECRETS = ['m.cross_signing.master', 'm.cross_signing.self_signing', 'm.cross_signing.user_signing'];
 const notFound = () => new MatrixError({ errcode: 'M_NOT_FOUND' }, 404);
 const challenge = (stages: string[], errcode?: string) => new MatrixError({ errcode, session: 'uia', flows: [{ stages }] }, 401);
@@ -43,6 +44,14 @@ function fakeAccount() {
       device.masterKey = OURS;
       await opts.authUploadDeviceSigningKeys(upload);
     }),
+    /** Like the SDK's: nothing changes until the server took the new identity, then the old recovery key and backup go. */
+    resetEncryption: vi.fn(async (authorise: (send: typeof upload) => Promise<void>) => {
+      await authorise(upload);
+      calls.push('identity replaced');
+      server.masterKey = device.masterKey = NEW;
+      server.accountData = {};
+      makeBackup();
+    }),
     resetKeyBackup: vi.fn(async () => {
       calls.push('backup');
       makeBackup();
@@ -77,6 +86,7 @@ function fakeAccount() {
     withoutCrypto: () => { cryptoApi = undefined; },
     state: () => identityState(client),
     setUp: () => setUpIdentity(client, holder, KEY, { isActive: () => active, requestPassword }),
+    reset: () => resetIdentity(client, holder, KEY, { isActive: () => active, requestPassword }),
     /** The device holds the identity, and a recovery key opens it. */
     async complete() {
       server.masterKey = device.masterKey = OURS;
@@ -252,5 +262,31 @@ describe('setUpIdentity', () => {
     account.crypto.bootstrapSecretStorage.mockImplementation(async (opts) => { await store(opts); throw new ConnectionError('offline'); });
     await expect(account.setUp()).rejects.toMatchObject({ code: 'offline' });
     expect(await account.unlocked()).toBe(false);
+  });
+});
+
+describe('resetIdentity', () => {
+  it('replaces the identity, then stores it under the new recovery key', async () => {
+    const account = fakeAccount();
+    await account.complete();
+    account.server.uploadAnswers = [() => challenge(['m.login.password'])];
+    await account.reset();
+    expect(account.requestPassword.mock.calls).toEqual([[false]]);
+    expect(account.calls).toEqual(['identity replaced', 'recovery key, unlocked: true']);
+    // It would publish the new identity and then fail for want of the old recovery key.
+    expect(account.crypto.bootstrapCrossSigning).not.toHaveBeenCalled();
+    expect(await account.state()).toBe('set');
+    expect(await account.unlocked()).toBe(false);
+  });
+
+  it('changes nothing when the person gives up on the password', async () => {
+    const account = fakeAccount();
+    await account.complete();
+    account.server.uploadAnswers = [() => challenge(['m.login.password'])];
+    account.requestPassword.mockResolvedValueOnce(null);
+    await expect(account.reset()).rejects.toMatchObject({ code: 'cancelled' });
+    expect(account.calls).toEqual([]);
+    expect(account.server.masterKey).toBe(OURS);
+    expect(await account.state()).toBe('set');
   });
 });

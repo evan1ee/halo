@@ -3,7 +3,7 @@
 import type { MatrixClient } from 'matrix-js-sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { createAccount, deactivate, signInDevice } from '../../../e2e/support/recoveryAccount.mjs';
-import { createRecoveryKey, identityState, setUpIdentity } from '../identity';
+import { createRecoveryKey, identityState, resetIdentity, setUpIdentity } from '../identity';
 import { recover, RecoveryKeyHolder } from '../recovery';
 
 const attempt = {
@@ -13,8 +13,7 @@ const attempt = {
 
 describe.skipIf(process.env.HALO_LIVE_SYNAPSE !== '1')('setUpIdentity, against local Synapse', { timeout: 60_000 }, () => {
   /** Each test has its own account, so they can run side by side. */
-  function newAccount(onTestFinished: (cleanup: () => Promise<void>) => void) {
-    const account = createAccount();
+  function newAccount(onTestFinished: (cleanup: () => Promise<void>) => void, account = createAccount()) {
     const clients: MatrixClient[] = [];
     onTestFinished(async () => {
       for (const client of clients) client.stopClient();
@@ -66,8 +65,8 @@ describe.skipIf(process.env.HALO_LIVE_SYNAPSE !== '1')('setUpIdentity, against l
       setupNewCrossSigning: true,
       authUploadDeviceSigningKeys: async () => { throw new Error('Connection lost'); },
     })).rejects.toThrow('Connection lost');
-    // This device now takes its own unpublished keys for an identity.
-    expect(await crypto.isCrossSigningReady()).toBe(true);
+    // Keys that were never published don't pass for an identity here.
+    expect(await crypto.isCrossSigningReady()).toBe(false);
     expect(await identityState(client)).toBe('none');
     await setUpIdentity(client, holder, await createRecoveryKey(client), attempt);
     expect(await identityState(client)).toBe('set');
@@ -102,6 +101,38 @@ describe.skipIf(process.env.HALO_LIVE_SYNAPSE !== '1')('setUpIdentity, against l
     expect(await identityState(client)).toBe('unfinished');
     const key = await createRecoveryKey(client);
     await setUpIdentity(client, holder, key, attempt);
+    const other = await newDevice();
+    expect(await recover(other.client, other.holder, key, attempt)).toMatchObject({ verified: true, history: { state: 'restored' } });
+  });
+
+  it.concurrent('replaces an identity that has a recovery key, and only the new key opens it', async ({ onTestFinished }) => {
+    const account = createAccount();
+    const newDevice = newAccount(onTestFinished, account);
+    const { client, holder } = await newDevice();
+    const oldKey = await createRecoveryKey(client);
+    await setUpIdentity(client, holder, oldKey, attempt);
+    const oldIdentity = await masterKey(client);
+
+    const newKey = await createRecoveryKey(client);
+    await resetIdentity(client, holder, newKey, { isActive: () => true, requestPassword: async () => account.password });
+    expect(await identityState(client)).toBe('set');
+    expect(await masterKey(client)).not.toEqual(oldIdentity);
+
+    const other = await newDevice();
+    await expect(recover(other.client, other.holder, oldKey, attempt)).rejects.toMatchObject({ code: 'wrongKey' });
+    expect(await recover(other.client, other.holder, newKey, attempt)).toMatchObject({ verified: true, history: { state: 'restored' } });
+  });
+
+  it.concurrent('keeps the identity and its recovery key when the person gives up on the password', async ({ onTestFinished }) => {
+    const newDevice = newAccount(onTestFinished);
+    const { client, holder, crypto } = await newDevice();
+    const key = await createRecoveryKey(client);
+    await setUpIdentity(client, holder, key, attempt);
+    const identity = await masterKey(client);
+    await expect(resetIdentity(client, holder, await createRecoveryKey(client), { isActive: () => true, requestPassword: async () => null }))
+      .rejects.toMatchObject({ code: 'cancelled' });
+    expect(await masterKey(client)).toEqual(identity);
+    expect(await crypto.isCrossSigningReady()).toBe(true);
     const other = await newDevice();
     expect(await recover(other.client, other.holder, key, attempt)).toMatchObject({ verified: true, history: { state: 'restored' } });
   });
