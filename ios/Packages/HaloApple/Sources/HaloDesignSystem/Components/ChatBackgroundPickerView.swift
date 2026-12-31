@@ -210,7 +210,7 @@ public struct ChatBackgroundPickerView: View {
                 .padding(HaloSpacing.l)
             }
         }
-        .background(HaloColor.bgSecondary)
+        .background(HaloPageFill())
         .accessibilityIdentifier(accessibilityID)
         .haloFeedback(.reaction, trigger: effectiveBackdrop)
         .onChange(of: picked) { _, item in

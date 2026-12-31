@@ -29,6 +29,7 @@ struct CoinLedgerDetailView: View {
     var focus: Int64?
     @State private var action: CoinAction?
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.haloPaper) private var paper
 
     var body: some View {
         content
@@ -44,7 +45,7 @@ struct CoinLedgerDetailView: View {
     private var content: some View {
         if let ledger = model.ledger(id) {
             let currency = ledger.state.currency
-            ScrollViewReader { proxy in List {
+            ScrollViewReader { proxy in HaloGroupedList {
                 Section {
                     LabeledContent(String(localized: "Your balance", bundle: .module)) {
                         CoinBalanceText(balance: ledger.myBalance, currency: currency)
@@ -76,7 +77,7 @@ struct CoinLedgerDetailView: View {
                             CoinHistoryRow(model: model, entry: entry, currency: currency)
                         }
                         .accessibilityElement(children: .combine)
-                        .listRowBackground(entry.position.seq == focus ? HaloColor.accent.opacity(0.15) : nil)
+                        .listRowBackground(entry.position.seq == focus ? HaloColor.accent.opacity(0.15) : (paper ? HaloColor.paperCard : nil))
                         .accessibilityAddTraits(entry.position.seq == focus ? .isSelected : [])
                         .accessibilityIdentifier(entry.position.seq == focus ? "coin-history-focus" : "coin-history-\(entry.position.seq)")
                         .id(entry.position.seq)
@@ -147,6 +148,7 @@ struct CoinHintField: View {
     var axis: Axis = .horizontal
     let identifier: String
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.haloPaper) private var paper
 
     var body: some View {
         VStack(alignment: .leading, spacing: HaloSpacing.xs) {
@@ -183,7 +185,7 @@ struct CoinActionSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 if action != .burn {
                     Section(String(localized: "To", bundle: .module)) {
                         if action == .mint {
@@ -309,7 +311,7 @@ struct CoinCreateSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 // A menu with its own label, which wraps (a menu picker's label is cut at the accessibility text sizes).
                 Section(String(localized: "Chat", bundle: .module)) {
                     Menu {

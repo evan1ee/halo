@@ -98,7 +98,7 @@ struct NotificationKeywordsView: View {
     }
 
     private var list: some View {
-        List {
+        HaloGroupedList {
             Section {
                 HStack {
                     TextField(String(localized: "New keyword", bundle: .module), text: $model.draft)

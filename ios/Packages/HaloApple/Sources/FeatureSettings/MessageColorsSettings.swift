@@ -38,7 +38,7 @@ struct MessageColorsSettingsView: View {
             }
             .padding(HaloSpacing.l)
         }
-        .background(HaloColor.bgSecondary)
+        .background(HaloPageFill())
         .settingsSubpageChrome(title: String(localized: "Message colors", bundle: .module))
         .haloFeedback(.reaction, trigger: current)
     }

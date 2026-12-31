@@ -863,6 +863,20 @@ struct RoomListHeaderStatusTests {
         #expect(model.filter == .all && model.headerStatus?.kind == .invitations)
     }
 
+    @Test("beside the sidebar's filter chips the capsule doesn't repeat the filter, and still tells of the rest")
+    func filterChipsReplaceTheCapsule() async throws {
+        let model = try await makeRig().model
+        model.connectionChanged(.connected)
+        model.filter = .unread
+        #expect(model.headerStatus(filterShownInList: true)?.kind == .invitations)
+        model.filter = .invites
+        #expect(model.headerStatus(filterShownInList: true) == nil, "the invitations are the list itself")
+        model.setFocus(.people)
+        #expect(model.headerStatus(filterShownInList: true)?.kind == .focus, "no chip tells of a Focus")
+        model.connectionChanged(.offline(.serverUnreachable))
+        #expect(model.headerStatus(filterShownInList: true)?.kind == .connection(isWarning: true))
+    }
+
     @Test("a failure names the action and the chat, stays out of the header, and Try again repeats the same change")
     func failureAndRetry() async throws {
         let rig = try await makeRig()

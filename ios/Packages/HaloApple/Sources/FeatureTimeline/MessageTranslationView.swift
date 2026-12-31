@@ -25,7 +25,7 @@ struct MessageTranslationView: View {
             Label(String(localized: "Translated from \(Self.name(translation.languages.source))", bundle: .module), systemImage: "translate")
                 .labelStyle(BubbleLabelStyle())
                 .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
+                .foregroundStyle(HaloBubbleSecondaryInk())
                 .timelineMetadata()
             Text(translation.text)
                 .font(HaloTypography.body)
@@ -44,7 +44,7 @@ struct MessageTranslationView: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(HaloTypography.caption)
-            .foregroundStyle(HaloColor.textSecondary)
+            .foregroundStyle(HaloBubbleSecondaryInk())
             .fixedSize(horizontal: false, vertical: true)
             .timelineMetadata()
             .accessibilityIdentifier("translation-note")
@@ -56,7 +56,7 @@ struct MessageTranslationView: View {
             Label(String(localized: "Try again", bundle: .module), systemImage: "arrow.clockwise")
                 .labelStyle(BubbleLabelStyle())
                 .font(HaloTypography.captionEmphasis)
-                .foregroundStyle(HaloColor.accent)
+                .foregroundStyle(HaloBubbleAccentInk())
                 .frame(minHeight: 44)
                 .contentShape(.rect)
         }

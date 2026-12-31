@@ -85,7 +85,7 @@ struct DeactivateAccountView: View {
     }
 
     var body: some View {
-        Form {
+        HaloGroupedForm {
             Section {
                 Text("Deactivating your account is permanent. You will be signed out of all devices, removed from your rooms, and your username cannot be reused.", bundle: .module)
                     .font(HaloTypography.subheadline)

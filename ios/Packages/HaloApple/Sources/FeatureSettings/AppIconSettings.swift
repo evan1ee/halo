@@ -116,7 +116,7 @@ struct AppIconSettingsView: View {
             }
             .padding(HaloSpacing.l)
         }
-        .background(HaloColor.bgSecondary)
+        .background(HaloPageFill())
         .settingsSubpageChrome(title: String(localized: "App icon", bundle: .module))
         .sensoryFeedback(trigger: model.outcome) { _, outcome in
             switch outcome {

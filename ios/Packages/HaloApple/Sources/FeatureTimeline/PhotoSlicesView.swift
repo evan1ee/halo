@@ -159,7 +159,6 @@ private struct PhotoSlice: View {
                 }
             }
             .contentShape(.rect)
-            .modifier(ScrollSafeLongPressModifier(enabled: hasActions, onTrigger: { onPresent(.actions) }))
             .modifier(MessageDesktopActionsModifier(
                 row: row,
                 model: model,

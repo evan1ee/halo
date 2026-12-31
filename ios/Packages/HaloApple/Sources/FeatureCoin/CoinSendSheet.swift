@@ -81,7 +81,7 @@ public struct CoinSendSheet: View {
 
     private func form(_ ledger: CoinWalletLedger) -> some View {
         let currency = ledger.state.currency
-        return Form {
+        return HaloGroupedForm {
             Section(String(localized: "Points", bundle: .module)) {
                 if here.count > 1 {
                     // A menu with its own label, which wraps at the accessibility text sizes (a menu picker's label is cut).

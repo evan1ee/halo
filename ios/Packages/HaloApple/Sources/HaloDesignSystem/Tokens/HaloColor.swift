@@ -46,6 +46,15 @@ public enum HaloColor {
     /// The lighter card a reply quotes its original in, inside either bubble (`bubble.quote`).
     public static let bubbleQuote = Color("BubbleQuote", bundle: .module)
 
+    /// The person's own text bubble in the Paper look of iPad and Mac: solid blue with `onPaperOwn` text (`paper.own`).
+    public static let paperOwn = Color("PaperOwn", bundle: .module)
+    /// Text on `paperOwn`, which is dark enough for white in both appearances (`onAccent` turns dark in dark mode).
+    public static let onPaperOwn = Color.white
+    /// The person's own polls, files and cards in the Paper look: pale, so what they hold keeps its ink (`paper.ownCard`).
+    public static let paperOwnCard = Color("PaperOwnCard", bundle: .module)
+    /// A surface on white paper: others' cards, fields and chips, where a phone uses grey (`paper.card`).
+    public static let paperCard = Color("PaperCard", bundle: .module)
+
     /// Full-screen media viewer backdrop (always dark for photo/video legibility).
     public static let mediaBackdrop = Color.black
     /// Translucent dark scrim behind media chrome and duration badges.

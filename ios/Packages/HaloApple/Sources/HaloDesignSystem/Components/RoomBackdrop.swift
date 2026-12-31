@@ -389,6 +389,7 @@ private struct ComposerGlassModifier: ViewModifier {
     let cornerRadius: CGFloat
     let interactive: Bool
     @Environment(\.hasRoomBackdrop) private var hasBackdrop
+    @Environment(\.haloPaper) private var paper
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.haloGlassFallback) private var fallback
     @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
@@ -412,6 +413,11 @@ private struct ComposerGlassModifier: ViewModifier {
                         lineWidth: HaloAccessibility.strokeWidth(base: 0.75, contrast: contrast, legibilityWeight: legibilityWeight)
                     )
                 }
+        } else if paper && !hasBackdrop {
+            // Glass on white paper is white only while the window is active: macOS draws it grey in a window behind others.
+            content
+                .background { shape.fill(HaloColor.bgElevated).shadow(color: HaloColor.paperOwn.opacity(0.10), radius: 8, y: 2) }
+                .overlay { shape.strokeBorder(HaloColor.paperOwnCard) }
         } else {
             let tintOpacity = colorScheme == .dark ? 0.50 : 0.46
             content.glassEffect(

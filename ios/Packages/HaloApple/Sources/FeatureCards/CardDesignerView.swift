@@ -63,7 +63,7 @@ public struct CardDesignerView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
-            .background(HaloColor.bgSecondary)
+            .background(HaloPageFill())
             .navigationTitle(String(localized: "New card", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

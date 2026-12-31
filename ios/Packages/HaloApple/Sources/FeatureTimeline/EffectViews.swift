@@ -293,7 +293,23 @@ struct EffectsOverlay: View {
     var body: some View {
         if let playing = model.playing {
             EffectShow(request: playing, preferences: preferences, interactive: true) { model.finished(playing) }
-                .ignoresSafeArea()
+                .modifier(EffectStageModifier())
+        }
+    }
+}
+
+/// Fills the chat the reader sees, so an effect is centred on it.
+///
+/// On iPad and Mac a chat's page runs on beneath the sidebar, which counts as safe area on that side only. Ignoring it
+/// centred effects on the window, half a sidebar away from the chat. A phone on its side has equal insets, so there the
+/// effect still reaches both edges.
+struct EffectStageModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea(edges: abs(insets.leading - insets.trailing) < 1 ? .all : .vertical)
         }
     }
 }

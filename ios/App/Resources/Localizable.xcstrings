@@ -303,16 +303,6 @@
         }
       }
     },
-    "End-to-end encrypted" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "End-to-end encrypted"
-          }
-        }
-      }
-    },
     "Favourites" : {
       "localizations" : {
         "en" : {
@@ -829,16 +819,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search chats & messages"
-          }
-        }
-      }
-    },
-    "Search in chat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search in chat"
           }
         }
       }

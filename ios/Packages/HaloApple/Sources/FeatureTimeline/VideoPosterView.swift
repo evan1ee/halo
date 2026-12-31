@@ -155,7 +155,7 @@ struct VideoPosterView<Footer: View>: View {
             } else {
                 ZStack {
                     if let thumbnail = video.thumbnail {
-                        ThumbnailView(image: thumbnail, model: model, corners: HaloBubbleCorners(uniform: 0))
+                        ThumbnailView(image: thumbnail, model: model, corners: HaloBubbleCorners(uniform: 0), isDraggable: false)
                             .allowsHitTesting(false)
                     } else {
                         posterFallback

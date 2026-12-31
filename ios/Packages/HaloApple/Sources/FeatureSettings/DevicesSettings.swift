@@ -228,7 +228,7 @@ struct DevicesSettingsView: View {
                     message: String(localized: "Active devices for your account appear here.", bundle: .module)
                 )
             } else {
-                List {
+                HaloGroupedList {
                     if let error = model.error {
                         Section {
                             ErrorState(layout: .inline, title: String(localized: "Couldn't update devices", bundle: .module), message: error) {

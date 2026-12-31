@@ -42,7 +42,7 @@ struct RoomServerACLView: View {
     }
 
     private var form: some View {
-        List {
+        HaloGroupedList {
             if !model.isConfigured {
                 Section {
                     HaloBanner(

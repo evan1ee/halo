@@ -33,7 +33,7 @@ struct EditRoomSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 if let error {
                     Section {
                         HaloBanner(
@@ -287,7 +287,7 @@ struct RoomInviteSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            HaloGroupedList {
                 Section {
                     HStack(spacing: HaloSpacing.s) {
                         Image(systemName: "magnifyingglass")

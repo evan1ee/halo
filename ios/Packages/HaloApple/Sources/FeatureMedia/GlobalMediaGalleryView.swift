@@ -347,7 +347,7 @@ public struct GlobalMediaGalleryView: View {
     }
 
     private var filesList: some View {
-        List {
+        HaloGroupedList {
             if let roomID = model.selectedRoomID, let roomName = model.availableRooms.first(where: { $0.id == roomID })?.name {
                 Section {
                     HStack(spacing: HaloSpacing.s) {

@@ -48,7 +48,7 @@ struct RoomSettingPage<Value: Sendable & Hashable>: View {
     }
 
     private func list(_ current: Value) -> some View {
-        List {
+        HaloGroupedList {
             if !choices.contains(where: { $0.value == current }) {
                 Section(String(localized: "Now", bundle: .module)) {
                     Text(describe(current))

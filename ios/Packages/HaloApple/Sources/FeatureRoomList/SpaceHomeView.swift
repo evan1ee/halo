@@ -41,7 +41,7 @@ public struct SpaceHomeView: View {
     }
 
     public var body: some View {
-        List {
+        HaloGroupedList {
             if let topic = model.summary?.topic, !topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Section {
                     Text(topic)
@@ -253,7 +253,7 @@ public struct SpaceHomeView: View {
 
     private var editDetailsSheet: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 if model.canEditName {
                     TextField(String(localized: "Space name", bundle: .module), text: $editName)
                 }
@@ -302,7 +302,7 @@ public struct SpaceHomeView: View {
 
     private var inviteSheet: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 TextField(String(localized: "@user:example.org", bundle: .module), text: $inviteUserID)
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
@@ -333,7 +333,7 @@ public struct SpaceHomeView: View {
 
     private var addRoomSheet: some View {
         NavigationStack {
-            List {
+            HaloGroupedList {
                 Section {
                     Toggle(String(localized: "Mark as suggested", bundle: .module), isOn: $addAsSuggested)
                 }

@@ -14,7 +14,7 @@ public struct NewPackView: View {
 
     public var body: some View {
         NavigationStack {
-            Form {
+            HaloGroupedForm {
                 nameSection
                 picturesSection
                 statusSection

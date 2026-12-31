@@ -144,7 +144,11 @@ public final class RoomListViewModel {
 
     /// The header capsule's status. Trouble with the connection comes first (nothing else can be acted on meanwhile), then
     /// what narrows the list (a Focus, else the person's own filter), then invitations. `nil` hides the capsule.
-    public var headerStatus: HeaderStatus? {
+    public var headerStatus: HeaderStatus? { headerStatus(filterShownInList: false) }
+
+    /// `filterShownInList`: the sidebar's filter chips already mark the person's own filter, so the capsule doesn't repeat it
+    /// and is free for waiting invitations.
+    func headerStatus(filterShownInList: Bool) -> HeaderStatus? {
         let invites = inviteRows.count
         if let syncNotice {
             return HeaderStatus(
@@ -155,12 +159,12 @@ public final class RoomListViewModel {
             let title = String(localized: "Showing \(chats.title.lowercased()) only", bundle: .module)
             return HeaderStatus(kind: .focus, icon: "moon.fill", title: title, spoken: title, otherInvitations: invites)
         }
-        if filter != .all {
+        if filter != .all, !filterShownInList {
             return HeaderStatus(
                 kind: .filter, icon: "line.3.horizontal.decrease", title: filter.title,
                 spoken: String(localized: "Showing only \(filter.title)", bundle: .module), otherInvitations: filter == .invites ? 0 : invites)
         }
-        guard invites > 0 else { return nil }
+        guard invites > 0, filter != .invites else { return nil }
         let title = String(localized: "\(invites) invitations", bundle: .module)
         return HeaderStatus(kind: .invitations, icon: "envelope.open.fill", title: title, spoken: title, otherInvitations: 0)
     }

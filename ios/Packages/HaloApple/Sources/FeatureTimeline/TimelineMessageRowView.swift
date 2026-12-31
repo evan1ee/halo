@@ -345,8 +345,8 @@ struct MessageFooterMetadataView: View {
     var onDarkMedia = false
     let onShowReaders: () -> Void
 
-    private var metadataForeground: Color {
-        onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary
+    private var metadataForeground: AnyShapeStyle {
+        onDarkMedia ? AnyShapeStyle(HaloColor.mediaOverlayForeground) : AnyShapeStyle(HaloBubbleSecondaryInk())
     }
 
     var body: some View {
@@ -439,6 +439,7 @@ private struct MessageExternalFooterView: View {
 private struct MessageTextBodyView: View {
     let row: TimelineRow
     let model: TimelineViewModel
+    @Environment(\.haloOnSolidBubble) private var onSolidBubble
 
     var body: some View {
         if let richText = row.richText {
@@ -448,7 +449,8 @@ private struct MessageTextBodyView: View {
                 loadEmoticon: { mxc in await model.emoticonData(for: mxc) }
             )
         } else {
-            Text(row.styled ?? AttributedString(row.text))
+            let words = row.styled ?? AttributedString(row.text)
+            Text(onSolidBubble ? words.underliningLinks() : words)
         }
     }
 }
@@ -465,6 +467,21 @@ private struct MessageTextBubbleView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.haloPaper) private var paper
+    @Environment(\.haloBubbleTheme) private var theme
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
+
+    private var style: HaloTextBubbleStyle {
+        .style(isOwn: row.style == .ownMessage, paper: paper, theme: theme, hasBackdrop: hasBackdrop)
+    }
+
+    private var fill: AnyShapeStyle {
+        switch style {
+        case .filled: AnyShapeStyle(bubbleFill)
+        case .solid: AnyShapeStyle(HaloColor.paperOwn)
+        case .bare: AnyShapeStyle(.clear)
+        }
+    }
 
     private var usesBubbleColumn: Bool {
         embedsSenderInsideBubble || (row.reply != nil && quotesInTextBubble)
@@ -515,11 +532,12 @@ private struct MessageTextBubbleView: View {
                     bodyAndFooter
                 }
             }
-            .padding(.horizontal, HaloSpacing.m)
-            .padding(.top, embedsSenderInsideBubble ? 7 : HaloSpacing.s)
-            .padding(.bottom, embedsFooterInsideBubble ? 7 : HaloSpacing.s)
-            .frame(maxWidth: horizontalSizeClass == .regular ? 520 : nil, alignment: .leading)
-            .background(bubbleFill, in: bubbleCorners.shape)
+            .haloTextBubbleInks(style)
+            .padding(.horizontal, style == .bare ? HaloSpacing.xs : HaloSpacing.m)
+            .padding(.top, style == .bare ? HaloSpacing.xxs : (embedsSenderInsideBubble ? 7 : HaloSpacing.s))
+            .padding(.bottom, style == .bare ? HaloSpacing.xxs : (embedsFooterInsideBubble ? 7 : HaloSpacing.s))
+            .haloHuggingMaxWidth(horizontalSizeClass == .regular ? HaloLayout.textBubbleMaxWidth : nil)
+            .background(fill, in: bubbleCorners.shape)
             .haloBackdropBase(corners: bubbleCorners)
             .haloContrastBorder(corners: bubbleCorners)
             .opacity(row.status == nil ? 1 : 0.6)
@@ -853,6 +871,9 @@ private struct MessageMediaAndCardStack: View {
 }
 
 private struct MessageRowContent: View {
+    @Environment(\.haloPaper) private var paper
+    @Environment(\.haloBubbleTheme) private var theme
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
     let row: TimelineRow
     let stack: [TimelineRow]
     let model: TimelineViewModel
@@ -978,12 +999,22 @@ private struct MessageRowContent: View {
         !isStack && row.eventID != nil && row.poll == nil && row.audio == nil && !row.showsInteractiveCard
     }
 
+    /// Text without a bubble reads from its first line, so on paper the picture stands beside the name, not under the run.
+    private var avatarLeadsRun: Bool {
+        HaloTextBubbleStyle.style(isOwn: false, paper: paper, theme: theme, hasBackdrop: hasBackdrop) == .bare
+    }
+
+    private var avatarAlignment: VerticalAlignment {
+        if isBareExpressive { return .bareMiddle }
+        return avatarLeadsRun ? .top : .bottom
+    }
+
     var body: some View {
         VStack(alignment: row.style == .ownMessage ? .trailing : .leading, spacing: HaloSpacing.xs) {
             // A bare emoji has no bubble to share a bottom edge with: the picture sits level with its middle.
-            HStack(alignment: isBareExpressive ? .bareMiddle : .bottom, spacing: 6) {
+            HStack(alignment: avatarAlignment, spacing: 6) {
                 if row.style == .message {
-                    if row.endsRun {
+                    if avatarLeadsRun ? !row.continuesRun : row.endsRun {
                         SenderAvatar(name: row.sender ?? "?", ref: row.avatar, model: model)
                     } else {
                         Color.clear.frame(width: SenderAvatar.messageSize, height: 1)
@@ -1018,7 +1049,6 @@ private struct MessageRowContent: View {
                     .alignmentGuide(.bareMiddle) { $0[VerticalAlignment.center] }
                     .contentShape(.rect)
                     // In a stack each slice has these for its own photo.
-                    .modifier(ScrollSafeLongPressModifier(enabled: hasActions && !isStack, onTrigger: onTriggerActions))
                     .modifier(MessageDesktopActionsModifier(
                         row: row,
                         model: model,
@@ -1030,7 +1060,8 @@ private struct MessageRowContent: View {
                         onShowSource: onShowSource,
                         onRequestDelete: onRequestDelete,
                         onRequestReport: onRequestReport,
-                        onSaveAsSticker: onSaveAsSticker
+                        onSaveAsSticker: onSaveAsSticker,
+                        isBareText: row.style == .message && hasTextBubble && !hasNonTextContentAbove && avatarLeadsRun
                     ))
                     .onTapGesture(count: 2) {
                         guard allowsDoubleTapReaction else { return }
@@ -1780,8 +1811,8 @@ struct DeliveryIndicator: View {
         }
     }
 
-    private var metadataForeground: Color {
-        onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary
+    private var metadataForeground: AnyShapeStyle {
+        onDarkMedia ? AnyShapeStyle(HaloColor.mediaOverlayForeground) : AnyShapeStyle(HaloBubbleSecondaryInk())
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1845,7 +1876,7 @@ struct ReceiptAvatars: View {
             if row.seenBy > row.readers.count {
                 Text("+\(row.seenBy - row.readers.count)")
                     .font(.caption2)
-                    .foregroundStyle(onDarkMedia ? HaloColor.mediaOverlayForeground : HaloColor.textSecondary)
+                    .foregroundStyle(onDarkMedia ? AnyShapeStyle(HaloColor.mediaOverlayForeground) : AnyShapeStyle(HaloBubbleSecondaryInk()))
                     .fixedSize()
             }
         }

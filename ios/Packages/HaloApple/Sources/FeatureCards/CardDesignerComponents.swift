@@ -81,7 +81,7 @@ struct CardDesignerPreviewStage: View {
                     .accessibilityHidden(true)
             }
         }
-        .background(HaloColor.bgSecondary)
+        .background(HaloPageFill())
     }
 }
 
