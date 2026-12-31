@@ -77,6 +77,28 @@ struct RedecryptionContractTests {
         try await SearchStage.wait(20, "the request on the first device") { if case .incomingRequest = firstPhase.last { true } else { false } }
     }
 
+    /// What an app that was closed meanwhile gets: the first news of the new device and its request in one sync. The device's keys
+    /// are read only after that, and the request must show then: on a quiet account no later sync brings anything (ADR-0050).
+    @Test("A request that arrives together with the first news of its device is heard at once, and the comparison finishes", .timeLimit(.minutes(3)))
+    func requestWithFirstNewsOfDevice() async throws {
+        let user = (env["HALO_FAULT_USER"] ?? "") + "h10"
+        let first = try await Device(user: user, name: "first")
+        _ = try await first.encryption.enableRecovery()
+        let firstPhase = Follower(first.encryption.verificationPhases())
+        try await first.pauseSync()
+
+        let second = try await Device(user: user, name: "second")
+        let secondPhase = Follower(second.encryption.verificationPhases()), statuses = Follower(second.encryption.statuses())
+        try await SearchStage.wait(60, "the encryption status") { statuses.last?.verification == .unverified }
+        try await second.encryption.requestDeviceVerification()
+
+        // The quietest account there is: one sync, and no other until the request is on the screen.
+        try await first.session.syncOnce()
+        try await SearchStage.wait(30, "the request on the first device") { if case .incomingRequest = firstPhase.last { true } else { false } }
+        try await first.session.startSync()
+        try await compare(second, secondPhase, with: first, firstPhase, statuses)
+    }
+
     /// Compares emoji on both devices; each approves once, as a person who was shown the emoji once does.
     private func verify(_ second: Device, with first: Device) async throws {
         let firstPhase = Follower(first.encryption.verificationPhases()), secondPhase = Follower(second.encryption.verificationPhases())
@@ -84,6 +106,14 @@ struct RedecryptionContractTests {
         try await SearchStage.wait(60, "the encryption status") { statuses.last?.verification == .unverified }
         try await second.encryption.requestDeviceVerification()
         try await SearchStage.wait(60, "the request on the first device") { if case .incomingRequest = firstPhase.last { true } else { false } }
+        try await compare(second, secondPhase, with: first, firstPhase, statuses)
+    }
+
+    /// From the request on the first device's screen to both devices verified.
+    private func compare(
+        _ second: Device, _ secondPhase: Follower<SessionVerificationPhase>, with first: Device, _ firstPhase: Follower<SessionVerificationPhase>,
+        _ statuses: Follower<EncryptionStatus>
+    ) async throws {
         try await first.encryption.acceptVerificationRequest()
         try await SearchStage.wait(60, "the same emoji on both devices") {
             guard case .comparingEmojis(let one) = firstPhase.last, case .comparingEmojis(let two) = secondPhase.last else { return false }
@@ -146,6 +176,15 @@ struct RedecryptionContractTests {
             try await session.startSync()
             self.session = session
             encryption = MatrixEncryptionPort(session: session)
+        }
+
+        /// Returns once no sync is under way. A stopped loop may still be inside a long poll, which would bring the next change alone,
+        /// so an account data change ends that poll, and the single pass waits for the loop.
+        func pauseSync() async throws {
+            await session.stopSync()
+            let user = try await session.signedInClient().userId()
+            try await SearchServer(session: session).call("PUT", "user/\(user)/account_data/one.mbm.halo.test.poke", ["at": UUID().uuidString])
+            try await session.syncOnce()
         }
 
         func status(until done: @escaping (EncryptionStatus) -> Bool) async throws -> EncryptionStatus {

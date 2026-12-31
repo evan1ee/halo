@@ -100,6 +100,17 @@ class SdkVersionMetadataTests(unittest.TestCase):
         problems = vd.validate_sdkversion_metadata(self.root)
         self.assertTrue(any("sdk_patch file not found" in p for p in problems))
 
+    def test_checks_the_other_patches_too(self) -> None:
+        for key in ("sdk_crypto_patch", "sdk_request_patch"):
+            with self.subTest(key):
+                (self.root / "ios" / "SDKVERSION.md").write_text(
+                    f"package_version: 26.11.17-halo.2\nsdk_patch: ios/SDKPatches/0001-test.patch\nsdk_patch_sha256: {self.sha}\n"
+                    f"{key}: ios/SDKPatches/0001-test.patch\n{key}_sha256: deadbeef\n"
+                )
+                problems = vd.validate_sdkversion_metadata(self.root)
+                self.assertEqual(len(problems), 1)
+                self.assertIn(f"{key}_sha256 mismatch", problems[0])
+
     def test_repository_sdkversion_metadata_is_valid(self) -> None:
         self.assertEqual(vd.validate_sdkversion_metadata(vd.ROOT), [])
 

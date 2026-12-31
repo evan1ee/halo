@@ -273,7 +273,7 @@ def check_roadmap_budget() -> None:
 
 
 def validate_sdkversion_metadata(root: pathlib.Path = ROOT) -> list[str]:
-    """Deterministically verify ios/SDKVERSION.md patch file, SHA-256, and pin parity with scripts/allowed-deps.json."""
+    """Deterministically verify ios/SDKVERSION.md patch files, SHA-256, and pin parity with scripts/allowed-deps.json."""
     sdk_file = root / "ios" / "SDKVERSION.md"
     if not sdk_file.exists():
         return []
@@ -284,17 +284,19 @@ def validate_sdkversion_metadata(root: pathlib.Path = ROOT) -> list[str]:
             key, _, val = line.partition(":")
             if re.fullmatch(r"[a-z0-9_]+", key.strip()):
                 meta[key.strip()] = val.strip()
-    patch_rel = meta.get("sdk_patch")
-    patch_sha = meta.get("sdk_patch_sha256")
-    if patch_rel:
+    for key in ("sdk_patch", "sdk_crypto_patch", "sdk_request_patch"):
+        patch_rel = meta.get(key)
+        patch_sha = meta.get(f"{key}_sha256")
+        if not patch_rel:
+            continue
         patch_path = root / patch_rel
         if not patch_path.exists():
-            problems.append(f"ios/SDKVERSION.md: sdk_patch file not found -> {patch_rel}")
+            problems.append(f"ios/SDKVERSION.md: {key} file not found -> {patch_rel}")
         elif patch_sha:
             actual = hashlib.sha256(patch_path.read_bytes()).hexdigest()
             if actual != patch_sha:
                 problems.append(
-                    f"ios/SDKVERSION.md: sdk_patch_sha256 mismatch for {patch_rel} (doc={patch_sha}, actual={actual})"
+                    f"ios/SDKVERSION.md: {key}_sha256 mismatch for {patch_rel} (doc={patch_sha}, actual={actual})"
                 )
     pkg_version = meta.get("package_version")
     allowed_path = root / "scripts" / "allowed-deps.json"

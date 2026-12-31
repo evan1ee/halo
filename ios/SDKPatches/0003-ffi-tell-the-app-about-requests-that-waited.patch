@@ -1,0 +1,249 @@
+From b5ff509ab8342b923d7cf84969094617b4da5b34 Mon Sep 17 00:00:00 2001
+From: evan1ee <evan1ee@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 20:58:51 +0800
+Subject: [PATCH 3/3] fix(ffi): tell the delegate about requests that waited
+ for their device (Halo patch)
+
+The event of a verification request can arrive before the keys of the device
+that sent it, when there is no request to show yet. Remember its flow ID and
+look again when the verification state is set, which happens after every key
+query for our own user. No other sync is needed, so an account where nothing
+else happens hears about the request too. Halo ADR-0050.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ bindings/matrix-sdk-ffi/src/client.rs         | 105 +++++++++++++++++-
+ .../src/session_verification.rs               |  59 ++++++++++
+ 2 files changed, 162 insertions(+), 2 deletions(-)
+
+diff --git a/bindings/matrix-sdk-ffi/src/client.rs b/bindings/matrix-sdk-ffi/src/client.rs
+index 474588e..6cf0c01 100644
+--- a/bindings/matrix-sdk-ffi/src/client.rs
++++ b/bindings/matrix-sdk-ffi/src/client.rs
+@@ -11,6 +11,8 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for that specific language governing permissions and
+ // limitations under the License.
++// Modified by the Halo project (2026-12-31): looks again for verification
++// requests that waited for the keys of their device.
+ 
+ #[cfg(feature = "experimental-prelude")]
+ use std::ops::Deref;
+@@ -546,15 +548,31 @@ impl Client {
+ 
+                 if let Some(session_verification_controller) = &*controller.read().await {
+                     session_verification_controller
+-                        .process_incoming_verification_request(
++                        .process_incoming_to_device_verification_request(
+                             &event.sender,
+-                            event.content.transaction_id,
++                            event.content.transaction_id.to_string(),
+                         )
+                         .await;
+                 }
+             },
+         );
+ 
++        // A request can arrive before the keys of the device that sent it. The
++        // verification state is set after every key query for our own user, so
++        // that is when to look again. The stream ends with the SDK client.
++        let controller = Arc::downgrade(&session_verification_controller);
++        let mut verification_state = sdk_client.encryption().verification_state();
++        get_runtime_handle().spawn(async move {
++            while verification_state.next().await.is_some() {
++                let Some(controller) = controller.upgrade() else { return };
++                let controller = controller.read().await.clone();
++
++                if let Some(session_verification_controller) = controller {
++                    session_verification_controller.process_waiting_verification_requests().await;
++                }
++            }
++        });
++
+         let controller = Arc::downgrade(&session_verification_controller);
+         sdk_client.add_event_handler(move |event: OriginalSyncRoomMessageEvent| async move {
+             let Some(controller) = controller.upgrade() else { return };
+@@ -4572,6 +4590,89 @@ mod tests {
+         );
+     }
+ 
++    /// A verification request that arrives together with the first news of the
++    /// device that sent it reaches the delegate once the keys of that device
++    /// were read, without any other sync.
++    #[cfg(not(target_family = "wasm"))]
++    #[tokio::test]
++    async fn test_verification_request_that_waited_for_the_keys_of_its_device() {
++        use std::time::Duration;
++
++        use matrix_sdk::test_utils::mocks::MatrixMockServer;
++        use matrix_sdk_common::cross_process_lock::CrossProcessLockConfig;
++        use ruma::{MilliSecondsSinceUnixEpoch, device_id, user_id};
++        use serde_json::json;
++        use tokio::{sync::mpsc, time::timeout};
++
++        use crate::session_verification::{
++            SessionVerificationControllerDelegate, SessionVerificationData,
++            SessionVerificationRequestDetails,
++        };
++
++        struct Delegate(mpsc::UnboundedSender<()>);
++
++        impl SessionVerificationControllerDelegate for Delegate {
++            fn did_receive_verification_request(&self, _: SessionVerificationRequestDetails) {
++                self.0.send(()).unwrap();
++            }
++            fn did_accept_verification_request(&self) {}
++            fn did_start_sas_verification(&self) {}
++            fn did_receive_verification_data(&self, _: SessionVerificationData) {}
++            fn did_fail(&self) {}
++            fn did_cancel(&self) {}
++            fn did_finish(&self) {}
++        }
++
++        let server = MatrixMockServer::new().await;
++        server.mock_crypto_endpoints_preset().await;
++        let user_id = user_id!("@alice:example.org");
++        server.mock_get_profile(user_id).ok_with_fields(vec![]).mount().await;
++
++        let first = server
++            .client_builder_for_crypto_end_to_end(user_id, device_id!("FIRST"))
++            .on_builder(|builder| {
++                builder.cross_process_store_config(CrossProcessLockConfig::SingleProcess)
++            })
++            .build()
++            .await;
++        server.mock_sync().ok_and_run(&first, |_| {}).await;
++        first.encryption().bootstrap_cross_signing(None).await.unwrap();
++
++        let ffi_client = super::Client::new(first.clone(), None, None, None).await.unwrap();
++        let (sender, mut requests) = mpsc::unbounded_channel();
++        let controller = ffi_client.get_session_verification_controller().await.unwrap();
++        controller.set_delegate(Some(Box::new(Delegate(sender))));
++
++        let second = server
++            .client_builder_for_crypto_end_to_end(user_id, device_id!("SECOND"))
++            .build()
++            .await;
++        server.mock_sync().ok_and_run(&second, |_| {}).await;
++
++        // The only sync the first device gets.
++        server
++            .mock_sync()
++            .ok_and_run(&first, |builder| {
++                builder.add_change_device(user_id).add_to_device_event(json!({
++                    "type": "m.key.verification.request",
++                    "sender": user_id,
++                    "content": {
++                        "from_device": "SECOND",
++                        "transaction_id": "flow",
++                        "methods": ["m.sas.v1"],
++                        "timestamp": MilliSecondsSinceUnixEpoch::now(),
++                    },
++                }));
++            })
++            .await;
++
++        timeout(Duration::from_secs(10), requests.recv())
++            .await
++            .expect("the delegate should hear about the request")
++            .unwrap();
++        assert!(requests.try_recv().is_err(), "only once");
++    }
++
+     #[cfg(feature = "sqlite")]
+     #[tokio::test]
+     async fn test_clear_caches_deletes_the_store_files() {
+diff --git a/bindings/matrix-sdk-ffi/src/session_verification.rs b/bindings/matrix-sdk-ffi/src/session_verification.rs
+index 1a6433f..e8b0d7c 100644
+--- a/bindings/matrix-sdk-ffi/src/session_verification.rs
++++ b/bindings/matrix-sdk-ffi/src/session_verification.rs
+@@ -11,6 +11,8 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for that specific language governing permissions and
+ // limitations under the License.
++// Modified by the Halo project (2026-12-31): the delegate also hears about a
++// verification request that had to wait for the keys of its device.
+ 
+ use std::sync::{Arc, RwLock};
+ 
+@@ -99,6 +101,10 @@ pub trait SessionVerificationControllerDelegate: SyncOutsideWasm + SendOutsideWa
+     fn did_finish(&self);
+ }
+ 
++/// How many verification requests can wait for the keys of their device, the
++/// same as in `matrix-sdk-crypto`. The oldest one makes room.
++const MAX_WAITING_REQUESTS: usize = 10;
++
+ pub type Delegate = Arc<RwLock<Option<Arc<dyn SessionVerificationControllerDelegate>>>>;
+ 
+ #[derive(Clone, uniffi::Object)]
+@@ -111,6 +117,9 @@ pub struct SessionVerificationController {
+     sas_verification: Arc<RwLock<Option<SasVerification>>>,
+     request_cancel_info: Arc<RwLock<Option<SessionVerificationCancelInfo>>>,
+     sas_cancel_info: Arc<RwLock<Option<SessionVerificationCancelInfo>>>,
++    /// The flow IDs of to-device requests of our own user that the delegate
++    /// hasn't heard about yet, oldest first.
++    waiting_requests: Arc<RwLock<Vec<String>>>,
+ }
+ 
+ #[matrix_sdk_ffi_macros::export]
+@@ -283,6 +292,56 @@ impl SessionVerificationController {
+             sas_verification: Arc::new(RwLock::new(None)),
+             request_cancel_info: Arc::new(RwLock::new(None)),
+             sas_cancel_info: Arc::new(RwLock::new(None)),
++            waiting_requests: Default::default(),
++        }
++    }
++
++    /// Process an incoming request that was sent to this device.
++    ///
++    /// If one of our own devices sent it, its keys may not be known yet. The
++    /// request then waits for [`Self::process_waiting_verification_requests`].
++    pub(crate) async fn process_incoming_to_device_verification_request(
++        &self,
++        sender: &UserId,
++        flow_id: String,
++    ) {
++        if sender != self.user_identity.user_id() {
++            return self.process_incoming_verification_request(sender, flow_id).await;
++        }
++
++        {
++            let mut waiting = self.waiting_requests.write().unwrap();
++            waiting.retain(|id| *id != flow_id);
++            if waiting.len() >= MAX_WAITING_REQUESTS {
++                waiting.remove(0);
++            }
++            waiting.push(flow_id);
++        }
++
++        self.process_waiting_verification_requests().await;
++    }
++
++    /// Process the waiting requests that exist by now, each of them once.
++    pub(crate) async fn process_waiting_verification_requests(&self) {
++        let own_user_id = self.user_identity.user_id();
++        let waiting = self.waiting_requests.read().unwrap().clone();
++
++        for flow_id in waiting {
++            if self.encryption.get_verification_request(own_user_id, &flow_id).await.is_none() {
++                continue;
++            }
++
++            // Whoever takes the request off the list processes it.
++            let is_ours = {
++                let mut waiting = self.waiting_requests.write().unwrap();
++                let count = waiting.len();
++                waiting.retain(|id| *id != flow_id);
++                waiting.len() < count
++            };
++
++            if is_ours {
++                self.process_incoming_verification_request(own_user_id, flow_id).await;
++            }
+         }
+     }
+ 
+-- 
+2.54.0 (Apple Git-157)
+
