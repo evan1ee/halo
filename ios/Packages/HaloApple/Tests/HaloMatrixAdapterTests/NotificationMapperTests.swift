@@ -72,7 +72,7 @@ struct NotificationMapperTests {
             event: event, rawEvent: "{}", senderInfo: NotificationSenderInfo(displayName: name, avatarUrl: avatar, isNameAmbiguous: isAmbiguous),
             roomInfo: NotificationRoomInfo(
                 displayName: "Team", avatarUrl: nil, canonicalAlias: nil, topic: nil, joinRule: nil, joinedMembersCount: 3, activeServiceMembersCount: 0,
-                serviceMembers: [], isEncrypted: true, isDirect: isDirect, isSpace: false, isDm: isDirect),
+                serviceMembers: [], isEncrypted: true, isDirect: isDirect, isSpace: false, isDm: isDirect, canSendMessage: true),
             isNoisy: nil, hasMention: nil, threadId: nil, actions: nil)
     }
 

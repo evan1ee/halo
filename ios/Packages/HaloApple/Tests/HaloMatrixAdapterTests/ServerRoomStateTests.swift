@@ -32,7 +32,7 @@ final class ScriptedServer: Sendable {
                 access: .init(
                     session: {
                         Session(accessToken: "token", refreshToken: nil, userId: "@ann:hs.example", deviceId: "DEVICE", homeserverUrl: "https://hs.example",
-                                oauthData: nil, slidingSyncVersion: .native)
+                                oauthData: nil, slidingSyncVersion: .unstable)
                     }, refresh: {}),
                 room: try RoomID("!r:hs.example"))
         }

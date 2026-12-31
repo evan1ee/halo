@@ -40,7 +40,7 @@ struct ClientServerAPITests {
             .init(
                 session: {
                     MatrixRustSDK.Session(accessToken: "token\(self.state.withLock { $0.refreshes })", refreshToken: nil, userId: "@ann:hs.example",
-                                          deviceId: "DEVICE", homeserverUrl: self.homeserver, oauthData: nil, slidingSyncVersion: .native)
+                                          deviceId: "DEVICE", homeserverUrl: self.homeserver, oauthData: nil, slidingSyncVersion: .unstable)
                 },
                 refresh: { self.state.withLock { $0.refreshes += 1 } })
         }

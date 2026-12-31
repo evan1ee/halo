@@ -44,7 +44,7 @@ struct LatestEventMappingTests {
     @Test("rooms without events and invites have no latest event")
     func none() {
         #expect(map(.none) == nil)
-        #expect(map(.remoteInvite(timestamp: 1_000, inviter: "@b:x", inviterProfile: .pending)) == nil)
+        #expect(map(.remoteInvite(inviter: "@b:x", inviterProfile: .pending)) == nil)
     }
 
     private func message(_ type: MessageType, body: String = "ignored") -> TimelineItemContent {
@@ -117,7 +117,7 @@ struct LatestEventMappingTests {
         #expect(MatrixRoomListPort.preview(.remote(timestamp: 1, sender: "@a:x", isOwn: true, profile: ready, content: joined))?.text == "You joined")
         let other = TimelineItemContent.roomMembership(userId: "@a:x", userDisplayName: "Ann", change: .notImplemented, reason: nil)
         #expect(MatrixRoomListPort.preview(.remote(timestamp: 1, sender: "@a:x", isOwn: false, profile: ready, content: other)) == nil)
-        #expect(MatrixRoomListPort.preview(.remoteInvite(timestamp: 1, inviter: nil, inviterProfile: .pending)) == nil)
+        #expect(MatrixRoomListPort.preview(.remoteInvite(inviter: nil, inviterProfile: .pending)) == nil)
 
         // HTML formatted bodies are extracted on text, notice and emote events (for styled text).
         let html = FormattedBody(format: .html, body: "<b>hi</b>")

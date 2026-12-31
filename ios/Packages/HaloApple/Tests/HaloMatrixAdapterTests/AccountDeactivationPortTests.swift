@@ -36,7 +36,7 @@ struct AccountDeactivationPortTests {
                 session: {
                     MatrixRustSDK.Session(
                         accessToken: "tok", refreshToken: nil, userId: "@alice:hs.example",
-                        deviceId: "DEV", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .native
+                        deviceId: "DEV", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .unstable
                     )
                 },
                 refresh: {}

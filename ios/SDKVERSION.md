@@ -3,21 +3,21 @@
 The machine-readable lines below are read by `.github/workflows/licenses.yml`; keep the `key: value` format.
 
 package: evan1ee/matrix-rust-components-swift
-package_version: 26.11.17-halo.2
+package_version: 26.12.17-halo.1
 base_package: element-hq/matrix-rust-components-swift
-base_package_version: 26.11.17
-package_checksum: a67c715431119424762397bf7e113465d4869c7d200c5bcea41c9c88bd2b96b3
+base_package_version: 26.12.17
+package_checksum: 5db0ed218f6b288d1fde9926d1d9846162a1c14518317656383d7cd6961be3be
 sdk_patch: ios/SDKPatches/0001-ffi-include-custom-filter-and-queued-raw-send.patch
-sdk_patch_sha256: d00e6cf0e4d4af092c5c25c4be18598e2541d11ac1bb8c8db70e2cfaa34801f9
+sdk_patch_sha256: 54337c340a3257a4086332cb27530af775c51a49139e5d66c6034c703eb25c7f
 sdk_targets: aarch64-apple-ios aarch64-apple-ios-sim
 sdk_repository: https://github.com/matrix-org/matrix-rust-sdk
-sdk_commit: b93751e93da6949a6a8ef8ff0b2c1c8faacaf677
+sdk_commit: 997dd25af8db25ae7464a55f9bef20052bfb8185
 sdk_features: sentry
 sdk_profile: small-release-stripped
 
 ## How the mapping is known (V-SDK-1)
-Each release commit of `matrix-rust-components-swift` names the SDK commit it was built from; for `26.11.17` it is
-`Bump to version 26.11.17 (matrix-rust-sdk/main b93751e93da6949a6a8ef8ff0b2c1c8faacaf677)`. The release script
+Each release commit of `matrix-rust-components-swift` names the SDK commit it was built from; for `26.12.17` it is
+`Bump to version 26.12.17 (matrix-rust-sdk/main 997dd25af8db25ae7464a55f9bef20052bfb8185)`. The release script
 (`Tools/Release/Sources/Release.swift`) builds with `cargo xtask swift build-framework --release`, which uses
 `FFI_FEATURES = "sentry"` and the `small-release-stripped` profile at that commit (`xtask/src/swift.rs`).
 
@@ -28,8 +28,26 @@ Since 2026-12-02 the app uses Halo's own build of the same SDK commit, features 
 of `sdk_commit` with the patch applied, and published as tag `package_version` of the private repository
 `evan1ee/matrix-rust-components-swift` (Q-SDK-HOST). The XCFramework is committed there (GitHub serves private release
 assets only through its API, which SwiftPM can't use); SwiftPM clones it over SSH with the developer's own GitHub access.
-`package_checksum` is the SwiftPM checksum of the zipped XCFramework for `package_version`.
+`package_checksum` is the SwiftPM checksum of the XCFramework in tag `package_version`, zipped with fixed file times so that
+anyone can repeat it from a clone of that repository:
+```bash
+TZ=UTC git archive --format=zip --mtime=2000-01-01T00:00:00Z -o f.zip <package_version> MatrixSDKFFI.xcframework && swift package compute-checksum f.zip
+```
 `base_package_version` is the Element release the build corresponds to (used by the advisory check).
+
+## Why this version
+`26.12.17` is the first Element release with the fixes for the six advisories of 2026-12-17: GHSA-45gv-27rj-p9hg,
+GHSA-847h-2gmw-xp5h, GHSA-5wm5-prvm-whmh, GHSA-88h7-52fr-r3r8, GHSA-f7mj-mq4w-h54w and GHSA-pmx6-3xfv-mh87. Its SDK commit is
+the `matrix-sdk` 0.21.0 release plus one lock-file commit, and contains the 0.20.1 release (`055c87000`), whose changelogs name all six.
+
+What it does to existing stores, the first time each one is opened:
+- The event cache gets one new index (schema 20 → 21). Its messages stay; the other stores keep their schema.
+- Each database file is rewritten once for incremental auto-vacuum, by whichever process opens it first and alone. The SDK
+  leaves a file alone when another process has it open and tries again at a later launch.
+  - The notification extension never does this (`systemIsMemoryConstrained`).
+  - The share extension can. That setting also turns off the event cache, which sending through a timeline needs. Measured in
+    the simulator with a 1 GB store: 3.2 s and 5 MB more memory, so the size of the store doesn't matter for memory.
+  - A file with too little free space for the copy (its size, 5% and 50 MB) is left as it is and still opens.
 
 ## Upgrade checklist
 1. **Branch:** create `chore/sdk-<version>`.
@@ -47,7 +65,7 @@ assets only through its API, which SwiftPM can't use); SwiftPM clones it over SS
 4. **Sync & publish `evan1ee/matrix-rust-components-swift` (branch `halo`):**
    - Merge Element's matching release commit.
    - Sync generated Swift bindings: `rsync -a --delete <sdk>/bindings/apple/generated/swift/ Sources/MatrixRustSDK/`.
-   - Replace `MatrixSDKFFI.xcframework`, zip it, and compute `swift package compute-checksum <zip>`.
+   - Replace `MatrixSDKFFI.xcframework`, commit it, and compute its checksum as shown above.
    - Update `version` and `checksum` in `Package.swift`.
    - Diff `Sources/MatrixRustSDK/` against Element's release tag: **only Halo's patch API may differ**.
    - Commit, tag `<element-version>-halo.<n>`, and push branch and tag.

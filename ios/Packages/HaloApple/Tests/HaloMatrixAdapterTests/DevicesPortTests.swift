@@ -35,7 +35,7 @@ struct DevicesPortTests {
                 session: {
                     MatrixRustSDK.Session(
                         accessToken: "token", refreshToken: nil, userId: "@ann:hs.example",
-                        deviceId: "ME", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .native)
+                        deviceId: "ME", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .unstable)
                 },
                 refresh: {}
             )

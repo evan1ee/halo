@@ -45,7 +45,7 @@ Don't assume an SDK's licence covers its dependencies: the inventory checks **ev
 - [x] Proprietary LICENSE in the repository.
 - [x] Clean-room policy (CONTRIBUTING.md, ADR-0013).
 - [x] Rust inventory for the SDK at the pinned rev (with the sentry feature) — no GPL/LGPL/AGPL.
-- [x] Map the shipped SDK package version → SDK commit and confirm the feature set — V-SDK-1: `26.11.17-halo.2` (based on `26.11.17` ← `b93751e`), `sentry` included (`ios/SDKVERSION.md`); re-checked at every bump by `licenses.yml`.
+- [x] Map the shipped SDK package version → SDK commit and confirm the feature set — V-SDK-1: `26.12.17-halo.1` (based on `26.12.17` ← `997dd25`), `sentry` included (`ios/SDKVERSION.md`); re-checked at every bump by `licenses.yml`.
 - [x] Acknowledgements screen & generated CSV (`FeatureSettings/Acknowledgements.swift`, `acknowledgements.csv`, `AcknowledgementsTests`).
 - [ ] Apache NOTICE files collected (crates that ship `NOTICE`).
 - [ ] MPL source pointers listed.
