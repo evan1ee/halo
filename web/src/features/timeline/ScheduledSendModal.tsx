@@ -29,6 +29,14 @@ interface ScheduledSendModalProps {
   onScheduled: () => void;
 }
 
+/**
+ * The minute the person picked. The server counts the delay by its own clock, so its time can be a moment before that minute,
+ * and leaving out the seconds alone would show the minute before.
+ */
+function sendTimeLabel(sendAtMs: number): string {
+  return new Date(Math.round(sendAtMs / 60_000) * 60_000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 export function ScheduledSendModal({
   open,
   onOpenChange,
@@ -156,7 +164,7 @@ export function ScheduledSendModal({
                     ) : (
                       <div className="truncate font-medium">{s.body}</div>
                     )}
-                    <div className="text-[10px] text-[var(--halo-text-secondary)]">{s.sendAtMs === null ? 'Time unknown' : new Date(s.sendAtMs).toLocaleString()}</div>
+                    <div className="text-[10px] text-[var(--halo-text-secondary)]">{s.sendAtMs === null ? 'Time unknown' : sendTimeLabel(s.sendAtMs)}</div>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <Button size="iconSm" variant="ghost" title="Send now" disabled={busy} onClick={() => void handleAction(s.delayId, 'send')}>
