@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Copy, Database, ExternalLink, Image as ImageIcon, KeyRound, Link2, Palette, ShieldOff, Trash2, Upload, UserX } from 'lucide-react';
+import { Bell, Database, ExternalLink, Image as ImageIcon, Link2, Palette, ShieldOff, Trash2, Upload, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HaloPill } from '@/components/ui/badge';
@@ -9,6 +9,7 @@ import {
   SCENE_BACKGROUNDS,
   type BackgroundConfig,
 } from '@/domain/appearance';
+import { IdentityResetSection } from './IdentityResetSection';
 import { SettingsUtilitiesSection } from './SettingsUtilitiesSection';
 import {
   parseGlobalNotificationDefaults,
@@ -24,7 +25,11 @@ import {
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 
-export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { onOpenProfile: () => void; onOpenAccounts: () => void }) {
+export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts, onIdentityChanged }: {
+  onOpenProfile: () => void;
+  onOpenAccounts: () => void;
+  onIdentityChanged: () => void;
+}) {
   const { session, preferences, updatePreferences, logout } = useAuthStore();
   const userId = session?.userId ?? '';
 
@@ -43,10 +48,6 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
   const [deactivateConfirm, setDeactivateConfirm] = useState('');
   const [deactivatePassword, setDeactivatePassword] = useState('');
   const [deactivateErase, setDeactivateErase] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetConfirm, setResetConfirm] = useState('');
-  const [resetPassword, setResetPassword] = useState('');
-  const [newRecoveryKey, setNewRecoveryKey] = useState<string | null>(null);
   const [globalBg, setGlobalBg] = useState<BackgroundConfig | null>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -253,31 +254,6 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
       setKeywords((prev) => prev.filter((k) => k !== word));
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Could not remove keyword.');
-    }
-  }
-
-  async function handleResetIdentity() {
-    if (resetConfirm !== 'RESET') return;
-    if (!session?.oidc && !resetPassword) return;
-    setBusy(true);
-    setMsg(null);
-    setNewRecoveryKey(null);
-    try {
-      const key = await haloMatrix.createRecoveryKey();
-      let usedPassword = false;
-      await haloMatrix.resetIdentity(key, async (previousWasWrong) => {
-        if (previousWasWrong || usedPassword || !resetPassword) return null;
-        usedPassword = true;
-        return resetPassword;
-      });
-      setNewRecoveryKey(key);
-      setResetConfirm('');
-      setResetPassword('');
-      setMsg('Encryption identity reset. Save your new recovery key below immediately.');
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Could not reset encryption identity.');
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -622,60 +598,7 @@ export function AdvancedSettingsSections({ onOpenProfile, onOpenAccounts }: { on
         </div>
       </section>
 
-      <section className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
-        <Button size="small" variant="danger" onClick={() => setResetOpen((v) => !v)}>
-          <KeyRound className="h-3.5 w-3.5" /> Reset Encryption Identity
-        </Button>
-        {resetOpen && (
-          <div className="space-y-2 rounded-lg border border-[var(--halo-danger)]/40 bg-[var(--halo-danger)]/5 p-3">
-            <p className="text-[var(--halo-danger)]">
-              Warning: Resetting your encryption identity creates a new cross-signing identity and recovery key.
-              Previously unreadable encrypted messages will remain unreadable without your old recovery key.
-            </p>
-            <Input
-              value={resetConfirm}
-              onChange={(e) => setResetConfirm(e.target.value)}
-              placeholder="Type RESET to confirm"
-              className="h-8 text-xs"
-            />
-            {!session?.oidc && (
-              <Input
-                type="password"
-                value={resetPassword}
-                onChange={(e) => setResetPassword(e.target.value)}
-                placeholder="Current password"
-                className="h-8 text-xs"
-              />
-            )}
-            <Button
-              size="small"
-              variant="danger"
-              disabled={busy || resetConfirm !== 'RESET' || (!session?.oidc && !resetPassword)}
-              onClick={() => void handleResetIdentity()}
-            >
-              Reset Identity &amp; Generate Key
-            </Button>
-            {newRecoveryKey && (
-              <div className="space-y-1.5 rounded border border-[var(--halo-success)]/40 bg-[var(--halo-bg-primary)] p-2">
-                <div className="font-semibold text-[var(--halo-success)]">New Recovery Key (save now):</div>
-                <div className="flex items-center gap-2">
-                  <code className="font-mono text-[11px] break-all flex-1">{newRecoveryKey}</code>
-                  <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(newRecoveryKey);
-                      setMsg('Recovery key copied.');
-                    }}
-                  >
-                    <Copy className="h-3 w-3" /> Copy
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      <IdentityResetSection onChanged={onIdentityChanged} />
 
       {!session?.oidc && (
         <section className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
