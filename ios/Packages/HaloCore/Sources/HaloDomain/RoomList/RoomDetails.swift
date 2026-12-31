@@ -15,8 +15,10 @@ public struct RoomDetails: Sendable, Equatable {
     public let canInvite: Bool
     /// Live moderation permissions for removing, banning, and unbanning members.
     public let moderation: RoomModerationPermissions
-    /// The room's avatar (for a direct chat the other person's); `nil` when it has none.
+    /// The room's own avatar, the one "Remove photo" removes; usually `nil` in a direct chat.
     public let avatar: MediaRef?
+    /// The other person's photo in a direct chat (`RoomSummary.personPhoto`).
+    public let personPhoto: MediaRef?
     /// Replacement room announced by `m.room.tombstone`, if this room has been upgraded.
     public let successor: RoomSuccessor?
     public let membership: Membership
@@ -26,8 +28,9 @@ public struct RoomDetails: Sendable, Equatable {
     public init(
         id: RoomID, name: String?, topic: String?, isDirect: Bool, isEncrypted: Bool, joinedMemberCount: Int, notificationMode: RoomNotificationChoice,
         canEditDetails: Bool = false, canInvite: Bool = false, moderation: RoomModerationPermissions = .none, avatar: MediaRef? = nil,
-        successor: RoomSuccessor? = nil, membership: Membership = .joined, roomVersion: String? = nil
+        successor: RoomSuccessor? = nil, membership: Membership = .joined, roomVersion: String? = nil, personPhoto: MediaRef? = nil
     ) {
+        self.personPhoto = personPhoto
         self.successor = successor
         self.membership = membership
         self.roomVersion = roomVersion
@@ -46,16 +49,19 @@ public struct RoomDetails: Sendable, Equatable {
 }
 
 extension RoomDetails {
+    /// The picture the page shows, chosen as in the chat list (`RoomSummary.listAvatar`).
+    public var shownAvatar: MediaRef? { avatar ?? (membership == .joined ? personPhoto : nil) }
+
     public func with(notificationMode: RoomNotificationChoice) -> RoomDetails {
-        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion)
+        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion, personPhoto: personPhoto)
     }
 
     public func with(name: String?, topic: String?) -> RoomDetails {
-        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion)
+        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion, personPhoto: personPhoto)
     }
 
     public func with(avatar: MediaRef?) -> RoomDetails {
-        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion)
+        RoomDetails(id: id, name: name, topic: topic, isDirect: isDirect, isEncrypted: isEncrypted, joinedMemberCount: joinedMemberCount, notificationMode: notificationMode, canEditDetails: canEditDetails, canInvite: canInvite, moderation: moderation, avatar: avatar, successor: successor, membership: membership, roomVersion: roomVersion, personPhoto: personPhoto)
     }
 }
 

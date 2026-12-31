@@ -217,7 +217,8 @@ public final class RoomDetailsViewModel: Identifiable {
         }
     }
 
-    /// `true` when the room currently has an avatar (either from the server or just uploaded).
+    /// `true` when the room has its own avatar (from the server or just uploaded). The other person's photo in a direct chat
+    /// doesn't count: the room can't remove it.
     public var hasAvatar: Bool {
         if localAvatar != nil { return true }
         if case .loaded(let details, _) = content { return details.avatar != nil }

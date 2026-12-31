@@ -228,6 +228,8 @@ struct AdapterContractTests {
         #expect(try await summary("first", showing: first).avatar == nil, "the server has started to send the person's photo as the room's")
         let second = try await peerHTTP.setNewPhoto(of: peer.rawValue)
         let shown = try await summary("changed", showing: second)  // the change alone, without a message
+        let info = try await MatrixRoomPort(session: session).details(dm)
+        #expect(info.avatar == nil && info.shownAvatar == shown.listAvatar, "the room info page shows another picture than the chat list")
         let event = try EventID(try await peerHTTP.send("photo contract", to: dm.rawValue))
 
         let nse = MatrixSessionPort(baseDirectory: dir, holderName: "nse", sendsMessages: false, lightweightRuntime: true, enablesSlidingSync: true)
