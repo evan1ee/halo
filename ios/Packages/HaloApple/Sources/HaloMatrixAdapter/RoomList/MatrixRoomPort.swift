@@ -34,7 +34,8 @@ public final class MatrixRoomPort: RoomPort {
             (try? RoomID(s.roomId)).map { RoomSuccessor(roomID: $0, reason: s.reason) }
         }
         let resolvedMembership = await Self.resolvedMembership(of: room)
-        let roomVersion = try? await room.roomInfo().roomVersion  // best-effort: room version is optional metadata
+        let info = try? await room.roomInfo()  // best-effort: the room version and the service members are optional metadata
+        let photo = direct ? await MatrixRoomListPort.personPhoto(in: room, serviceMembers: info?.serviceMembers ?? []) : nil
         return RoomDetails(
             id: id, name: room.displayName(), topic: room.topic(), isDirect: direct, isEncrypted: encrypted,
             joinedMemberCount: Int(room.joinedMembersCount()), notificationMode: Self.choice(mode), canEditDetails: canEdit, canInvite: canInvite,
@@ -42,7 +43,8 @@ public final class MatrixRoomPort: RoomPort {
             avatar: MatrixRoomListPort.avatar(room.avatarUrl()),
             successor: successor,
             membership: resolvedMembership,
-            roomVersion: roomVersion)
+            roomVersion: info?.roomVersion,
+            personPhoto: photo)
     }
 
     /// Upper bound on total members read across chunks in `members(_:limit:)` so huge public rooms don't block the UI thread

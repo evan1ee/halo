@@ -155,7 +155,7 @@ public struct RoomDetailsView: View {
                     if let local = model.localAvatar {
                         AvatarCircle(name: details.name ?? "?", imageData: local, size: 76)
                     } else {
-                        AvatarLoader(name: details.name ?? "?", ref: details.avatar, size: 76) { await model.avatarData($0) }
+                        AvatarLoader(name: details.name ?? "?", ref: details.shownAvatar, size: 76) { await model.avatarData($0) }
                     }
                 }
                 .listRowBackground(Color.clear)
