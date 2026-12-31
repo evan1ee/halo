@@ -1,5 +1,5 @@
 {
-  "originHash" : "d1e16df60a45505fddc9a7e4799e2b38399e1d4d6acc812c76302b5c36ca29aa",
+  "originHash" : "e76c200ca3f5d7d5a85c3db4576c45dfe120e86e5c65f12dc8581db6022c4059",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "git@github.com:evan1ee/matrix-rust-components-swift.git",
       "state" : {
-        "revision" : "6ab81483ca000aa62f9989af502f9f8e741f62e3",
-        "version" : "26.12.17-halo.1"
+        "revision" : "1a40b6594513b0edf4ed2534b7e821fa99ab7834",
+        "version" : "26.12.17-halo.2"
       }
     },
     {
