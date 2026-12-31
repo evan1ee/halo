@@ -70,7 +70,8 @@ export async function setUpIdentity(
     ensureActive();
     if (state === 'set') throw new IdentityError('exists');
     if (state === 'none') {
-      // Not `bootstrapCrossSigning({})`: after an attempt that failed to publish, that sees the local keys and does nothing.
+      // Not `bootstrapCrossSigning({})`: before matrix-js-sdk 45.3 an attempt that failed to publish left its keys in this
+      // browser, and that would see them and do nothing.
       await crypto.bootstrapCrossSigning({
         setupNewCrossSigning: true,
         authUploadDeviceSigningKeys: (upload) => authorise(client, attempt, ensureActive, upload),
@@ -122,12 +123,9 @@ export async function resetIdentity(
   try {
     const crypto = requireCrypto(client);
     ensureActive();
-    await crypto.bootstrapCrossSigning({
-      setupNewCrossSigning: true,
-      authUploadDeviceSigningKeys: (upload) => authoriseReset(client, attempt, ensureActive, upload),
-    });
-    ensureActive();
-    await crypto.resetKeyBackup();
+    // Not `bootstrapCrossSigning`: that publishes the new identity, then fails to store it under the old recovery key, which
+    // nobody typed. This changes nothing until the server accepts the new identity, then removes the old recovery key and backup.
+    await crypto.resetEncryption((upload) => authoriseReset(client, attempt, ensureActive, upload));
     ensureActive();
     await crypto.bootstrapSecretStorage({
       setupNewSecretStorage: true,
