@@ -6,7 +6,7 @@ package: evan1ee/matrix-rust-components-swift
 package_version: 26.12.17-halo.1
 base_package: element-hq/matrix-rust-components-swift
 base_package_version: 26.12.17
-package_checksum: 5db0ed218f6b288d1fde9926d1d9846162a1c14518317656383d7cd6961be3be
+package_checksum: f5fe4074ba7a46d774fd803d7b301ed04f8c8ffdbb9bc4d006fd4ba45b9297b3
 sdk_patch: ios/SDKPatches/0001-ffi-include-custom-filter-and-queued-raw-send.patch
 sdk_patch_sha256: 54337c340a3257a4086332cb27530af775c51a49139e5d66c6034c703eb25c7f
 sdk_targets: aarch64-apple-ios aarch64-apple-ios-sim
@@ -31,8 +31,10 @@ assets only through its API, which SwiftPM can't use); SwiftPM clones it over SS
 `package_checksum` is the SwiftPM checksum of the XCFramework in tag `package_version`, zipped with fixed file times so that
 anyone can repeat it from a clone of that repository:
 ```bash
-TZ=UTC git archive --format=zip --mtime=2000-01-01T00:00:00Z -o f.zip <package_version> MatrixSDKFFI.xcframework && swift package compute-checksum f.zip
+TZ=UTC git archive --format=zip --mtime=2000-01-01T00:00:00Z -o f.zip '<package_version>^{tree}' MatrixSDKFFI.xcframework && swift package compute-checksum f.zip
 ```
+`^{tree}` keeps the commit ID out of the zip. The `checksum` in the `Package.swift` of tag `26.12.17-halo.1` is the older form,
+computed before this was added; SwiftPM doesn't use that value, because the target is a local path.
 `base_package_version` is the Element release the build corresponds to (used by the advisory check).
 
 ## Why this version
