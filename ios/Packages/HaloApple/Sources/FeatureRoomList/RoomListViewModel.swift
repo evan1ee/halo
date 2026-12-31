@@ -32,7 +32,7 @@ public final class RoomListViewModel {
         /// The newest message while the server hasn't confirmed it; `nil` otherwise.
         public let unsentPreview: LatestMessagePreview?
         public let isDirect: Bool
-        /// The room's avatar image; `nil` shows the initials.
+        /// The room's picture, or the other person's in a direct chat without one (`RoomSummary.listAvatar`); `nil` shows the initials.
         public let avatar: MediaRef?
         public let inviter: String?
 
@@ -739,14 +739,14 @@ public final class RoomListViewModel {
             let rows = currentRooms.map { room in
                 let displayName = room.name ?? String(localized: "Unnamed room", bundle: .module)
                 names[room.id] = displayName
-                if let avatar = room.avatar { avatars[room.id] = avatar }
+                if let avatar = room.listAvatar { avatars[room.id] = avatar }
                 let state = currentStates[room.id]
                 return Row(
                     id: room.id, name: displayName,
                     display: state?.display ?? .none, hasUnread: state?.hasUnread ?? false,
                     isInvite: room.membership == .invited,
                     isFavourite: room.isFavourite, isMuted: room.read.mode == .mute, lastActivity: room.latestEvent?.timestamp,
-                    preview: room.preview?.line(isDirect: room.isDirect), avatar: room.avatar, inviter: room.inviter,
+                    preview: room.preview?.line(isDirect: room.isDirect), avatar: room.listAvatar, inviter: room.inviter,
                     isLowPriority: room.isLowPriority && room.membership == .joined,
                     voicePreview: room.preview?.voice == nil ? nil : room.preview, isDirect: room.isDirect,
                     unsentPreview: room.preview?.sendState == .sent ? nil : room.preview)

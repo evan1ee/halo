@@ -18,7 +18,7 @@ struct NotificationAvatarModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task(id: inputs) {
-            // The summaries, not the rows on screen: a row doesn't change when only the person's photo does.
+            // The summaries, not the rows on screen: a row shows the room's own picture when it has one, not the person's photo.
             // The first one comes at once, also when signed out or locked: the publisher then forgets what it had copied.
             for await rooms in await root.roomCoordinator.summaryChanges() {
                 await root.notificationAvatars.update(rooms: rooms)
