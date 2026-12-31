@@ -13,8 +13,10 @@ export interface DelayedEventCapabilities {
 export interface ScheduledEventSummary {
   delayId: string;
   roomId: string;
-  sendAtMs: number;
-  body: string;
+  /** Null when the server didn't say. */
+  sendAtMs: number | null;
+  /** Null when the text can't be shown, as in an encrypted room. */
+  body: string | null;
   eventType: string;
 }
 
@@ -34,6 +36,29 @@ export function parseDelayedEventCapabilities(capabilitiesJson: unknown): Delaye
     maxDelayMs,
     maxScheduled,
   };
+}
+
+/** Reads `GET …/org.matrix.msc4140/delayed_events` as Synapse 1.165.0 answers it. */
+export function parseScheduledEvents(json: unknown): ScheduledEventSummary[] {
+  const list = json && typeof json === 'object' ? (json as Record<string, unknown>).delayed_events : undefined;
+  if (!Array.isArray(list)) throw new Error('Could not read the scheduled messages from this homeserver.');
+  return list.flatMap((raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return [];
+    const entry = raw as Record<string, unknown>;
+    const { delay_id: delayId, room_id: roomId, type: eventType, delay_ms: delayMs, delayed_since_ts: sinceTs } = entry;
+    if (typeof delayId !== 'string' || !delayId || typeof roomId !== 'string' || !roomId) return [];
+    // The list covers all the account's clients. Calls keep delayed state events here that end a membership:
+    // they aren't messages, and cancelling one would leave a ghost in the call.
+    if ((eventType !== 'm.room.message' && eventType !== 'm.room.encrypted') || entry.state_key !== undefined) return [];
+    const body = (entry.content as Record<string, unknown> | null | undefined)?.body;
+    return [{
+      delayId,
+      roomId,
+      sendAtMs: typeof sinceTs === 'number' && typeof delayMs === 'number' ? sinceTs + delayMs : null,
+      body: eventType === 'm.room.message' && typeof body === 'string' ? body : null,
+      eventType,
+    }];
+  });
 }
 
 export function validateScheduledTime(
