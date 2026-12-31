@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { MatrixClient } from 'matrix-js-sdk';
 import { Clock, Send, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -6,6 +7,18 @@ import { Input } from '@/components/ui/input';
 import { validateScheduledTime, type DelayedEventCapabilities, type ScheduledEventSummary } from '@/domain/scheduledSend';
 import { fetchDelayedEventCapabilities, listScheduledEvents, scheduleTextMessage, updateDelayedEvent } from '@/matrix/scheduledSend';
 import { haloMatrix } from '@/matrix/client';
+
+async function loadWaiting(
+  client: MatrixClient,
+  roomId: string,
+): Promise<{ list: ScheduledEventSummary[] | null; error: string | null }> {
+  try {
+    const all = await listScheduledEvents(client);
+    return { list: all.filter((s) => s.roomId === roomId), error: null };
+  } catch (err) {
+    return { list: null, error: err instanceof Error ? err.message : 'Could not load scheduled messages.' };
+  }
+}
 
 interface ScheduledSendModalProps {
   open: boolean;
@@ -29,21 +42,30 @@ export function ScheduledSendModal({
   const [whenValue, setWhenValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const client = haloMatrix.getClient();
     if (!client) return;
     let active = true;
-    void Promise.all([fetchDelayedEventCapabilities(client), listScheduledEvents(client)]).then(([c, list]) => {
+    void Promise.all([fetchDelayedEventCapabilities(client), loadWaiting(client, roomId)]).then(([c, waiting]) => {
       if (!active) return;
       setCaps(c);
-      setScheduled(list.filter((s) => s.roomId === roomId));
+      setError(null);
+      setScheduled(waiting.list ?? []);
+      setListError(waiting.error);
     });
     return () => {
       active = false;
     };
   }, [open, roomId]);
+
+  async function refreshWaiting(client: MatrixClient) {
+    const waiting = await loadWaiting(client, roomId);
+    if (waiting.list) setScheduled(waiting.list);
+    setListError(waiting.error);
+  }
 
   async function handleSchedule() {
     const client = haloMatrix.getClient();
@@ -59,9 +81,8 @@ export function ScheduledSendModal({
     try {
       await scheduleTextMessage(client, roomId, draft.trim(), targetMs - Date.now(), { replyToEventId });
       onScheduled();
-      const updated = await listScheduledEvents(client);
-      setScheduled(updated.filter((s) => s.roomId === roomId));
       setWhenValue('');
+      await refreshWaiting(client);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not schedule message.');
     } finally {
@@ -73,9 +94,13 @@ export function ScheduledSendModal({
     const client = haloMatrix.getClient();
     if (!client) return;
     setBusy(true);
+    setError(null);
     try {
       await updateDelayedEvent(client, delayId, action);
       setScheduled((prev) => prev.filter((s) => s.delayId !== delayId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Could not ${action} scheduled message.`);
+      await refreshWaiting(client);
     } finally {
       setBusy(false);
     }
@@ -116,14 +141,22 @@ export function ScheduledSendModal({
 
           {error && <p role="alert" className="text-[var(--halo-danger)]">{error}</p>}
 
+          {caps?.enabled && listError && <p role="alert" className="text-[var(--halo-danger)]">{listError}</p>}
+
           {scheduled.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-[var(--halo-border)]">
               <div className="font-semibold text-[var(--halo-text-secondary)]">Waiting ({scheduled.length})</div>
               {scheduled.map((s) => (
                 <div key={s.delayId} className="flex items-center justify-between gap-2 rounded border border-[var(--halo-border)] px-3 py-2">
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{s.body}</div>
-                    <div className="text-[10px] text-[var(--halo-text-secondary)]">{new Date(s.sendAtMs).toLocaleString()}</div>
+                    {s.body === null ? (
+                      <div className="truncate italic text-[var(--halo-text-secondary)]">
+                        {s.eventType === 'm.room.encrypted' ? 'Encrypted message' : 'Message without a preview'}
+                      </div>
+                    ) : (
+                      <div className="truncate font-medium">{s.body}</div>
+                    )}
+                    <div className="text-[10px] text-[var(--halo-text-secondary)]">{s.sendAtMs === null ? 'Time unknown' : new Date(s.sendAtMs).toLocaleString()}</div>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <Button size="iconSm" variant="ghost" title="Send now" disabled={busy} onClick={() => void handleAction(s.delayId, 'send')}>

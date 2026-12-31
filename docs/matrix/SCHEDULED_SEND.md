@@ -20,6 +20,7 @@ Observed on Synapse 1.165.0 with `max_event_delay_duration: 30d`, 2026-12-26 (`i
 | Fact | Consequence |
 |---|---|
 | The capability `org.matrix.msc4140.delayed_events` gives `max_delay_ms` and `max_scheduled` (30 days, 100) | It decides whether the feature is shown and the last date offered |
+| Each entry of the list (`delayed_events`) has `delay_ms` and `delayed_since_ts`, and no send time | Halo Web shows the sum of the two as the send time |
 | A sent message carries `unsigned["org.matrix.msc4140.delay_id"]`, for its sender's devices only | Proof that it was sent |
 | After sending, cancelling or failing, the server answers 404 and says no more | 404 alone never means "sent" |
 | The sender was removed from the room: the message is dropped, the error is only in the server's log | Halo must find out and say so |

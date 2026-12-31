@@ -1,6 +1,7 @@
 import type { MatrixClient } from 'matrix-js-sdk';
 import {
   parseDelayedEventCapabilities,
+  parseScheduledEvents,
   type DelayedEventCapabilities,
   type ScheduledEventSummary,
 } from '@/domain/scheduledSend';
@@ -56,28 +57,15 @@ export async function scheduleTextMessage(
   return resp.delay_id;
 }
 
+/** Throws when the list can't be read: an unreadable list must not look like "nothing is waiting". */
 export async function listScheduledEvents(client: MatrixClient): Promise<ScheduledEventSummary[]> {
-  try {
-    const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
-    const token = client.getAccessToken();
-    const resp = await fetch(`${baseUrl}/_matrix/client/unstable/org.matrix.msc4140/delayed_events`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!resp.ok) return [];
-    const json = (await resp.json()) as { scheduled?: Array<Record<string, unknown>> };
-    const list = Array.isArray(json.scheduled) ? json.scheduled : [];
-    return list.flatMap((entry) => {
-      const delayId = typeof entry.delay_id === 'string' ? entry.delay_id : '';
-      const roomId = typeof entry.room_id === 'string' ? entry.room_id : '';
-      const sendAtMs = typeof entry.send_ts === 'number' ? entry.send_ts : 0;
-      const content = (entry.content && typeof entry.content === 'object' ? entry.content : {}) as Record<string, unknown>;
-      const body = typeof content.body === 'string' ? content.body : '(Encrypted message)';
-      const eventType = typeof entry.type === 'string' ? entry.type : 'm.room.message';
-      return delayId && roomId ? [{ delayId, roomId, sendAtMs, body, eventType }] : [];
-    });
-  } catch {
-    return [];
-  }
+  const baseUrl = client.getHomeserverUrl().replace(/\/+$/, '');
+  const token = client.getAccessToken();
+  const resp = await fetch(`${baseUrl}/_matrix/client/unstable/org.matrix.msc4140/delayed_events`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!resp.ok) throw new Error(`Could not load scheduled messages (${resp.status}).`);
+  return parseScheduledEvents(await resp.json());
 }
 
 export async function updateDelayedEvent(
@@ -98,6 +86,10 @@ export async function updateDelayedEvent(
       body: JSON.stringify({ action }),
     },
   );
+  if (resp.status === 404) {
+    // The server forgets an event once it is sent, cancelled or failed, so 404 never says which.
+    throw new Error('This message is no longer waiting. Check the chat to see whether it was sent.');
+  }
   if (!resp.ok) {
     throw new Error(`Could not ${action} scheduled message (${resp.status}).`);
   }
