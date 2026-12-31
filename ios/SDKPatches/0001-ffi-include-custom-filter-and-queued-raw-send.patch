@@ -1,4 +1,4 @@
-From 8436fc9763dbb4205e5e73685abd34a9e9f8e0bd Mon Sep 17 00:00:00 2001
+From 03ac37b5acd674a0baed98e58d178fdfa607d23a Mon Sep 17 00:00:00 2001
 From: evan1ee <evan1ee@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 23:08:52 +0800
 Subject: [PATCH] feat(ffi): IncludeCustom timeline filter and queued raw send
@@ -14,7 +14,7 @@ Timeline::send_raw_queued over RoomSendQueue::send_raw. Halo ADR-0027.
  3 files changed, 180 insertions(+), 2 deletions(-)
 
 diff --git a/bindings/matrix-sdk-ffi/src/room/mod.rs b/bindings/matrix-sdk-ffi/src/room/mod.rs
-index a2d603463..e470225c5 100644
+index 7212cc6..7cb123f 100644
 --- a/bindings/matrix-sdk-ffi/src/room/mod.rs
 +++ b/bindings/matrix-sdk-ffi/src/room/mod.rs
 @@ -11,6 +11,8 @@
@@ -26,7 +26,7 @@ index a2d603463..e470225c5 100644
  
  use std::{collections::HashMap, fs, path::PathBuf, pin::pin, sync::Arc, time::Duration};
  
-@@ -74,7 +76,7 @@ use crate::{
+@@ -76,7 +78,7 @@ use crate::{
      timeline::{
          AbstractProgress, LatestEventValue, ReceiptThread, ReceiptType, SendHandle, Timeline,
          UploadSource, UserReceipt,
@@ -35,7 +35,7 @@ index a2d603463..e470225c5 100644
          threads::{ThreadListService, ThreadSubscription},
      },
      utils::{AsyncRuntimeDropped, u64_to_uint},
-@@ -288,6 +290,13 @@ impl Room {
+@@ -291,6 +293,13 @@ impl Room {
                      default_event_filter(event, room_version_id) && event_filter.filter(event)
                  });
              }
@@ -50,7 +50,7 @@ index a2d603463..e470225c5 100644
  
          if let Some(internal_id_prefix) = configuration.internal_id_prefix {
 diff --git a/bindings/matrix-sdk-ffi/src/timeline/configuration.rs b/bindings/matrix-sdk-ffi/src/timeline/configuration.rs
-index e279b8e09..34f15fe74 100644
+index e279b8e..34f15fe 100644
 --- a/bindings/matrix-sdk-ffi/src/timeline/configuration.rs
 +++ b/bindings/matrix-sdk-ffi/src/timeline/configuration.rs
 @@ -11,11 +11,19 @@
@@ -223,7 +223,7 @@ index e279b8e09..34f15fe74 100644
 +    }
 +}
 diff --git a/bindings/matrix-sdk-ffi/src/timeline/mod.rs b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
-index d72ecb107..e45e1fc94 100644
+index b453987..44752d2 100644
 --- a/bindings/matrix-sdk-ffi/src/timeline/mod.rs
 +++ b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
 @@ -11,6 +11,8 @@
@@ -235,15 +235,15 @@ index d72ecb107..e45e1fc94 100644
  
  // Allow UniFFI to use methods marked as `#[deprecated]`.
  #![allow(deprecated)]
-@@ -56,6 +58,7 @@ use ruma::{
-             MessageType, RoomMessageEventContentWithoutRelation, TextMessageEventContent,
+@@ -57,6 +59,7 @@ use ruma::{
          },
+         sticker::StickerEventContent,
      },
 +    serde::Raw,
  };
  use tokio::sync::Mutex;
  use tracing::{error, warn};
-@@ -476,6 +479,27 @@ impl Timeline {
+@@ -533,6 +536,27 @@ impl Timeline {
          }
      }
  

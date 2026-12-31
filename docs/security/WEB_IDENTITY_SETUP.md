@@ -48,7 +48,9 @@ iOS creates everything first and shows the key afterwards. A browser tab is clos
 - Another client could create an identity between Halo's last check and the upload. On servers that don't ask for a password this is
   harmless, since they refuse to replace one without it. On the others a very small window remains.
 - An account that authenticates with something other than a password, on a server that asks for it, is sent to Halo on iPhone.
-- Someone who lost the recovery key and every verified device needs a reset, which only iOS has.
+- Someone who lost the recovery key and every verified device needs a reset: **Settings → Reset Encryption Identity**. It deletes the message
+  backup, so messages that only the backup could open are lost, and the old recovery key opens nothing. If it fails after the identity was
+  replaced, the new key is still shown, because nothing else can show it; "Finish setup" then makes another one if that key doesn't work.
 
 ## Tests
 

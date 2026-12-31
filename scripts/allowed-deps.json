@@ -27,7 +27,7 @@
       "justification": "App-owned derived persistence in HaloPersistence (ADR-0006)"
     },
     "git@github.com:evan1ee/matrix-rust-components-swift.git": {
-      "exact": "26.11.17-halo.3",
+      "exact": "26.12.17-halo.2",
       "license": "Apache-2.0",
       "justification": "Matrix protocol, E2EE, and sync with Halo's patches (ADR-0002, ADR-0027, ADR-0050)"
     },

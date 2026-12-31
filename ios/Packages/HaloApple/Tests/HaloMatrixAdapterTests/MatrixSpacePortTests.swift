@@ -104,7 +104,7 @@ struct MatrixSpacePortTests {
             session: {
                 MatrixRustSDK.Session(
                     accessToken: "tok", refreshToken: nil, userId: "@alice:example.org",
-                    deviceId: "DEV", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .native
+                    deviceId: "DEV", homeserverUrl: "https://hs.example", oauthData: nil, slidingSyncVersion: .unstable
                 )
             },
             refresh: {}

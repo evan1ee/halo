@@ -59,7 +59,7 @@ struct StorageContractTests {
         for i in payload.indices { payload[i] = UInt8.random(in: 0...255, using: &rng) }
         let mxc = try await client.uploadMedia(mimeType: "application/octet-stream", data: payload, progressWatcher: nil)
         let source = try MediaSource.fromUrl(url: mxc)
-        let fetched = try await client.getMediaContent(mediaSource: source)
+        let fetched = try await client.getMediaContent(mediaSource: source, progressWatcher: nil)
         #expect(fetched.count == payload.count)
 
         // Also stage a Halo temp media copy (as viewer/export does).

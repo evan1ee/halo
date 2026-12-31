@@ -24,7 +24,7 @@ public actor MatrixDeviceLinkPort: DeviceLinkPort {
 
     public func isSupported() async -> Bool {
         guard let client = try? await session.signedInClient() else { return false }  // best-effort: without a session there is nothing to offer
-        return (try? await client.isLoginWithQrCodeSupported()) == true  // best-effort: offered only when the server says so
+        return (try? await client.checkQrGrantLoginSupport()) == .scanAndGenerate  // best-effort: offered only when the server says so
     }
 
     public func link(_ method: QRSignInMethod, onStep: @escaping @Sendable (QRSignInStep) -> Void) async throws(HaloError) {
@@ -35,7 +35,7 @@ public actor MatrixDeviceLinkPort: DeviceLinkPort {
 
         let client = try await session.signedInClient()
         do {
-            guard try await client.isLoginWithQrCodeSupported() else { throw HaloError.unsupported("QR_SIGN_IN") }
+            guard try await client.checkQrGrantLoginSupport() == .scanAndGenerate else { throw HaloError.unsupported("QR_SIGN_IN") }
         } catch { throw ErrorMapper.map(error) }
         guard client.encryption().verificationState() == .verified else { throw .crypto(.unverifiedDevice) }
         // Read before the other device is involved: its page is refused unless the server's own metadata names that origin.

@@ -32,7 +32,7 @@ public final class MatrixMediaPort: MediaPort, Sendable {
                 : try MediaSource.fromJson(json: ref.token)
             let handle = try await client.getMediaFile(
                 mediaSource: source, filename: target.lastPathComponent, mimeType: mimeType ?? "application/octet-stream", useCache: true,
-                tempDir: directory.path)
+                tempDir: directory.path, progressWatcher: nil)
             if try handle.persist(path: target.path) { return target }
             // Not moved (the file is already where it should be, or the name is taken): use the SDK's own path.
             return URL(fileURLWithPath: try handle.path())
@@ -50,7 +50,7 @@ public final class MatrixMediaPort: MediaPort, Sendable {
             if let thumbnail {
                 return try await client.getMediaThumbnail(mediaSource: source, width: UInt64(thumbnail.width), height: UInt64(thumbnail.height))
             }
-            return try await client.getMediaContent(mediaSource: source)
+            return try await client.getMediaContent(mediaSource: source, progressWatcher: nil)
         } catch { throw ErrorMapper.map(error) }
     }
 }

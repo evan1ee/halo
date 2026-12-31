@@ -163,7 +163,7 @@ public actor MatrixSessionPort: SessionPort {
                 homeserverURL: url,
                 supportsPassword: details.supportsPasswordLogin(),
                 supportsOIDC: details.supportsOauthLogin(),
-                supportsNativeSlidingSync: details.slidingSyncVersion() == .native,
+                supportsNativeSlidingSync: details.slidingSyncVersion() == .unstable,
                 supportsQRSignIn: supportsQR
             )
         } catch { throw ErrorMapper.map(error) }
@@ -360,7 +360,7 @@ public actor MatrixSessionPort: SessionPort {
         }
         sessionGeneration &+= 1
         let generation = sessionGeneration
-        let slidingSyncVersion: SlidingSyncVersion = enablesSlidingSync ? .native : .none
+        let slidingSyncVersion: SlidingSyncVersion = enablesSlidingSync ? .unstable : .none
         let task = Task<Void, any Error> {
             let sdkSession = Session(
                 accessToken: payload.accessToken, refreshToken: payload.refreshToken, userId: payload.userID,
@@ -774,7 +774,7 @@ public actor MatrixSessionPort: SessionPort {
         let delegate = RefreshDelegate(
             storeID: storeID, passphrase: passphrase, initialSession: initialSession, readStoredSession: keychain.read, onRefresh: keychain.refreshed)
         self.delegate = delegate
-        let slidingSyncBuilder: SlidingSyncVersionBuilder = enablesSlidingSync ? .native : .none
+        let slidingSyncBuilder: SlidingSyncVersionBuilder = enablesSlidingSync ? .unstable : .none
         var builder = ClientBuilder()
         // Restoring a stored session uses its resolved homeserver URL as is: no server discovery on the network, so the app
         // opens on its cached chats at once and also offline (like Element X). Signing in still discovers the server.
@@ -792,6 +792,10 @@ public actor MatrixSessionPort: SessionPort {
             .requestConfig(config: Self.requestConfig)
         // Remove any legacy SDK search index; Halo maintains its own.
         try? FileManager.default.removeItem(at: baseDirectory.appendingPathComponent(storeID, isDirectory: true).appendingPathComponent("search-index"))
+        // Only the notification extension syncs this way. The SDK rewrites each database file once after an update, which takes
+        // time a push doesn't have. This turns that off, and the event cache too, so the share extension can't use it: it sends
+        // through a timeline. A rewrite may happen there; it takes little memory (ios/SDKVERSION.md).
+        if enablesSlidingSync { builder = builder.systemIsMemoryConstrained() }
         if backPaginates { builder = builder.enableAutomaticBackPagination(enableAutomaticBackPagination: true) }
         #if DEBUG
         if sharesHistoryOnInvite { builder = builder.enableShareHistoryOnInvite(enableShareHistoryOnInvite: true) }

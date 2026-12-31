@@ -25,7 +25,7 @@ Status legend:
 | `GA-26` / `M22-3` | Decide whether KLIPY search telemetry (`q`, region, per-install `customer_id`, IP) must be declared in `PrivacyInfo.xcprivacy` and App Store nutrition labels (`APP_STORE_METADATA.md`). | **Confirmed unresolved** |
 | `Q-APPSTORE` | Replace `[https://YOUR_DOMAIN/support]` and `[https://YOUR_DOMAIN/privacy]` placeholders in [APP_STORE_METADATA.md](APP_STORE_METADATA.md) and publish [SUPPORT.md](SUPPORT.md) / [PRIVACY_POLICY.md](PRIVACY_POLICY.md). | **Confirmed unresolved** |
 | `R-14` / `V-PUSH-3` | Request Apple `com.apple.developer.usernotifications.filtering` entitlement; NSE currently falls back to silent empty passive content (`ios/NotificationService/NotificationService.swift:120`). | **Confirmed unresolved** |
-| `R-18` | Classic sync (`SyncSettingsV2`) exposes no sync filter / lazy-load members in pinned SDK `26.11.17-halo.3` (`MatrixSessionPort.swift`); requires upstream `matrix-rust-sdk` change + SDK bump. | **Confirmed unresolved** |
+| `R-18` | Classic sync (`SyncSettingsV2`) exposes no sync filter / lazy-load members in pinned SDK `26.12.17-halo.2` (`MatrixSessionPort.swift`); requires upstream `matrix-rust-sdk` change + SDK bump. | **Confirmed unresolved** |
 
 ## 3. Legal Approvals
 
