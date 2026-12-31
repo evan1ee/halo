@@ -6,11 +6,13 @@ package: evan1ee/matrix-rust-components-swift
 package_version: 26.12.17-halo.2
 base_package: element-hq/matrix-rust-components-swift
 base_package_version: 26.12.17
-package_checksum: 1bb5ecf3cd9070164a63a5dd65e0ba1884747ca6a17bc512ec9225978c94e47d
+package_checksum: e127c613a6401482a58456f690177277d2205a3ed4e1d8c989e96617889cc3fa
 sdk_patch: ios/SDKPatches/0001-ffi-include-custom-filter-and-queued-raw-send.patch
 sdk_patch_sha256: 54337c340a3257a4086332cb27530af775c51a49139e5d66c6034c703eb25c7f
 sdk_crypto_patch: ios/SDKPatches/0002-crypto-keep-verification-requests-of-unknown-own-devices.patch
-sdk_crypto_patch_sha256: ce28d0afdf9ed8003c011f4fb9ba8ee6bf203efa470e6f7a453f4baf560c992b
+sdk_crypto_patch_sha256: 1511a7c234cb34d6f9e18c1798c1199a955755428145a11401056b3b046a2e46
+sdk_request_patch: ios/SDKPatches/0003-ffi-tell-the-app-about-requests-that-waited.patch
+sdk_request_patch_sha256: 013f4ef14e94a8ea98ed17d00fe80777459775f0182ae62da1f254a0207dd19d
 sdk_targets: aarch64-apple-ios aarch64-apple-ios-sim
 sdk_repository: https://github.com/matrix-org/matrix-rust-sdk
 sdk_commit: 997dd25af8db25ae7464a55f9bef20052bfb8185
@@ -25,7 +27,8 @@ Each release commit of `matrix-rust-components-swift` names the SDK commit it wa
 
 ## Halo's build (D152, ADR-0027, ADR-0050)
 Since 2026-12-02 the app uses Halo's own build of the same SDK commit, features and profile, plus the patches above
-(`sdk_patch` for the bindings, `sdk_crypto_patch` for one fix in `matrix-sdk-crypto`; both re-applied at each bump). It is built with
+(`sdk_patch` for the bindings, `sdk_crypto_patch` for one fix in `matrix-sdk-crypto`, `sdk_request_patch` for telling the app about it;
+all re-applied at each bump). It is built with
 `cargo xtask swift build-framework --release --target aarch64-apple-ios --target aarch64-apple-ios-sim` from a clean checkout
 of `sdk_commit` with the patches applied, and published as tag `package_version` of the private repository
 `evan1ee/matrix-rust-components-swift` (Q-SDK-HOST). The XCFramework is committed there (GitHub serves private release
@@ -58,11 +61,12 @@ What it does to existing stores, the first time each one is opened:
 2. **Apply Halo's patches (`matrix-rust-sdk`, outside this repo):**
    - Check out the new `sdk_commit` named by Element's release commit on branch `halo/<short-sha>-patch`.
    - Run `git am <halo>/ios/SDKPatches/*.patch`. Resolve conflicts of `0001` **only inside `bindings/matrix-sdk-ffi/`** (drop it if upstream ships equivalent `TimelineFilter::IncludeCustom` and `Timeline::send_raw_queued`).
-   - Drop `0002` once upstream closed [issue 5007](https://github.com/matrix-org/matrix-rust-sdk/issues/5007); `infra/test/run.sh redecryption requestWithFirstNewsOfDevice` tells whether it is still needed. Otherwise read what upstream changed in `verification/machine.rs` since, and re-check ADR-0050.
+   - Drop `0002` and `0003` once upstream closed [issue 5007](https://github.com/matrix-org/matrix-rust-sdk/issues/5007); `infra/test/run.sh redecryption requestWithFirstNewsOfDevice` tells whether it is still needed. Otherwise read what upstream changed in `verification/machine.rs` and `update_verification_state` since, and re-check ADR-0050.
    - Verify with `cargo test -p matrix-sdk-ffi`, `cargo clippy`, and `cargo fmt --check`.
-   - **Run the crypto patch's tests at every upgrade (ADR-0050):** `cargo test -p matrix-sdk-crypto --features qrcode`, and after the build
-     `infra/test/run.sh redecryption`, whose `requestWithFirstNewsOfDevice` fails without the patch.
-   - Re-export with `git format-patch -2` into `ios/SDKPatches/` and record each `shasum -a 256` in `sdk_patch_sha256` and `sdk_crypto_patch_sha256`.
+   - **Run the tests of `0002` and `0003` at every upgrade (ADR-0050):** `cargo test -p matrix-sdk-crypto --features qrcode`,
+     `cargo test -p matrix-sdk-ffi`, and after the build `infra/test/run.sh redecryption`, whose `requestWithFirstNewsOfDevice`
+     fails without either patch.
+   - Re-export with `git format-patch -3` into `ios/SDKPatches/` and record each `shasum -a 256` in the matching `sdk_*patch_sha256` line.
 3. **Build the XCFramework (~20 min, ~40 GB free):**
    ```bash
    unset SDKROOT

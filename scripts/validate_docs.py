@@ -284,7 +284,7 @@ def validate_sdkversion_metadata(root: pathlib.Path = ROOT) -> list[str]:
             key, _, val = line.partition(":")
             if re.fullmatch(r"[a-z0-9_]+", key.strip()):
                 meta[key.strip()] = val.strip()
-    for key in ("sdk_patch", "sdk_crypto_patch"):
+    for key in ("sdk_patch", "sdk_crypto_patch", "sdk_request_patch"):
         patch_rel = meta.get(key)
         patch_sha = meta.get(f"{key}_sha256")
         if not patch_rel:
