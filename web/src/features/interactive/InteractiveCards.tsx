@@ -30,11 +30,26 @@ import { CardDetailModal } from '@/features/cards/CardDetailModal';
 import { CoinEntryModal } from '@/features/coin/CoinEntryModal';
 import type { CoinChainEntry } from '@/domain/coin/reducer';
 import { cn, generateRandomId, generateUuid } from '@/lib/utils';
-import { haloMatrix } from '@/matrix/client';
+import { DeviceNotVerifiedError, haloMatrix } from '@/matrix/client';
 import { useMatrixStore } from '@/stores/matrixStore';
 
-/** What this device sends here would count for nobody, so the cards' buttons are off. */
-const useIsHeldBack = () => useMatrixStore((state) => state.activeTrust.needsVerification);
+/** Until the server has a card's message, its id is temporary, and the SDK refuses anything that points at it: a vote would be lost. */
+const isOnServer = (cardEventId: string) => cardEventId.startsWith('$');
+
+/**
+ * What this device sends for the card would be lost or count for nobody, so the card's buttons are off. So is what starts a draft:
+ * the row is a new one once the real id arrives, and the draft would go with the old one.
+ */
+function useIsHeldBack(cardEventId: string): boolean {
+  const needsVerification = useMatrixStore((state) => state.activeTrust.needsVerification);
+  return needsVerification || !isOnServer(cardEventId);
+}
+
+const failureText = (cause: unknown) => (cause instanceof DeviceNotVerifiedError ? cause.message : 'Not sent. Try again.');
+
+function ActionFailure({ text, className = 'text-[var(--halo-danger)]' }: { text: string | null; className?: string }) {
+  return text && <p role="alert" className={cn('text-[11px]', className)}>{text}</p>;
+}
 
 export function PollCard({
   roomId,
@@ -45,13 +60,17 @@ export function PollCard({
   poll: PollState;
   myUserId: string;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // Anyone's vote counts, so an unverified device may vote too.
+  const busy = sending || !isOnServer(poll.eventId);
   const myVotes = poll.votesByUser.get(myUserId) ?? [];
   const showResults = poll.ended || poll.kind === 'disclosed';
 
   async function vote(answerId: string) {
     if (poll.ended || busy) return;
     setBusy(true);
+    setFailure(null);
     try {
       let next: string[];
       if (poll.maxSelections === 1) {
@@ -63,6 +82,8 @@ export function PollCard({
       }
       const { eventType, content } = buildPollResponseContent(poll.eventId, next);
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -72,9 +93,12 @@ export function PollCard({
     if (busy || poll.ended) return;
     if (!window.confirm('End this poll? Nobody will be able to vote after this.')) return;
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildPollEndContent(poll.eventId, `Poll ended: ${poll.question}`);
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -101,7 +125,8 @@ export function PollCard({
               disabled={poll.ended || busy}
               onClick={() => void vote(ans.id)}
               className={cn(
-                'relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer',
+                'relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer disabled:cursor-default',
+                !isOnServer(poll.eventId) && 'opacity-45',
                 selected
                   ? 'border-[var(--halo-accent)] bg-[var(--halo-accent)]/8'
                   : 'border-[var(--halo-border)] hover:border-[var(--halo-border-strong)]',
@@ -137,13 +162,15 @@ export function PollCard({
         {!poll.ended && poll.creator === myUserId && (
           <button
             type="button"
+            disabled={busy}
             onClick={() => void endPoll()}
-            className="text-[var(--halo-danger)] hover:underline cursor-pointer"
+            className="text-[var(--halo-danger)] hover:underline cursor-pointer disabled:pointer-events-none disabled:opacity-45"
           >
             End poll
           </button>
         )}
       </div>
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -164,8 +191,9 @@ export function ListCard({
   const [editDraft, setEditDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
   const [assignDraft, setAssignDraft] = useState('');
-  const isHeldBack = useIsHeldBack();
+  const isHeldBack = useIsHeldBack(list.eventId);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const doneCount = list.items.filter((i) => i.checked).length;
 
@@ -174,6 +202,7 @@ export function ListCard({
     const item = list.items.find((i) => i.id === itemId);
     if (!item) return;
     setBusyId(itemId);
+    setFailure(null);
     try {
       const trimmed = editDraft.trim();
       if (trimmed && trimmed !== item.text) {
@@ -212,6 +241,8 @@ export function ListCard({
         await haloMatrix.sendCustomEvent(roomId, eventType, content);
       }
       setEditingId(null);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -220,6 +251,7 @@ export function ListCard({
   async function toggleCheck(itemId: string, checked: boolean) {
     if (list.closed || busyId || isHeldBack) return;
     setBusyId(itemId);
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -228,6 +260,8 @@ export function ListCard({
         data: { item: itemId, checked },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -237,6 +271,7 @@ export function ListCard({
     const trimmed = newText.trim();
     if (!trimmed || list.closed || busyId || isHeldBack) return;
     setBusyId('add');
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -246,6 +281,8 @@ export function ListCard({
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
       setNewText('');
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -254,6 +291,7 @@ export function ListCard({
   async function removeItem(itemId: string) {
     if (list.closed || busyId || isHeldBack) return;
     setBusyId(itemId);
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -262,6 +300,8 @@ export function ListCard({
         data: { item: itemId },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -270,6 +310,7 @@ export function ListCard({
   async function toggleClosed() {
     if (isHeldBack) return;
     setBusyId('close');
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -278,6 +319,8 @@ export function ListCard({
         data: {},
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -310,7 +353,8 @@ export function ListCard({
                   disabled={list.closed || isHeldBack || busyId === item.id}
                   onClick={() => void toggleCheck(item.id, !item.checked)}
                   className={cn(
-                    'mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors cursor-pointer',
+                    'mt-0.5 h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default',
+                    isHeldBack && 'opacity-45',
                     item.checked
                       ? 'bg-[var(--halo-success)] border-[var(--halo-success)] text-[var(--halo-on-success)]'
                       : 'border-[var(--halo-border-strong)]',
@@ -364,7 +408,7 @@ export function ListCard({
                       }
                     }}
                     aria-label="Edit item"
-                    className="opacity-0 group-hover:opacity-100 text-[10px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-[10px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] cursor-pointer disabled:hidden"
                   >
                     Edit
                   </button>
@@ -375,7 +419,7 @@ export function ListCard({
                     disabled={isHeldBack}
                     onClick={() => void removeItem(item.id)}
                     aria-label="Remove item"
-                    className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer disabled:hidden"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -436,6 +480,7 @@ export function ListCard({
         <div className="flex items-center gap-1.5 pt-1">
           <Input
             value={newText}
+            disabled={isHeldBack}
             onChange={(e) => setNewText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -458,12 +503,13 @@ export function ListCard({
             type="button"
             disabled={isHeldBack}
             onClick={() => void toggleClosed()}
-            className="text-[11px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer"
+            className="text-[11px] text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer disabled:pointer-events-none disabled:opacity-45"
           >
             {list.closed ? 'Reopen list' : 'Close list'}
           </button>
         </div>
       )}
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -492,8 +538,9 @@ export function LedgerCard({
   const [customShares, setCustomShares] = useState<Record<string, string>>({});
   const [showVoided, setShowVoided] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const isHeldBack = useIsHeldBack();
+  const isHeldBack = useIsHeldBack(ledger.eventId);
   const [sending, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const busy = sending || isHeldBack;
 
   const [amountError, setAmountError] = useState<string | null>(null);
@@ -543,6 +590,7 @@ export function LedgerCard({
     }
 
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildLedgerOp({
         rootEventId: ledger.eventId,
@@ -563,6 +611,8 @@ export function LedgerCard({
       setAmountStr('');
       setCustomShares({});
       setAdding(false);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -571,6 +621,7 @@ export function LedgerCard({
   async function voidEntry(kind: 'expense' | 'settlement', id: string) {
     if (!window.confirm(`Void this ${kind}?`)) return;
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildLedgerOp({
         rootEventId: ledger.eventId,
@@ -579,6 +630,8 @@ export function LedgerCard({
         data: kind === 'expense' ? { expense: id } : { settlement: id },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -586,6 +639,7 @@ export function LedgerCard({
 
   async function settleTransfer(from: string, to: string, amountMinor: number) {
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildLedgerOp({
         rootEventId: ledger.eventId,
@@ -601,6 +655,8 @@ export function LedgerCard({
         },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -658,7 +714,7 @@ export function LedgerCard({
                       disabled={busy}
                       onClick={() => void voidEntry(e.kind, e.id)}
                       title="Void entry"
-                      className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 text-[var(--halo-text-secondary)] hover:text-[var(--halo-danger)] cursor-pointer disabled:hidden"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -789,10 +845,11 @@ export function LedgerCard({
           </div>
         </div>
       ) : (
-        <Button size="small" variant="secondary" className="w-full" onClick={() => setAdding(true)}>
+        <Button size="small" variant="secondary" className="w-full" disabled={isHeldBack} onClick={() => setAdding(true)}>
           <Plus className="h-3.5 w-3.5" /> Add Expense
         </Button>
       )}
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -809,11 +866,11 @@ export function WheelCard({
   myUserId: string;
 }) {
   const [spinning, setSpinning] = useState(false);
-  const isHeldBack = useIsHeldBack();
-  const isConfirmed = wheel.eventId.startsWith('$');
+  const [failure, setFailure] = useState<string | null>(null);
+  const isHeldBack = useIsHeldBack(wheel.eventId);
   const lastSpin = wheel.spins[wheel.spins.length - 1];
   const myPlays = wheel.playsByUser.get(myUserId) ?? 0;
-  const canSpin = isConfirmed && !isHeldBack && (wheel.maxPlays === undefined || myPlays < wheel.maxPlays);
+  const canSpin = !isHeldBack && (wheel.maxPlays === undefined || myPlays < wheel.maxPlays);
 
   const slices = useMemo(() => {
     const totalWeight = wheel.items.reduce((s, i) => s + i.weight, 0);
@@ -840,9 +897,12 @@ export function WheelCard({
   async function spin() {
     if (!canSpin || spinning) return;
     setSpinning(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildWheelSpinOp(wheel.eventId, generateUuid());
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setTimeout(() => setSpinning(false), 600);
     }
@@ -948,7 +1008,7 @@ export function WheelCard({
 
       <Button size="compact" variant="accent" className="w-full" disabled={!canSpin || spinning} onClick={() => void spin()}>
         <RotateCw className={cn('h-3.5 w-3.5', spinning && 'animate-spin')} />
-        {!isConfirmed
+        {!isOnServer(wheel.eventId)
           ? 'Confirming…'
           : canSpin
             ? wheel.maxPlays
@@ -956,6 +1016,7 @@ export function WheelCard({
               : 'Spin'
             : 'No spins remaining'}
       </Button>
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -991,8 +1052,9 @@ export function GiveCardWidget({
   card: CardState;
   myUserId: string;
 }) {
-  const isHeldBack = useIsHeldBack();
+  const isHeldBack = useIsHeldBack(card.eventId);
   const [sending, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const busy = sending || isHeldBack;
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -1006,9 +1068,11 @@ export function GiveCardWidget({
   const art = resolveCardArtwork(card.art.template, card.category);
   const isIssuer = myUserId === card.issuer;
 
-  async function sendOp(op: CardOpName, note?: string) {
-    if (busy) return;
+  /** Whether it was sent. */
+  async function sendOp(op: CardOpName, note?: string): Promise<boolean> {
+    if (busy) return false;
     setBusy(true);
+    setFailure(null);
     try {
       const counterparty = isIssuer ? card.recipient : card.issuer;
       const { eventType, content } = buildCardOp({
@@ -1020,6 +1084,10 @@ export function GiveCardWidget({
         note,
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+      return true;
+    } catch (cause) {
+      setFailure(failureText(cause));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -1096,6 +1164,8 @@ export function GiveCardWidget({
             ))}
           </div>
         )}
+        {/* In the artwork's own text colour: red can't be read on every one. */}
+        <ActionFailure text={failure} className="font-semibold" />
       </div>
       <CardDetailModal
         open={detailOpen}
@@ -1104,6 +1174,7 @@ export function GiveCardWidget({
         myUserId={myUserId}
         nowMs={nowMs}
         busy={busy}
+        failure={failure}
         onSendOp={sendOp}
       />
     </>

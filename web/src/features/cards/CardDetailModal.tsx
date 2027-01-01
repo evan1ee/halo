@@ -24,7 +24,10 @@ interface CardDetailModalProps {
   myUserId: string;
   nowMs: number;
   busy?: boolean;
-  onSendOp: (op: CardOpName, note?: string) => Promise<void>;
+  /** Why the last step wasn't sent. */
+  failure?: string | null;
+  /** Gives whether it was sent. */
+  onSendOp: (op: CardOpName, note?: string) => Promise<boolean>;
 }
 
 export function CardDetailModal({
@@ -34,6 +37,7 @@ export function CardDetailModal({
   myUserId,
   nowMs,
   busy = false,
+  failure = null,
   onSendOp,
 }: CardDetailModalProps) {
   const [note, setNote] = useState('');
@@ -92,13 +96,16 @@ export function CardDetailModal({
                   variant={op === 'reject' || op === 'cancel' || op === 'dispute' ? 'secondary' : 'accent'}
                   disabled={busy}
                   onClick={() => {
-                    void onSendOp(op, note.trim() || undefined).then(() => setNote(''));
+                    void onSendOp(op, note.trim() || undefined).then((isSent) => {
+                      if (isSent) setNote('');
+                    });
                   }}
                 >
                   {OP_LABELS[op]}
                 </Button>
               ))}
             </div>
+            {failure && <p role="alert" className="text-xs text-[var(--halo-danger)]">{failure}</p>}
           </div>
         )}
 
