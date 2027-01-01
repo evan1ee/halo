@@ -85,6 +85,14 @@ describe('TimelineView', () => {
     expect(messages.scrollTop).toBe(1_000);
   });
 
+  it('calls a chat empty only once it has been read', () => {
+    useMatrixStore.setState({ isTimelineRead: false });
+    open([]);
+    expect(screen.getByText('Opening chat…')).toBeInTheDocument();
+    act(() => useMatrixStore.setState({ isTimelineRead: true }));
+    expect(screen.getByText(/No messages in this timeline yet/)).toBeInTheDocument();
+  });
+
   it('shows the info card and a thread in the same place, one at a time', async () => {
     const user = userEvent.setup();
     open([item('$1', { threadReplies: 1 }), item('$2', { threadRoot: '$1' })]);

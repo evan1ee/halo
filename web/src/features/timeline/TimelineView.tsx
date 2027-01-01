@@ -133,6 +133,7 @@ export function TimelineView({ backdrop, sidebarHidden, onShowSidebar, onBackMob
     activeCoin,
     activeTrust,
     activeBadges,
+    isTimelineRead,
     isLoadingOlder,
     canPaginateOlder,
     replyingTo,
@@ -298,6 +299,11 @@ export function TimelineView({ backdrop, sidebarHidden, onShowSidebar, onBackMob
   const virtualizer = useVirtualizer({
     count: rowGroups.length,
     getScrollElement: () => scrollRef.current,
+    // By message: by place, one chat's row heights would be used for the next chat's rows.
+    getItemKey: (index) => {
+      const group = rowGroups[index]!;
+      return group.kind === 'single' ? group.item.rowKey : `stack-${group.items[0]!.rowKey}`;
+    },
     estimateSize: () => 84,
     overscan: 8,
   });
@@ -779,7 +785,7 @@ export function TimelineView({ backdrop, sidebarHidden, onShowSidebar, onBackMob
 
         {timeline.length === 0 ? (
           <div className="py-16 text-center text-xs text-[var(--halo-text-secondary)]">
-            No messages in this timeline yet. Say hello or launch a Halo interactive widget!
+            {isTimelineRead ? 'No messages in this timeline yet. Say hello or launch a Halo interactive widget!' : 'Opening chat…'}
           </div>
         ) : (
           <div

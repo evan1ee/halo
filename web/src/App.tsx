@@ -72,7 +72,8 @@ function WorkspaceShell() {
 
   useEffect(() => {
     const decoded = roomId ? decodeURIComponent(roomId) : null;
-    if (decoded !== activeRoomId) {
+    const { openingRoomId } = useMatrixStore.getState();
+    if (decoded !== (openingRoomId ?? activeRoomId)) {
       void selectRoom(decoded);
     }
   }, [roomId]); // eslint-disable-line react-hooks/exhaustive-deps

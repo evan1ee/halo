@@ -21,7 +21,7 @@ const SIZE_CLASSES = {
 };
 
 export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloAvatarProps) {
-  const [imgUrl, setImgUrl] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{ mxcUrl: string; url: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,10 +31,10 @@ export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloA
       (opened) => {
         if (cancelled) return opened.release();
         release = opened.release;
-        setImgUrl(opened.url);
+        setLoaded({ mxcUrl, url: opened.url });
       },
       () => {
-        if (!cancelled) setImgUrl(null);
+        if (!cancelled) setLoaded({ mxcUrl, url: null });
       },
     );
     return () => {
@@ -43,7 +43,9 @@ export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloA
     };
   }, [mxcUrl]);
 
-  const effectiveImgUrl = mxcUrl ? imgUrl : null;
+  // A picture seen before shows at once, without a moment of initials. Another one's picture never stands in for it.
+  const known = (url: string) => haloMatrix.peekMedia({ source: { kind: 'plain', url } })?.url ?? null;
+  const effectiveImgUrl = !mxcUrl ? null : loaded?.mxcUrl === mxcUrl ? loaded.url : known(mxcUrl);
   const tint = avatarColorFor(seed || name);
 
   if (effectiveImgUrl) {
@@ -51,7 +53,8 @@ export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloA
       <img
         src={effectiveImgUrl}
         alt={name}
-        onError={() => setImgUrl(null)}
+        decoding="sync"
+        onError={() => mxcUrl && setLoaded({ mxcUrl, url: null })}
         className={cn(
           'shrink-0 rounded-full object-cover border border-[var(--halo-border)]',
           SIZE_CLASSES[size],

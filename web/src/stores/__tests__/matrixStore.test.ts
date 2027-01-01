@@ -74,6 +74,49 @@ describe('matrixStore', () => {
     expect(useMatrixStore.getState().timeline).toBe(latest);
   });
 
+  it('keeps the open chat on screen until the next one can be shown whole', async () => {
+    const state = () => useMatrixStore.getState();
+    const first = state().selectRoom('!a');
+    waiting[0]!.finish();
+    await first;
+    const seen: Array<[string | null, string[]]> = [];
+    const unsubscribe = useMatrixStore.subscribe((s) => seen.push([s.activeRoomId, s.timeline.map((item) => item.body)]));
+    const second = state().selectRoom('!b');
+    expect(state().activeRoomId).toBe('!a');
+    waiting[1]!.finish();
+    await second;
+    unsubscribe();
+    expect(new Set(seen.map((entry) => JSON.stringify(entry)))).toEqual(new Set(['["!a",["from A"]]', '["!b",["from B"]]']));
+    expect(state().openingRoomId).toBeNull();
+  });
+
+  it('opens a chat that takes long to read without calling it empty', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const state = () => useMatrixStore.getState();
+      const opening = state().selectRoom('!b');
+      await vi.advanceTimersByTimeAsync(250);
+      expect(state()).toMatchObject({ activeRoomId: '!b', timeline: [], isTimelineRead: false });
+      waiting[0]!.finish();
+      await opening;
+      expect(shown()).toEqual(['from B']);
+      expect(state().isTimelineRead).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('opens only the last of two chats chosen one after the other', async () => {
+    const first = useMatrixStore.getState().selectRoom('!b');
+    const second = useMatrixStore.getState().selectRoom('!a');
+    waiting[1]!.finish();
+    await second;
+    waiting[0]!.finish();
+    await first;
+    expect(useMatrixStore.getState().activeRoomId).toBe('!a');
+    expect(shown()).toEqual(['from A']);
+  });
+
   describe('a card whose sender can no longer be told', () => {
     const content = {
       msgtype: 'm.text',

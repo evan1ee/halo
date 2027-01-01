@@ -41,6 +41,7 @@ test.describe('Paper layout', () => {
     await page.reload();
     await page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM }).click({ timeout: 25_000 });
     await caughtUp;
+    return { api, headers };
   }
 
   test('opens at the newest message, and info and thread share one card', async ({ page }) => {
@@ -178,5 +179,74 @@ test.describe('Paper layout', () => {
     await expect(edit).toBeEnabled();
     await expect(room.getByText('Sending…')).toHaveCount(0);
     await expect(edit).toBeVisible();
+  });
+
+  test('switching chats never shows an empty chat or lets the messages jump', async ({ page }) => {
+    test.setTimeout(120_000);
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'The list and the chat take turns on a phone');
+    const { api, headers } = await openRoomWithMessages(page);
+    const room = page.getByRole('main');
+    const chats = page.getByRole('navigation', { name: 'Chats' });
+    const other = 'Book club';
+    const created = await page.request.post(`${api}/createRoom`, { headers, data: { name: other } });
+    const { room_id: otherId } = (await created.json()) as { room_id: string };
+    await expect(chats.getByRole('button', { name: other })).toBeVisible();
+    const send = (i: number) =>
+      page.request.put(`${api}/rooms/${encodeURIComponent(otherId)}/send/m.room.message/book-${i}`, {
+        headers,
+        data: { msgtype: 'm.text', body: i % 3 === 0 ? `Book ${i}\nby\nsomebody` : `Book ${i}` },
+      });
+    await Promise.all(Array.from({ length: 39 }, (_, i) => send(i + 1)));
+    await send(40);
+    await expect(chats.getByText('Book 40')).toBeVisible();
+    await expect(room.getByText('Plan 40', { exact: true })).toBeInViewport();
+    // Long enough to scroll, with rows of several heights.
+    await room.getByRole('button', { name: 'Load earlier messages' }).click();
+    await expect.poll(() => room.getByTestId('messages').evaluate((el) => el.scrollHeight)).toBeGreaterThan(1_500);
+    await room.getByRole('button', { name: /^Chat info/ }).click();
+    await page.getByRole('button', { name: /^Background/ }).click();
+    await page.getByRole('button', { name: 'Lagoon', exact: true }).click();
+    await page.getByRole('button', { name: 'Close chat info' }).click();
+
+    /** What each painted frame showed, from just before the click. */
+    const switchTo = async (name: string) => {
+      await page.evaluate(() => {
+        const frames: string[] = [];
+        Object.assign(window, { frames });
+        const started = performance.now();
+        const sample = () => {
+          const messages = document.querySelector('[data-testid="messages"]');
+          const box = messages?.getBoundingClientRect();
+          const visible = [...(messages?.querySelectorAll('[data-index]') ?? [])].flatMap((row) => {
+            const { top, bottom } = row.getBoundingClientRect();
+            return box && bottom > box.top && top < box.bottom ? [`${row.textContent} @${Math.round(top)}`] : [];
+          });
+          frames.push(JSON.stringify({
+            chat: document.querySelector('main section')?.getAttribute('aria-label'),
+            picture: document.querySelector('[data-over-picture]')?.getAttribute('data-over-picture'),
+            text: visible.length === 0 ? messages?.textContent : null,
+            visible,
+          }));
+          if (performance.now() - started < 700) next();
+        };
+        // A task queued in a frame runs once that frame is painted, so this sees what the person saw.
+        const next = () => requestAnimationFrame(() => {
+          const { port1, port2 } = new MessageChannel();
+          port1.onmessage = sample;
+          port2.postMessage(null);
+        });
+        next();
+      });
+      await chats.getByRole('button', { name }).first().click();
+      await page.waitForTimeout(900);
+      const frames = await page.evaluate(() => (window as unknown as { frames: string[] }).frames);
+      return frames.filter((frame, i) => frame !== frames[i - 1]).map((frame) => JSON.parse(frame) as unknown);
+    };
+
+    for (const name of [other, ROOM, other, ROOM]) {
+      const frames = await switchTo(name);
+      expect(frames, JSON.stringify(frames, null, 1)).toEqual([expect.anything(), expect.objectContaining({ chat: name, picture: String(name === ROOM) })]);
+    }
+    await expect(room.getByText('Plan 40', { exact: true })).toBeInViewport();
   });
 });

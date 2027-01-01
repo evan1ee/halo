@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { BackgroundStyleSpec, Mesh, Tile } from '@/domain/appearance';
 import { artUrl, MESH_PIXELS, meshPixels, tileSize } from './backdropArt';
 import { drawScenic } from './scenicArt';
@@ -15,6 +15,7 @@ export function ChatBackdrop({ spec, tileScale = 1 }: { spec: BackgroundStyleSpe
           <img
             src={spec.dataUrl}
             alt=""
+            decoding="sync"
             className="h-full w-full object-cover"
             // Blurring fades the edges, so they are pushed out of sight.
             style={spec.blurPx > 0 ? { filter: `blur(${spec.blurPx}px)`, transform: 'scale(1.08)' } : undefined}
@@ -53,11 +54,12 @@ function TiledArt({ tile, scale }: { tile: Tile; scale: number }) {
   return <Paint paint={tile.ink} style={{ ...mask, opacity: tile.opacity }} />;
 }
 
+// Both canvases are drawn before the browser paints: a blank one would flash.
 function MeshCanvas({ mesh, style }: { mesh: Mesh; style?: CSSProperties }) {
   const ref = useRef<HTMLCanvasElement>(null);
   // The colours come from the catalogue, so they stay the same object between renders; the mesh around them doesn't.
   const { colors, center: [x, y] } = mesh;
-  useEffect(() => {
+  useLayoutEffect(() => {
     ref.current?.getContext('2d')?.putImageData(new ImageData(meshPixels({ colors, center: [x, y] }), MESH_PIXELS, MESH_PIXELS), 0, 0);
   }, [colors, x, y]);
   return <canvas ref={ref} width={MESH_PIXELS} height={MESH_PIXELS} className={FILL} style={style} />;
@@ -65,7 +67,7 @@ function MeshCanvas({ mesh, style }: { mesh: Mesh; style?: CSSProperties }) {
 
 function ScenicPicture({ name, dark, boost }: { name: string; dark: boolean; boost: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const draw = () => {

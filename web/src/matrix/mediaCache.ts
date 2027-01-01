@@ -56,6 +56,9 @@ interface Entry {
   pending: boolean;
 }
 
+/** Covers the key, IV and hash: an event that reuses another file's address never gets that file's decrypted copy. */
+const keyOf = (source: MediaSource, mimetype: string | undefined) => JSON.stringify([source, mimetype ?? null]);
+
 type Download = (mxcUrl: string, signal: AbortSignal) => Promise<Response>;
 
 /** Reads a response, but stops as soon as it is over the limit. */
@@ -105,8 +108,7 @@ export class MediaCache {
     const { source, mimetype, size = 0, allowLarge = false } = request;
     if (source.kind === 'invalid') throw new MediaError('undecryptable');
 
-    // Covers the key, IV and hash: an event that reuses another file's address never gets that file's decrypted copy.
-    const key = JSON.stringify([source, mimetype ?? null]);
+    const key = keyOf(source, mimetype);
     let entry = this.entries.get(key);
     if (!entry) {
       if (size > MAX_ATTACHMENT_BYTES && !allowLarge) throw new MediaError('needsConfirmation');
@@ -141,6 +143,11 @@ export class MediaCache {
         this.evict();
       },
     };
+  }
+
+  /** A file that is already here, to show in the first frame. `open` it as well: this doesn't keep its URL valid. */
+  peek({ source, mimetype }: MediaRequest): Pick<OpenMedia, 'url' | 'type'> | null {
+    return this.entries.get(keyOf(source, mimetype)) ?? null;
   }
 
   /** On sign-out. Downloads still running are stopped, and what they return is discarded. */
