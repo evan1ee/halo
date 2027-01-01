@@ -1,5 +1,7 @@
 import { EventStatus, MatrixEvent } from 'matrix-js-sdk';
 import { describe, expect, it } from 'vitest';
+import { buildListOp, buildListRootContent } from '@/domain/interactive/list';
+import { buildPollEndContent, buildPollResponseContent, buildPollStartContent } from '@/domain/interactive/poll';
 import {
   collectThreadItems,
   collectTimeline,
@@ -312,6 +314,38 @@ describe('timeline rows', () => {
       const [, fallback, chosen] = await rows([event('$a'), inThread('$1', '$a', {}, { ...target, is_falling_back: true }), inThread('$2', '$a', {}, target)]);
       expect(fallback).toMatchObject({ replyToEventId: undefined, replyPreview: undefined, threadRoot: '$a' });
       expect(chosen!.replyPreview!.body).toBe('text of $a');
+    });
+  });
+
+  describe('votes and card steps that failed to send', () => {
+    const step = (eventId: string, { eventType: type, content }: { eventType: string; content: Record<string, unknown> }, sendStatus: TimelineItem['sendStatus']) =>
+      event(eventId, { type, content, sendStatus });
+
+    it("don't count in a poll or end it", async () => {
+      const start = buildPollStartContent({ question: 'Lunch?', answers: [{ id: 'a', text: 'Ramen' }, { id: 'b', text: 'Curry' }], kind: 'disclosed', maxSelections: 1 });
+      const poll = async (sendStatus: TimelineItem['sendStatus']) => {
+        const [row] = await rows([
+          step('$poll', start, 'confirmed'),
+          step('$vote', buildPollResponseContent('$poll', ['a']), sendStatus),
+          step('$end', buildPollEndContent('$poll', 'Poll ended'), sendStatus),
+        ]);
+        return { votes: row!.poll!.totalVoters, ended: row!.poll!.ended };
+      };
+      expect(await poll('failed')).toEqual({ votes: 0, ended: false });
+      expect(await poll('confirmed')).toMatchObject({ ended: true });
+    });
+
+    it("don't change a list, and an unsent list still shows", async () => {
+      const root = buildListRootContent({ title: 'Shopping', mode: 'checklist', items: [{ id: 'i1', text: 'Milk' }] });
+      const check = buildListOp({ rootEventId: '$list', op: 'item.check', opId: '11111111-1111-4111-8111-111111111111', data: { item: 'i1', checked: true } });
+      const isChecked = async (sendStatus: TimelineItem['sendStatus']) => {
+        const [row] = await rows([event('$list', { content: root }), step('$check', check, sendStatus)]);
+        return row!.interactive?.kind === 'list' && row!.interactive.state.items[0]!.checked;
+      };
+      expect(await isChecked('failed')).toBe(false);
+      expect(await isChecked('confirmed')).toBe(true);
+      const [unsent] = await rows([event('~list', { content: root, sendStatus: 'failed' })]);
+      expect(unsent!.interactive?.kind).toBe('list');
     });
   });
 
