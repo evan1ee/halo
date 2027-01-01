@@ -1,6 +1,6 @@
 # ADR-0034 — Halo Effects Cross-Platform Convergence (iOS & Web)
 
-**Status:** Accepted  
+**Status:** Accepted; web rendering (Decision 2, the WASM non-goal, Slice 3) superseded on 2027-01-01, see [Amendment](#amendment-2027-01-01--halo-web-plays-the-halo-emoji-engine)  
 **Date:** 2026-12-21  
 **Baseline:** iOS `evan1ee/halo-emoji` `0.5.0` (34 Schema 5 effects) vs. Halo Web (`web/src/features/effects/`, 20,072 lines, 119 legacy imperative effects)
 
@@ -104,3 +104,19 @@ How should Halo converge iOS and Web effects so both platforms share one catalog
 - [x] Web `express.effect` codec passes `send_seed_v1` wire conformance vectors (ADR-0031) and enforces ADR-0013 32 KB recipe limit.
 - [x] Web Schema 5 validator passes all 8 `schema_v5_validation_v1` fixtures and rejects unsupported schema versions and unsupported/unimplemented Web capabilities without silent degradation.
 - [x] Zero regressions in existing Web tests (`vitest`), typecheck (`tsc`), lint (`eslint`), production build (`vite build`), and Halo docs/boundary/core gates.
+
+---
+
+## Amendment 2027-01-01 — Halo Web plays the Halo Emoji engine
+
+**Problem.** The same effect looked like a different effect on Web and iPhone. Web drew recipes with its own Canvas 2D runner, which has no expressions, actions, camera, lighting, distortion or bloom and draws nearly every `fx.*` as one round glow; its 34 recipe copies had also stayed at 0.5.0. Over 34 effects × 3 moments (dark, Normal) its frames differed from the iOS renderer's by a mean of 33–152 of 255. A second renderer written by hand can't keep up with the first.
+
+**Decision.** Web plays effects with halo-emoji's own web player: the same Swift core compiled to WebAssembly, drawing with WebGPU, or WebGL 2 where that is missing. It is vendored, because the built engine is neither in halo-emoji's git nor published: code in `web/vendor/halo-emoji`, assets in `web/public/halo-emoji/<digest>`. The same frames now differ by a mean of at most 0.126 of 255. On a light page, at Epic and with a 64-bit seed, the mean is at most 0.366, which is rounding.
+
+**Reverses.** This ADR rejected a shared WASM runtime for its size and its lowest-common-denominator visuals. The engine has since been built and measured: iOS keeps Metal and CoreHaptics untouched, and the vendored assets are about 5.6 MB, fetched when the first effect card appears rather than at startup.
+
+**Rules.**
+- The vendored version equals the version iOS pins. `haloEmojiStage.test.ts` fails when they differ or when the engine is older than its sources.
+- Update both folders with halo-emoji's `npm run pack:host --workspace packages/web/player -- <halo>/web/vendor/halo-emoji <halo>/web/public/halo-emoji`, and copy its `spec/capabilities/platforms/web.json` to `web/src/domain/interactive/conformance/web_capabilities.json`. Never edit the vendored files.
+- Where no GPU is available, Web shows the message as plain text. It never falls back to a different drawing of the effect.
+- The Canvas 2D runner no longer draws. `schema5Compiler.ts` still times Android vibration.

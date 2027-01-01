@@ -120,13 +120,15 @@ describe('Cross-platform Effects Conformance (ADR-0034)', () => {
     });
 
     it('rejects recipes requiring unsupported or planned Web capabilities rather than half-playing', () => {
-      const minimalRecipeJson = JSON.stringify(schemaV5Vectors.cases[0]!.recipe);
-      // `emoji.character` is currently `planned` in web_capabilities.json — must fail closed.
+      const minimal = schemaV5Vectors.cases[0]!.recipe as Record<string, unknown>;
+      // The drawn emblems are `planned` in web_capabilities.json — must fail closed.
+      const requires = { ...(minimal.requires as object), capabilities: ['emoji.character', 'shape.emblem'] };
+      const minimalRecipeJson = JSON.stringify({ ...minimal, requires });
       const check = validateWebRecipeJSON(minimalRecipeJson);
       expect(check.ok).toBe(false);
       if (!check.ok) {
         expect(check.reason).toBe('unsupported_capabilities');
-        expect(check.unsupportedCapabilities).toContain('emoji.character');
+        expect(check.unsupportedCapabilities).toEqual(['shape.emblem']);
       }
 
       // End-to-end via decodeEffect: unsupported recipe returns null (timeline falls back to m.text body).
@@ -143,6 +145,12 @@ describe('Cross-platform Effects Conformance (ADR-0034)', () => {
         content: rawContent,
       })!;
       expect(decodeEffect(decoded)).toBeNull();
+    });
+
+    it('plays what halo-emoji measured to match iOS, and never refuses a recipe for its touch alone', () => {
+      expect(validateWebRecipeJSON(JSON.stringify(schemaV5Vectors.cases[0]!.recipe)).ok).toBe(true);
+      expect(findUnsupportedCapabilities(['emoji.character', 'haptic.thud', 'haptics.curves'])).toEqual([]);
+      expect(findUnsupportedCapabilities(['haptic.invented', 'shape.invented'])).toEqual(['haptic.invented', 'shape.invented']);
     });
 
     it('accepts a valid Schema 5 recipe when all required capabilities are implemented on Web', () => {

@@ -1,0 +1,520 @@
+{
+  "$schema": "../../spec/recipe/v5/recipe.schema.json",
+  "format": "halo-emoji.recipe",
+  "schema": 5,
+  "id": "gratitude_burst",
+  "meta": {
+    "name": "Gratitude",
+    "summary": "🙏 bows slowly, twice, each bow answered by a singing-bowl tone; with the first a dawn of soft peach rays opens behind the hands, with the second a 🪷 lotus blooms below, and small warm lights rise like floating lanterns into the quiet.",
+    "category": "reaction",
+    "tags": ["emoji", "gratitude", "thanks", "reaction", "catalogue-v1"],
+    "revision": 5,
+    "origin": "human",
+    "author": {
+      "kind": "creator",
+      "id": "cr_0123456789abcdefghjkmnpqrs"
+    },
+    "sharing": {
+      "permission": "public"
+    }
+  },
+  "requires": {
+    "registry": 29,
+    "capabilities": [
+      "audio.space.cathedral",
+      "text.formation",
+      "emoji.character",
+      "emoji.keyframes",
+      "emoji.look",
+      "emoji.wobble",
+      "shape.glow",
+      "modifier.sway",
+      "modifier.swayRate",
+      "modifier.twinkle",
+      "modifier.depth",
+      "shape.confetti.petal",
+      "modifier.flip",
+      "shape.ray",
+      "modifier.spin",
+      "shape.butterfly",
+      "modifier.trail",
+      "pass.bloom",
+      "visual.lights",
+      "timeline.curves",
+      "stage.camera",
+      "audio.tracks",
+      "audio.sound.bell",
+      "audio.sound.windChime",
+      "haptic.swell",
+      "haptic.tap",
+      "wash.backdrop",
+      "emoji.flex",
+      "emoji.parts",
+      "visual.layerAnchors",
+      "audio.sound.crystalChoir",
+      "audio.sound.gong",
+      "audio.sound.harp",
+      "audio.sound.notePluck",
+      "audio.sound.padSwell"
+    ],
+    "audio": "preferred",
+    "haptics": "preferred",
+    "fallback": "none"
+  },
+  "stage": {
+    "space": "cathedral",
+    "camera": {
+      "zoom": {
+        "curve": [
+          [0, 1.03],
+          [3.4, 1, "easeInOut"]
+        ]
+      }
+    },
+    "backdrop": {
+      "opacity": 0.62,
+      "color": "#1a0d14",
+      "holdEnd": 3.4
+    }
+  },
+  "quality": {
+    "poster": 2.2
+  },
+  "characters": [
+    {
+      "id": "hands",
+      "role": "lead",
+      "emoji": "🙏",
+      "at": [0.5, 0.45],
+      "scale": 2.7,
+      "zIndex": 3,
+      "start": 0,
+      "duration": 3.7,
+      "enter": {
+        "style": "fade",
+        "duration": 0.3
+      },
+      "exit": {
+        "style": "fade",
+        "duration": 0.6
+      },
+      "keyframes": [
+        {
+          "t": 0.45,
+          "rotation": 0.17,
+          "at": [0.5, 0.48],
+          "scaleX": 2.7,
+          "scaleY": 2.49,
+          "ease": "easeInOut",
+          "glow": 0.7,
+          "glowColor": "#ffe9a8",
+          "wobble": 0.3,
+          "bend": 0.24,
+          "squash": 0.05
+        },
+        {
+          "t": 0.8,
+          "rotation": 0.17,
+          "ease": "hold",
+          "bulge": 0
+        },
+        {
+          "t": 1.2,
+          "rotation": 0,
+          "at": [0.5, 0.45],
+          "scale": 2.7,
+          "ease": "easeInOut",
+          "bend": 0,
+          "squash": 0,
+          "bulge": 0
+        },
+        {
+          "t": 1.45,
+          "rotation": 0.17,
+          "at": [0.5, 0.48],
+          "scaleX": 2.7,
+          "scaleY": 2.49,
+          "ease": "easeInOut",
+          "glow": 1,
+          "glowColor": "#fff6d6",
+          "wobble": 0.3,
+          "bend": 0.24,
+          "squash": 0.05
+        },
+        {
+          "t": 1.8,
+          "rotation": 0.17,
+          "ease": "hold"
+        },
+        {
+          "t": 2.2,
+          "rotation": 0,
+          "at": [0.5, 0.45],
+          "scale": 2.7,
+          "ease": "easeInOut",
+          "bend": 0,
+          "squash": 0,
+          "bulge": 0
+        },
+        {
+          "t": 2.7,
+          "bulge": 0.08
+        },
+        {
+          "t": 3.2,
+          "scale": 2.76,
+          "ease": "easeInOut",
+          "glow": 0.5,
+          "bulge": 0.02
+        }
+      ]
+    },
+    {
+      "id": "lotus",
+      "role": "accent",
+      "emoji": "🪷",
+      "at": [0.5, 0.78],
+      "scale": 0.32,
+      "opacity": 0,
+      "zIndex": 2,
+      "start": 1.45,
+      "duration": 2.25,
+      "enter": {
+        "style": "none"
+      },
+      "exit": {
+        "style": "fade",
+        "duration": 0.6
+      },
+      "keyframes": [
+        {
+          "t": 1.55,
+          "opacity": 1,
+          "scale": 0.64,
+          "ease": "easeOut",
+          "squash": -0.1
+        },
+        {
+          "t": 2,
+          "glow": 0.6,
+          "glowColor": "#ffc2e2",
+          "scale": 2.06,
+          "at": [0.5, 0.772],
+          "squash": -0.06,
+          "ease": "easeOut"
+        },
+        {
+          "t": 2.3,
+          "at": [0.5, 0.787],
+          "squash": 0.11,
+          "ease": "easeInOut"
+        },
+        {
+          "t": 2.7,
+          "at": [0.5, 0.78],
+          "squash": 0,
+          "ease": "easeInOut"
+        },
+        {
+          "t": 3,
+          "scale": 2.176,
+          "ease": "easeInOut"
+        }
+      ]
+    }
+  ],
+  "visual": {
+    "text": {
+      "position": "top",
+      "anchorY": 0.2,
+      "delay": 0.75,
+      "shape": "firefly",
+      "spawn": "bottom",
+      "hold": "gentleBob",
+      "disperse": "floatUp",
+      "colors": ["#ffcf9e", "#ffb38a", "#ffe7c2", "#ff9fb2"],
+      "additive": true,
+      "minBackdrop": 0.2
+    },
+    "layers": [
+      {
+        "shape": "ray",
+        "layer": "back",
+        "count": 1,
+        "fixedCount": true,
+        "colors": ["#ff9f8a"],
+        "emitter": {
+          "type": "point",
+          "at": [0.5, 0.44]
+        },
+        "timing": {
+          "delay": 0.75,
+          "life": 2.75
+        },
+        "size": 430,
+        "velocity": {
+          "speed": 0,
+          "angle": 0
+        },
+        "modifiers": {
+          "spin": -0.07,
+          "trail": 7
+        },
+        "curves": {
+          "opacityOverLife": [
+            [0, 0],
+            [0.25, 1],
+            [0.8, 0.9],
+            [1, 0]
+          ],
+          "sizeOverLife": [
+            [0, 0.4],
+            [0.35, 1],
+            [1, 1.08]
+          ]
+        }
+      },
+      {
+        "shape": "ray",
+        "layer": "back",
+        "count": 1,
+        "fixedCount": true,
+        "colors": ["#ffcf94"],
+        "emitter": {
+          "type": "point",
+          "at": [0.5, 0.44]
+        },
+        "timing": {
+          "delay": 0.55,
+          "life": 2.95
+        },
+        "size": 560,
+        "velocity": {
+          "speed": 0,
+          "angle": 0
+        },
+        "modifiers": {
+          "spin": 0.1,
+          "trail": 9
+        },
+        "curves": {
+          "opacityOverLife": [
+            [0, 0],
+            [0.25, 1],
+            [0.8, 0.9],
+            [1, 0]
+          ],
+          "sizeOverLife": [
+            [0, 0.4],
+            [0.35, 1],
+            [1, 1.08]
+          ]
+        }
+      },
+      {
+        "shape": "glow",
+        "layer": "back",
+        "count": 1,
+        "colors": ["#ffb38a"],
+        "emitter": {
+          "type": "point",
+          "at": [0.5, 0.5]
+        },
+        "timing": {
+          "delay": 0.65,
+          "life": 2.9
+        },
+        "size": 260,
+        "fixedCount": true,
+        "velocity": {
+          "speed": 0,
+          "angle": 0
+        },
+        "curves": {
+          "sizeOverLife": [
+            [0, 0.4],
+            [0.3, 1.1],
+            [1, 1.2]
+          ],
+          "opacityOverLife": [
+            [0, 0],
+            [0.25, 0.45],
+            [0.85, 0.35],
+            [1, 0]
+          ]
+        }
+      },
+      {
+        "shape": "glow",
+        "layer": "front",
+        "count": 26,
+        "colors": ["#ffcf9e", "#ffb38a", "#ffe7c2", "#ff9fb2"],
+        "emitter": {
+          "type": "area",
+          "x": [0.2, 0.8],
+          "y": [0.72, 0.86]
+        },
+        "timing": {
+          "delay": [0.85, 2.6],
+          "life": [1.4, 1.9]
+        },
+        "size": [10, 22],
+        "velocity": {
+          "x": [-6, 6],
+          "y": [-70, -40]
+        },
+        "modifiers": {
+          "sway": [8, 16],
+          "swayRate": [0.6, 1.1],
+          "twinkle": true,
+          "depth": [0, 1]
+        },
+        "curves": {
+          "opacityOverLife": [
+            [0, 0],
+            [0.2, 0.9],
+            [0.8, 0.7],
+            [1, 0]
+          ]
+        }
+      },
+      {
+        "shape": "confetti.petal",
+        "layer": "front",
+        "count": 10,
+        "colors": ["#ffb3c7", "#ffd6e0", "#ffffff"],
+        "emitter": {
+          "type": "point",
+          "at": {
+            "character": "lotus",
+            "part": "top"
+          }
+        },
+        "timing": {
+          "delay": [1.85, 2.35],
+          "life": [1.2, 1.5]
+        },
+        "size": [7, 10],
+        "velocity": {
+          "speed": [40, 90],
+          "angle": [-2.4, -0.74]
+        },
+        "forces": {
+          "gravity": -20,
+          "drag": 0.8
+        },
+        "modifiers": {
+          "flip": [1, 2],
+          "sway": [6, 12]
+        }
+      },
+      {
+        "shape": "butterfly",
+        "layer": "front",
+        "count": 3,
+        "colors": ["#ffd6e8", "#fff1b8"],
+        "emitter": {
+          "type": "point",
+          "at": {
+            "character": "lotus",
+            "part": "top"
+          }
+        },
+        "velocity": {
+          "speed": [50, 80],
+          "angle": [-2.4, -0.7]
+        },
+        "timing": {
+          "delay": [1.6, 2.1],
+          "life": [1.6, 1.9]
+        },
+        "size": [22, 28],
+        "modifiers": {
+          "trail": 0
+        }
+      }
+    ],
+    "lights": [
+      {
+        "id": "dawn",
+        "at": [0.5, 0.46],
+        "color": "#ffc48a",
+        "intensity": {
+          "curve": [
+            [0, 0.2],
+            [0.45, 0.4],
+            [0.95, 1.1, "easeOut"],
+            [1.95, 1.4, "easeOut"],
+            [3.5, 0, "easeIn"]
+          ]
+        },
+        "radius": {
+          "curve": [
+            [0, 180],
+            [1.95, 340, "easeOut"]
+          ]
+        },
+        "start": 0,
+        "end": 3.5,
+        "falloff": 1.1,
+        "rim": 0.6
+      }
+    ],
+    "passes": [
+      {
+        "kind": "bloom",
+        "target": "effect",
+        "radius": 18,
+        "strength": 0.65,
+        "start": 0,
+        "end": 3.6
+      }
+    ]
+  },
+  "audio": {
+    "tracks": [
+      { "role": "ambient", "events": [
+        { "t": 0.42, "sound": "padSwell", "gain": 0.32, "pitch": [1.241, 1.241] },
+        { "t": 0.46, "sound": "gong", "gain": 0.24, "pitch": [0.62, 0.62] },
+        { "t": 1.42, "sound": "padSwell", "gain": 0.34, "pitch": [1.134, 1.134] },
+        { "t": 1.9, "sound": "crystalChoir", "gain": 0.18, "pitch": [0.62, 0.62] },
+        { "t": 2.5, "sound": "padSwell", "gain": 0.34, "pitch": [0.62, 0.62] }
+      ] },
+      { "role": "detail", "events": [
+        { "t": 0.45, "sound": "bell", "gain": 0.7, "pitch": [0.92, 0.94] },
+        { "t": 1.45, "sound": "bell", "gain": 0.6, "pitch": [0.84, 0.86] },
+        { "t": 1.95, "sound": "windChime", "gain": 0.35, "pitch": [1, 1.04] },
+        { "t": 1.98, "sound": "harp", "gain": 0.24, "pitch": [1.043, 1.043] },
+        { "t": 2.62, "sound": "bell", "gain": 0.4, "pitch": [0.462, 0.468] },
+        { "t": 2.75, "sound": "notePluck", "gain": 0.18, "pitch": [1.241, 1.241], "x": 0.35 },
+        { "t": 3, "sound": "notePluck", "gain": 0.16, "pitch": [1.393, 1.393], "x": 0.62 },
+        { "t": 3.25, "sound": "notePluck", "gain": 0.16, "pitch": [1.861, 1.861], "x": 0.45 }
+      ] }
+    ]
+  },
+  "haptics": {
+    "tracks": [
+      {
+        "events": [
+          {
+            "t": 0.45,
+            "kind": "swell",
+            "intensity": 0.35,
+            "duration": 0.6
+          },
+          {
+            "t": 1.45,
+            "kind": "swell",
+            "intensity": 0.3,
+            "duration": 0.6
+          },
+          {
+            "t": 1.95,
+            "kind": "tap",
+            "intensity": 0.2
+          }
+        ]
+      }
+    ]
+  }
+}
