@@ -159,7 +159,7 @@ final class RoomUITests: HaloUITestCase {
         app.launch()
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
-        let field = app.searchFields.firstMatch
+        let field = chatSearchField(app)
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("\(name) 58")
@@ -172,6 +172,29 @@ final class RoomUITests: HaloUITestCase {
         XCTAssertTrue(app.buttons["jump-to-bottom"].waitForNonExistence(timeout: 5), "The chat is at its end: there is nothing to jump to")
         // It must not come back once the jump has settled.
         XCTAssertFalse(app.buttons["jump-to-bottom"].waitForExistence(timeout: 3))
+    }
+
+    /// A tapped notification or a link for the chat that is already open goes to its message, every time (founder 2027-01-01: the
+    /// chat stayed where it was). Both open the chat the same way; a link is the one a test can tap.
+    @MainActor
+    func testAMessageOfTheOpenChatIsGoneToEveryTime() async throws {
+        let name = "Message link fixture"
+        try await Self.fixtureRoom(named: name, messages: 40, linkToFirst: true)
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        try openRoom(app, named: name)
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(name) 1")).firstMatch
+        for attempt in 1...2 {
+            let link = message(app, "Back to the start")
+            XCTAssertTrue(link.waitForExistence(timeout: 10), "The link is the newest message (\(attempt))")
+            waitUntilStill(app)
+            link.tap()
+            XCTAssertTrue(first.waitForExistence(timeout: 10), "The chat goes to the message (\(attempt))")
+            let newest = app.buttons["jump-to-bottom"]
+            XCTAssertTrue(newest.waitForExistence(timeout: 5))
+            newest.tap()
+        }
     }
 
     /// In-chat search (MESSAGE_SEARCH FR-8, founder 2026-11-29): no bar at the top; the composer's field becomes "Search" with
@@ -857,7 +880,7 @@ final class RoomUITests: HaloUITestCase {
         XCTAssertTrue(app.staticTexts["transcript-text"].firstMatch.waitForExistence(timeout: 20))
         returnToChatList(app)
 
-        let field = app.searchFields.firstMatch
+        let field = chatSearchField(app)
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("zucchini")

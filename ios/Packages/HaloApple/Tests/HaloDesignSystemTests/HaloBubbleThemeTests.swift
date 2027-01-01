@@ -14,7 +14,7 @@ struct HaloBubbleThemeTests {
             let quote = try #require(UIColor(named: "BubbleQuote", in: HaloColor.assetBundle, compatibleWith: nil))
                 .resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).cgColor.alpha
             for fill in [fills.sent, fills.received] {
-                for ink in ["TextPrimary", "TextSecondary"] {
+                for ink in ["TextPrimary", "TextSecondary", "AccentInk"] {
                     let ratio = ColorMath.contrast(try ColorMath.token(ink, dark: dark), fill)
                     #expect(ratio >= 4.5, "\(theme) dark=\(dark) \(ink) \(ratio)")
                 }

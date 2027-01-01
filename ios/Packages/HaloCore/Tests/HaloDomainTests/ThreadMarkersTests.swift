@@ -55,4 +55,20 @@ struct ThreadMarkersTests {
         #expect(markers.replies(to: try EventID("$a")) == 5)
         #expect(markers.replies(to: try EventID("$b")) == 2)
     }
+
+    @Test("who replied is told once each, the latest first; deleted replies name nobody")
+    func repliers() throws {
+        func reply(_ id: String, by user: String, kind: TimelineEventKind = .text("hi", isEdited: false)) throws -> TimelineItem {
+            TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
+                eventID: try EventID("$\(id)"), sender: try UserID("@\(user):x.org"), senderName: user, timestamp: Date(timeIntervalSince1970: 1_000),
+                isOwn: false, kind: kind, threadRoot: try EventID("$a"))))
+        }
+        let markers = ThreadMarkers(items: [
+            try item("a"), try reply("1", by: "ann"), try reply("2", by: "ben"), try reply("3", by: "cy"), try reply("4", by: "ann"),
+            try reply("5", by: "dee", kind: .redacted),
+        ], reachesNewest: true)
+        #expect(markers.repliers(to: try EventID("$a"), limit: 3).map(\.name) == ["ann", "cy", "ben"])
+        #expect(markers.repliers(to: try EventID("$a"), limit: 2).count == 2)
+        #expect(ThreadMarkers(items: [try item("a", summary: 4)], reachesNewest: false).repliers(to: try EventID("$a"), limit: 3).isEmpty, "a count alone names nobody")
+    }
 }

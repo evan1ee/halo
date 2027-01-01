@@ -20,8 +20,9 @@ struct TimelineNavigationModelTests {
             navigation.content = { [weak self] in self?.content ?? .opening }
         }
 
-        func show(_ rows: [TimelineRow], hasMessage: Bool = true) {
-            let snapshot = TimelineCoordinator.Snapshot(items: [], isPaginating: false, reachedStart: true, paginationError: nil)
+        func show(_ rows: [TimelineRow], hasMessage: Bool = true, focus: EventID? = nil) {
+            var snapshot = TimelineCoordinator.Snapshot(items: [], isPaginating: false, reachedStart: true, paginationError: nil)
+            snapshot.focus = focus
             navigation.noteFocus(of: snapshot)
             navigation.place(rows, of: snapshot, hasMessage: hasMessage)
             content = .live(rows: rows, isPaginating: false, canLoadEarlier: false, paginationError: nil)
@@ -65,5 +66,82 @@ struct TimelineNavigationModelTests {
         let screen = try Screen()
         screen.navigation.reset()
         #expect(!screen.navigation.holdsReceipts)
+    }
+
+    @Test("going to a message of an open chat jumps at once, and again after the reader left it")
+    func goesToMessage() async throws {
+        let screen = try Screen()
+        screen.show([try row("a"), try row("b")])
+        screen.navigation.landingShown()
+        for _ in 0..<2 {
+            await screen.navigation.goTo(try EventID("$a"))
+            #expect(screen.navigation.jumpRequest == "a" && screen.navigation.highlightedRowID == "a")
+            screen.navigation.jumpHandled()
+            screen.navigation.clearHighlight()
+        }
+    }
+
+    @Test("a message asked for while the chat is opening is gone to once it is placed", arguments: [false, true])
+    func goesToMessageWhenPlaced(hasRows: Bool) async throws {
+        let screen = try Screen()
+        if hasRows { screen.show([try row("a"), try row("b")]) }
+        await screen.navigation.goTo(try EventID("$a"))
+        #expect(screen.navigation.jumpRequest == nil && screen.navigation.holdsReceipts, "the opening scroll comes first")
+        if !hasRows { screen.show([try row("a"), try row("b")]) }
+        screen.navigation.landingShown()
+        for _ in 0..<500_000 where screen.navigation.jumpRequest == nil { await Task.yield() }
+        #expect(screen.navigation.jumpRequest == "a" && !screen.navigation.holdsReceipts)
+    }
+
+    @Test("older history waits while a jump is being shown, so it can't push the message away")
+    func holdsHistoryDuringJump() async throws {
+        let screen = try Screen()
+        screen.show([try row("a"), try row("b")])
+        screen.navigation.landingShown()
+        #expect(!screen.navigation.holdsHistory)
+        await screen.navigation.goTo(try EventID("$b"))
+        #expect(screen.navigation.holdsHistory)
+        screen.navigation.jumpHandled()
+        #expect(screen.navigation.holdsHistory, "still tinted")
+        screen.navigation.clearHighlight()
+        #expect(!screen.navigation.holdsHistory)
+    }
+
+    @Test("at the end of an excerpt older history waits until the reader scrolls up")
+    func holdsHistoryAtExcerptEnd() throws {
+        let screen = try Screen()
+        screen.show([try row("a"), try row("b")], focus: try EventID("$b"))
+        #expect(screen.navigation.holdsHistory)
+        screen.navigation.setAtBottom(false)
+        #expect(!screen.navigation.holdsHistory)
+        screen.show([try row("a"), try row("b")])
+        screen.navigation.setAtBottom(true)
+        #expect(!screen.navigation.holdsHistory, "the live chat fills the screen as before")
+    }
+
+    @Test("a notification's message that sync brings a moment later is gone to in the live chat")
+    func waitsForNewMessage() async throws {
+        let screen = try Screen()
+        screen.show([try row("a")])
+        screen.navigation.landingShown()
+        let going = Task { await screen.navigation.goTo(try EventID("$new"), isNew: true) }
+        for _ in 0..<50 { await Task.yield() }
+        #expect(screen.navigation.jumpRequest == nil && screen.navigation.jumpError == nil)
+        screen.show([try row("a"), try row("new")])
+        try await going.value
+        #expect(screen.navigation.jumpRequest == "new" && !screen.navigation.isFocused)
+    }
+
+    @Test("a chat opened by a notification waits for its message too, instead of opening an excerpt")
+    func waitsForNewMessageWhenOpened() async throws {
+        let screen = try Screen()
+        await screen.navigation.goTo(try EventID("$new"), isNew: true)
+        screen.show([try row("a")])
+        screen.navigation.landingShown()
+        for _ in 0..<50 { await Task.yield() }
+        #expect(screen.navigation.jumpRequest == nil && screen.navigation.jumpError == nil)
+        screen.show([try row("a"), try row("new")])
+        while screen.navigation.jumpRequest == nil { await Task.yield() }
+        #expect(screen.navigation.jumpRequest == "new" && !screen.navigation.isFocused)
     }
 }

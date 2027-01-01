@@ -222,6 +222,15 @@ extension TimelineViewModel {
     ///   changes in between stay visible and don't start a new stretch.
     ///
     /// The tests compare it with the same two rules applied one after the other (`TimelineRowOracle`).
+    /// The "New messages" line tells where to start reading. Someone at the newest message sees what arrives: for them it came
+    /// and went within a second, moving the messages twice. One that is already shown stays until the chat is read.
+    private var showsNewMessagesLine: Bool {
+        if navigation.cameForNewMessage { return false }
+        guard navigation.landed, navigation.isAtBottom, !navigation.isFocused else { return true }
+        guard case .live(let rows, _, _, _) = content else { return true }
+        return rows.contains { $0.style == .marker }
+    }
+
     func buildRows(_ items: [TimelineItem]) -> [TimelineRow] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = dateFormatter.timeZone
@@ -248,6 +257,7 @@ extension TimelineViewModel {
             if case .event(let event) = item.content, event.isInteractiveUpdate { continue }
             // Coin's ledger events are data for the wallet, not messages; the transfer notice is what the chat shows.
             if case .event(let event) = item.content, CoinEventType.isProtocolEvent(event.eventType) { continue }
+            if item.content == .virtual(.readMarker), !showsNewMessagesLine { continue }
             let isSettings: Bool
             let isRoomEvent: Bool
             let currentEvent: TimelineEvent?
@@ -302,7 +312,12 @@ extension TimelineViewModel {
             if let threads, let event = currentEvent {
                 built.threadRoot = event.threadRoot
                 built.startsThreadStretch = event.threadRoot != nil && event.threadRoot != prevEvent?.threadRoot
-                if let id = event.eventID { built.threadReplies = threads.replies(to: id) }
+                if let id = event.eventID {
+                    built.threadReplies = threads.replies(to: id)
+                    built.threadFaces = threads.repliers(to: id, limit: TimelineRow.maxThreadFaces).map {
+                        .init(id: $0.user.rawValue, name: $0.name ?? Self.localpart($0.user), avatar: $0.avatar)
+                    }
+                }
             }
 
             if isMessageStyle(built.style),
@@ -423,7 +438,7 @@ extension TimelineViewModel {
                     )
                 }
             }
-            if row.style == .message || row.style == .ownMessage { row.time = timeFormatter.string(from: event.timestamp) }
+            if [.message, .ownMessage, .placeholder].contains(row.style) { row.time = timeFormatter.string(from: event.timestamp) }
         }
         return row
     }

@@ -39,6 +39,7 @@ struct SceneLifecycleModifier: ViewModifier {
                 await root.receipts.flush()
                 Task { await root.refreshReminders() }  // asks the server about each message: not in the way of what follows
                 Task { await root.scheduledSend.refresh() }
+                Task { await root.roomList.refreshSpaces() }  // one joined on another device
                 root.emojiStatusDirectory.askAgain()
                 Task { await root.emojiStatusDirectory.reconcileOwn() }
                 await root.renewForeground()

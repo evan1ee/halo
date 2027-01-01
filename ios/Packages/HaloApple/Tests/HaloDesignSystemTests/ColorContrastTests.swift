@@ -83,9 +83,10 @@ struct ColorContrastTests {
     @Test("Every foreground/background and on* pair meets WCAG AA (>= 4.5:1) in light, dark, and Increase Contrast")
     func allPairsMeetWCAGAA() throws {
         let backgrounds = ["BgPrimary", "BgSecondary", "BgElevated"]
-        let foregrounds = ["TextPrimary", "TextSecondary", "Accent", "Success", "Warning", "Danger"]
+        let foregrounds = ["TextPrimary", "TextSecondary", "Accent", "AccentInk", "Success", "Warning", "Danger"]
         let onPairs: [(fg: String, bg: String)] = [
             ("OnAccent", "Accent"),
+            ("OnAccent", "AccentInk"),
             ("OnAttention", "Attention"),
             ("OnMention", "Mention"),
         ]
@@ -162,7 +163,7 @@ struct ColorContrastTests {
         let names = [
             "BgPrimary", "BgSecondary", "BgElevated",
             "TextPrimary", "TextSecondary",
-            "Accent", "OnAccent",
+            "Accent", "AccentInk", "OnAccent",
             "Attention", "OnAttention",
             "Mention", "OnMention",
             "Success", "Warning", "Danger",

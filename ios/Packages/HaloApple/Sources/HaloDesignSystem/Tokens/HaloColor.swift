@@ -19,7 +19,9 @@ public enum HaloColor {
 
     /// Primary actions, own bubbles, links (`accent`, system blue).
     public static let accent = Color("Accent", bundle: .module)
-    /// Text and glyphs on an `accent` fill (`onAccent`).
+    /// Small accent text on message surfaces, where `accent` is too light to read (`accent.ink`).
+    public static let accentInk = Color("AccentInk", bundle: .module)
+    /// Text and glyphs on an `accent` or `accentInk` fill (`onAccent`).
     public static let onAccent = Color("OnAccent", bundle: .module)
 
     /// Unread badge fill (`attention`, burnt orange).

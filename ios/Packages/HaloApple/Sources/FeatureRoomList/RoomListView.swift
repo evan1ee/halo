@@ -228,7 +228,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .haloBottomFade()
                 .haloGlassColumn(isSidebar)
                 .contentMargins(.top, 8, for: .scrollContent)
-                .refreshable { await model.refresh() }
+                .modifier(PullToRefresh { await model.refresh() })
                 .accessibilityIdentifier("room-list")
                 .onAppear { LaunchTrace.note("rows:appear") }
                 .onDisappear { LaunchTrace.note("rows:disappear") }
@@ -249,7 +249,7 @@ public struct RoomListView<SearchResults: View>: View {
                     }
                 }
                 .onChange(of: model.isLowPriorityExpanded) { _, isExpanded in
-                    // The section ends the list, so its chats open behind the search bar. Without an anchor this scrolls only as
+                    // The section ends the list, so its chats open below the screen. Without an anchor this scrolls only as
                     // far as needed; three rows at most, so the header stays on screen.
                     guard isExpanded, let row = model.lowPriorityRows.prefix(3).last else { return }
                     HaloMotion.animate(HaloMotion.standard(reduceMotion: reduceMotion)) { proxy.scrollTo(row.id) }
@@ -657,6 +657,23 @@ public struct AvatarView: View {
                     if appearedEmpty { LaunchTrace.note("avatar:late") }
                 }
             }
+    }
+}
+
+/// Pulling the list down to refresh it, except on iPhone: there a pull shows the search field. iOS makes room for its spinner
+/// by moving that field, which jumped and had the spinner drawn over it. Chats arrive by themselves, and spaces are
+/// read again when Halo comes to the front.
+private struct PullToRefresh: ViewModifier {
+    let refresh: @MainActor () async -> Void
+
+    init(_ refresh: @escaping @MainActor () async -> Void) { self.refresh = refresh }
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .phone { content } else { content.refreshable { await refresh() } }
+        #else
+        content.refreshable { await refresh() }
+        #endif
     }
 }
 #endif

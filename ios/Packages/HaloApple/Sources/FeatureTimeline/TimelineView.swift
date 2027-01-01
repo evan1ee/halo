@@ -220,7 +220,9 @@ public struct TimelineView: View {
                         // screen is full or the start marker arrives; opening a room never loads it all.
                         .onAppear { headerVisible = true }
                         .onDisappear { headerVisible = false }
-                        .task(id: PaginationTrigger(rows: rows.count, ready: headerVisible && landed && pagingAllowed)) { if headerVisible, landed, pagingAllowed, paginationError == nil { await model.loadEarlier() } }
+                        .task(id: PaginationTrigger(rows: rows.count, ready: headerVisible && landed && pagingAllowed && !model.navigation.holdsHistory)) {
+                            if headerVisible, landed, pagingAllowed, !model.navigation.holdsHistory, paginationError == nil { await model.loadEarlier() }
+                        }
                     }
                     // A room with nothing but its setup events (created, joined, settings) says so, above those events
                     // (as a row, so the short-room alignment keeps it clear of them and of the composer).
@@ -267,7 +269,11 @@ public struct TimelineView: View {
                 .listRowSeparatorTint(.clear)
                 .defaultScrollAnchor(.bottom)
                 #if canImport(UIKit)
-                .background { TimelineScrollViewLocator(handle: scrollHandle) }
+                .background {
+                    TimelineScrollViewLocator(handle: scrollHandle)
+                        // Also when nothing moves: a chat that has just been placed reports no geometry before its first change.
+                        .onChange(of: followsEnd, initial: true) { updateFollowing() }
+                }
                 // The keyboard, a panel or a taller message field moved the viewport's bottom edge: the content at that edge
                 // stays there, in the same layout pass (`ViewportEdgeFollow`, `TimelineScrollViewHandle.viewportChanged`).
                 .onScrollGeometryChange(for: TimelineViewport.self) { geometry in
@@ -276,7 +282,7 @@ public struct TimelineView: View {
                         containerWidth: geometry.containerSize.width, containerHeight: geometry.containerSize.height,
                         topInset: geometry.contentInsets.top, bottomInset: geometry.contentInsets.bottom)
                 } action: { _, _ in
-                    scrollHandle.followsEdge = landed && !scrollMoving
+                    updateFollowing()
                     scrollHandle.bottomAligned = !canLoadEarlier
                     scrollHandle.viewportChanged()
                 }
@@ -315,7 +321,7 @@ public struct TimelineView: View {
                 .onScrollPhaseChange { _, phase in
                     scrollMoving = phase == .interacting || phase == .decelerating || phase == .animating
                     #if canImport(UIKit)
-                    scrollHandle.followsEdge = landed && !scrollMoving
+                    updateFollowing()
                     #endif
                     scrollInteracting = phase == .interacting
                     if phase == .interacting {
@@ -342,7 +348,19 @@ public struct TimelineView: View {
                 }
                 .onAppear { restoreHeldPlace(release: !isCovered) }
                 #endif
+                // The live chat replaces an excerpt: its end is shown at once, where the landing below then settles. Left to
+                // the landing alone, the list showed much older messages for a moment.
+                .onChange(of: model.navigation.isFocused) { _, focused in
+                    guard !focused, model.navigation.landingRow != nil, let last = rows.last?.id else { return }
+                    bottomFollow.pinnedToBottom = true
+                    prependAnchorTask?.cancel()
+                    #if canImport(UIKit)
+                    scrollHandle.keepPicture(for: .milliseconds(300))
+                    #endif
+                    proxy.scrollTo(model.entryID(ofRow: last), anchor: .bottom)
+                }
                 .onChange(of: PrependedAnchor.firstStableID(in: rows)) { oldFirst, newFirst in
+                    guard model.navigation.landingRow == nil else { return }  // about to be placed at the newest row
                     guard heldPlace == nil else {
                         #if canImport(UIKit)
                         restoreHeldPlace(release: false)
@@ -354,7 +372,8 @@ public struct TimelineView: View {
                         newFirst: newFirst,
                         rowIDs: rows.map(\.id),
                         landed: landed,
-                        pinnedToBottom: bottomFollow.pinnedToBottom,
+                        // Nothing follows the end of an excerpt, so there the reader's place is always the one to keep.
+                        pinnedToBottom: bottomFollow.pinnedToBottom && !model.navigation.isFocused,
                         interacting: scrollInteracting
                     ) {
                         prependAnchorTask?.cancel()
@@ -449,12 +468,20 @@ public struct TimelineView: View {
                     prependAnchorTask = nil
                     landed = true
                     listPlaced = true
-                    bottomFollow.detach()  // a reply/pin jump leaves the bottom: new rows must not pull the reader back down
+                    // The newest message, in a list that follows it: it is or comes into view by itself.
+                    let isFollowed = target == rows.last?.id && bottomFollow.pinnedToBottom && !model.navigation.isFocused
+                    // A reply/pin jump leaves the bottom: new rows must not pull the reader back down.
+                    if !isFollowed { bottomFollow.detach() }
+                    #if canImport(UIKit)
+                    updateFollowing()
+                    #endif
                     if target != rows.last?.id {
                         bottomVisible = false
                         model.navigation.setAtBottom(false)
                     }
-                    HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(model.entryID(ofRow: target), anchor: .center) }
+                    if !isFollowed {
+                        HaloMotion.animate(HaloMotion.scroll(reduceMotion: reduceMotion)) { proxy.scrollTo(model.entryID(ofRow: target), anchor: .center) }
+                    }
                     model.navigation.jumpHandled()
                     Task {
                         if model.navigation.isFocused {
@@ -499,7 +526,7 @@ public struct TimelineView: View {
                 // When scrolled up, offer a floating button (or "↓ N new" pill) to return to the newest row.
                 .overlay(alignment: .bottomTrailing) {
                     ZStack {
-                        if landed, model.navigation.isFocused || !model.navigation.isAtBottom || !bottomVisible, let last = rows.last?.id {
+                        if landed, model.navigation.offersNewest(bottomVisible: bottomVisible), let last = rows.last?.id {
                             Button {
                                 jumpToBottomTask?.cancel()
                                 if model.navigation.isFocused {
@@ -545,31 +572,7 @@ public struct TimelineView: View {
                                     if !Task.isCancelled { bottomFollow.cancelJumpToBottom() }
                                 }
                             } label: {
-                                if model.navigation.isFocused {
-                                    Label(String(localized: "Newest", bundle: .module), systemImage: "arrow.down")
-                                        .font(HaloTypography.meta.weight(.bold))
-                                        .foregroundStyle(HaloColor.textPrimary)
-                                        .padding(.horizontal, HaloSpacing.m)
-                                        .padding(.vertical, HaloSpacing.s)
-                                        .contentShape(.capsule)
-                                        .haloGlass(.regular.interactive(), in: .capsule)
-                                } else if model.navigation.newSinceDetached > 0 {
-                                    Label(String(localized: "\(model.navigation.newSinceDetached) new", bundle: .module), systemImage: "arrow.down")
-                                        .font(HaloTypography.meta.weight(.bold))
-                                        .foregroundStyle(HaloColor.textPrimary)
-                                        .padding(.horizontal, HaloSpacing.m)
-                                        .padding(.vertical, HaloSpacing.s)
-                                        .contentShape(.capsule)
-                                        .haloGlass(.regular.interactive(), in: .capsule)
-                                } else {
-                                    Image(systemName: "arrow.down")
-                                        .font(HaloTypography.meta.weight(.bold))
-                                        .foregroundStyle(HaloColor.textPrimary)
-                                        .frame(width: 34, height: 34)
-                                        .contentShape(.circle)
-                                        .haloGlass(.regular.interactive(), in: .circle)
-                                        .frame(width: 44, height: 44)
-                                }
+                                JumpToNewestLabel(count: model.navigation.isFocused ? 0 : model.navigation.newSinceDetached)
                             }
                             .buttonStyle(.plain)
                             .padding(.trailing, HaloSpacing.s)
@@ -579,7 +582,7 @@ public struct TimelineView: View {
                             .transition(HaloMotion.scalePop(reduceMotion: reduceMotion))
                         }
                     }
-                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: landed && (model.navigation.isFocused || !model.navigation.isAtBottom || !bottomVisible))
+                    .animation(HaloMotion.snappy(reduceMotion: reduceMotion), value: landed && model.navigation.offersNewest(bottomVisible: bottomVisible))
                 }
                 }
             }
@@ -994,6 +997,20 @@ public struct TimelineView: View {
         bottomFollow.pinnedToBottom = true
     }
 
+    #if canImport(UIKit)
+    /// Tells the scroll view what it may correct by itself, within a layout pass.
+    private func updateFollowing() {
+        scrollHandle.followsEdge = landed && !scrollMoving
+        scrollHandle.followsEnd = followsEnd
+    }
+
+    private var followsEnd: Bool {
+        // Also before `landed`: what sync brings while the chat opens must not push the newest row away. A list that isn't at
+        // its end yet is left alone (`ContentEndFollow`).
+        !scrollMoving && !model.navigation.isFocused && bottomFollow.pinnedToBottom && !bottomFollow.jumpingToBottom
+    }
+    #endif
+
     /// Where the end of the list is now, as the scroll geometry or the list itself reports it: updates what depends on being
     /// at the bottom, and moves the list back to its end while it follows the newest row.
     private func listMeasured(_ value: BottomGap, proxy: ScrollViewProxy) {
@@ -1005,8 +1022,11 @@ public struct TimelineView: View {
         if landed, (!bottomFollow.jumpingToBottom || atBottom), model.navigation.isAtBottom != atBottom {
             model.navigation.setAtBottom(atBottom)
         }
-        guard bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving), !model.navigation.isFocused,
-              let last = model.lastRowID else { return }
+        let fellShort = bottomFollow.onScrollGeometryChanged(atBottom: atBottom, scrollMoving: scrollMoving)
+        #if canImport(UIKit)
+        updateFollowing()
+        #endif
+        guard fellShort, !model.navigation.isFocused, let last = model.lastRowID else { return }
         // To the content's end, where the bottom anchor keeps it. The newest row's bottom is 5.7 pt lower (its
         // row insets): aiming there made the two disagree while the keyboard rose, so the list flickered
         // between them and crept 5.7 pt after the keyboard stopped (iPhone 16, 2026-11-30).
@@ -1057,6 +1077,29 @@ public struct TimelineView: View {
                 }
             }
         )
+    }
+}
+
+/// A round chevron, with how many messages arrived below as a badge on its top edge.
+struct JumpToNewestLabel: View {
+    let count: Int
+
+    var body: some View {
+        Image(systemName: "chevron.down")
+            .font(HaloTypography.title)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)  // larger would outgrow the circle
+            .foregroundStyle(HaloColor.textPrimary)
+            .frame(width: 44, height: 44)
+            .contentShape(.circle)
+            .haloGlass(.regular.interactive(), in: .circle)
+            .overlay(alignment: .top) {
+                if count > 0 {
+                    UnreadIndicator(.count(count))
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .fixedSize()
+                        .offset(y: -12)  // on the edge, clear of the chevron
+                }
+            }
     }
 }
 

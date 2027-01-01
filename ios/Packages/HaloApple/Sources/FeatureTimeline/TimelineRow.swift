@@ -1,4 +1,5 @@
 import Foundation
+import HaloDesignSystem
 import HaloApplication
 import HaloBotRendering
 import HaloDomain
@@ -124,6 +125,15 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
     public var startsThreadStretch = false
     /// How many replies the thread this message starts has; the view offers to open it.
     public var threadReplies = 0
+    /// Who wrote the latest of those replies, as far as they are loaded; empty when nobody is known.
+    public var threadFaces: [ThreadFace] = []
+    public static let maxThreadFaces = 3
+
+    public struct ThreadFace: Identifiable, Equatable, Sendable {
+        public let id: String
+        public let name: String
+        public let avatar: MediaRef?
+    }
     /// The sender's profile picture, for someone else's message; the view shows their initial until it loads.
     public var avatar: MediaRef?
     /// Someone else's message that follows their previous one closely: the view leaves out the name and picture (one group).
@@ -379,6 +389,13 @@ public struct TimelineRow: Equatable, Identifiable, Sendable {
         guard reply != nil, image == nil, showsText, !isJumboEmoji else { return false }
         if klipyURL != nil, showsKlipyMedia { return false }
         return true
+    }
+
+    /// Whether the way into the thread is the last line of the message's own text bubble. Anything else that starts a thread (a
+    /// photo, a card, text without a bubble) has it as a chip below.
+    func holdsThreadRow(style: HaloTextBubbleStyle, showsKlipyMedia: Bool) -> Bool {
+        guard threadReplies > 0, eventID != nil, self.style == .message || self.style == .ownMessage, style != .bare else { return false }
+        return showsText && !isJumboEmoji && !(klipyURL != nil && showsKlipyMedia)
     }
 
     static func looksLikeFilename(_ text: String) -> Bool {

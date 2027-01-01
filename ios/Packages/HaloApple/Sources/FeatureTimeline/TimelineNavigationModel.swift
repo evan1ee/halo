@@ -40,6 +40,10 @@ public final class TimelineNavigationModel {
     public private(set) var unreadMarkerID: String?
     /// The message to scroll to once the timeline has landed (set by whoever opens the room at a specific event, e.g. Activity).
     public var initialEvent: EventID?
+    /// The reader came from a notification, straight to the new message: a "New messages" line above it says nothing more.
+    private(set) var cameForNewMessage = false
+    /// How long sync gets to bring a notification's message, in steps of 10 ms. A phone just woken needs a few seconds.
+    private static let arrivalSteps = 400
     /// Opened at an older message: what is on screen until the jump is done was not chosen by the reader.
     private var receiptsWait = false
     /// Nothing on screen counts as read: an excerpt around an older message, or the jump to `initialEvent` isn't done.
@@ -112,6 +116,7 @@ public final class TimelineNavigationModel {
         if let target = initialEvent {
             initialEvent = nil
             Task {
+                if cameForNewMessage { await arrival(of: target) }
                 await jump(toEvent: target)
                 onPlaced()
             }
@@ -140,6 +145,18 @@ public final class TimelineNavigationModel {
     /// Number of incoming messages appended while the user is scrolled up (`!isAtBottom`). Cleared on returning to the bottom.
     public private(set) var newSinceDetached = 0
     private var trackedTailID: String?
+
+    /// Whether to offer the way down to the newest message. `bottomVisible`: the end of the list is on screen.
+    func offersNewest(bottomVisible: Bool) -> Bool {
+        // The list is being placed at its end: what it measures meanwhile is not the reader scrolling away.
+        guard landingRow == nil else { return false }
+        let last = content().lastRowID
+        if let highlightedRowID, highlightedRowID == last { return false }
+        if !isAtBottom || !bottomVisible { return true }
+        // The end of an excerpt is usually not the newest message, unless the message jumped to is that end: an excerpt
+        // reaches well past its message when newer ones exist.
+        return isFocused && jumpedRowID != last
+    }
 
     /// Reports whether the newest row is currently visible (Detached state and "↓ N new" pill).
     public func setAtBottom(_ atBottom: Bool) {
@@ -181,6 +198,8 @@ public final class TimelineNavigationModel {
     public private(set) var jumpRequest: String?
     /// The row a jump just landed on; shown highlighted until `clearHighlight`.
     public private(set) var highlightedRowID: String?
+    /// The row of the last jump; outlives its highlight.
+    private var jumpedRowID: String?
     /// `true` while the timeline shows the messages around an older one; nothing is marked as read then.
     public private(set) var isFocused = false
     /// A message outside the loaded ones is being looked up.
@@ -189,9 +208,18 @@ public final class TimelineNavigationModel {
     public private(set) var jumpError: String?
     private(set) var focusReachedEnd = false
 
+    /// Older history waits while a jump is being shown, and at the end of an excerpt, which is about to go on to newer
+    /// messages or the live chat. An excerpt around the newest message is about one screen tall: what loaded above it pushed
+    /// that message away, and the chat then stayed among the older ones.
+    var holdsHistory: Bool { isJumping || jumpRequest != nil || highlightedRowID != nil || (isFocused && isAtBottom) }
+
     public func jumpHandled() { jumpRequest = nil }
 
-    public func clearHighlight() { highlightedRowID = nil }
+    public func clearHighlight() {
+        highlightedRowID = nil
+        // The list came to rest at its end while the highlight held this back, and no further scroll will report it.
+        if isAtBottom { reachedBottomWhileFocused() }
+    }
 
     public func dismissJumpError() { jumpError = nil }
 
@@ -204,6 +232,33 @@ public final class TimelineNavigationModel {
     public func jumpToReplyOriginal(from row: TimelineRow) async -> Bool {
         guard let target = row.reply?.eventID else { return false }
         return await jump(toEvent: target)
+    }
+
+    /// Goes to `target` now, or as soon as the timeline is placed: one that is still opening (Halo started again on this
+    /// chat) has nothing to jump in, and its opening scroll would undo the jump.
+    /// `isNew`: a push named it, often before sync brought it; it gets a moment to arrive, so that the chat stays the live one.
+    public func goTo(_ target: EventID, isNew: Bool = false) async {
+        if isNew { cameForNewMessage = true }
+        guard landed, landingRow == nil else {
+            initialEvent = target
+            receiptsWait = true
+            return
+        }
+        if isNew { await arrival(of: target) }
+        await jump(toEvent: target)
+        onPlaced()
+    }
+
+    private func arrival(of target: EventID) async {
+        for _ in 0..<Self.arrivalSteps {
+            if isFocused || isLoaded(target) { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    private func isLoaded(_ target: EventID) -> Bool {
+        guard case .live(let rows, _, _, _) = content() else { return false }
+        return rows.contains { $0.eventID == target }
     }
 
     /// Scrolls to the message with `target` and tints it. When it isn't loaded, the timeline is opened around it; where that isn't
@@ -242,6 +297,7 @@ public final class TimelineNavigationModel {
         onShow(row.id)
         jumpRequest = row.id
         highlightedRowID = row.id
+        jumpedRowID = row.id
         return true
     }
 
@@ -275,7 +331,20 @@ public final class TimelineNavigationModel {
     private func reachedBottomWhileFocused() {
         // Not while the list is still being placed at the message that was jumped to.
         guard isFocused, !isJumping, jumpRequest == nil, highlightedRowID == nil else { return }
-        let atEnd = focusReachedEnd
-        Task { if atEnd { await returnToNewest() } else { await coordinator.paginateForwards() } }
+        // Read now, not in the task: rows that another report loads meanwhile must not count as already reached.
+        let atEnd = focusReachedEnd, tail = content().lastRowID
+        Task {
+            if !atEnd {
+                await coordinator.paginateForwards()
+                // New rows reach `content` a moment after the load returns, and the reader goes on through them.
+                for _ in 0..<30 {
+                    guard content().lastRowID == tail else { return }
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+                // An empty last page moves nothing on screen, so nothing else would notice that this is the end.
+                guard focusReachedEnd, isAtBottom, !isJumping, jumpRequest == nil, highlightedRowID == nil else { return }
+            }
+            await returnToNewest()
+        }
     }
 }

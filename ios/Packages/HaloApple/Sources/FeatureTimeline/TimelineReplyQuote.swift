@@ -49,6 +49,8 @@ struct ReplyQuoteCard: View {
 /// given that whole width: the quote card spans the bubble while a short reply keeps the bubble narrow.
 struct ReplyBubbleColumn: Layout {
     var spacing: CGFloat = HaloSpacing.xs
+    /// Takes the whole width it is offered: for a column inside another one that is already as wide as the bubble.
+    var fillsProposedWidth = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = columnWidth(proposal: proposal, subviews: subviews)
@@ -69,7 +71,7 @@ struct ReplyBubbleColumn: Layout {
     private func columnWidth(proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
         let natural = ceil(subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0)
         guard let offered = proposal.width else { return natural }
-        return min(natural, offered)
+        return fillsProposedWidth && offered.isFinite ? offered : min(natural, offered)
     }
 }
 
