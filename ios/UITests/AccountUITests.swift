@@ -75,11 +75,11 @@ final class AccountUITests: HaloUITestCase {
 
         let serverField = app.textFields["server-field"]
         if serverField.waitForExistence(timeout: 5) {
-            serverField.tap()
+            clearText(of: serverField)
             serverField.typeText(server)
             // The keyboard's return key is also labelled "Continue" (it submits the field), so the label alone is ambiguous.
             serverField.typeText("\n")
-            let userField = app.textFields["Username"]
+            let userField = app.textFields["username-field"]
             XCTAssertTrue(userField.waitForExistence(timeout: 15), "The server offers password sign-in")
             userField.tap()
             userField.typeText(user)
@@ -179,9 +179,9 @@ final class AccountUITests: HaloUITestCase {
         let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10), "Add Account shows sign-in")
         XCTAssertTrue(app.buttons["add-account-cancel"].exists, "Adding an account can be cancelled")
-        homeserver.tap()
+        clearText(of: homeserver)
         homeserver.typeText(server + "\n")
-        let username = app.textFields["Username"]
+        let username = app.textFields["username-field"]
         XCTAssertTrue(username.waitForExistence(timeout: 20), "The server offers password sign-in")
         username.tap()
         username.typeText(user)

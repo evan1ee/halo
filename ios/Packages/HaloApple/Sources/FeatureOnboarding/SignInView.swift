@@ -32,10 +32,7 @@ struct SignInContent: View {
     var body: some View {
         VStack(spacing: HaloSpacing.l) {
             Spacer(minLength: HaloSpacing.xl)
-            Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(HaloTypography.largeTitle)
-                .imageScale(.large)
-                .foregroundStyle(HaloColor.accent)
+            HaloAppIconImage(size: 88)
                 .accessibilityHidden(true)
             Text("Halo", bundle: .module).font(HaloTypography.largeTitle)
             switch model.screen {
@@ -46,14 +43,10 @@ struct SignInContent: View {
                 Text("Signing out…", bundle: .module)
                     .font(HaloTypography.subheadline)
                     .foregroundStyle(HaloColor.textSecondary)
-            case .discovering:
-                serverContent(isBusy: true)
-            case .server:
-                serverContent(isBusy: false)
-            case .credentials(let host, let supportsPassword, let supportsOIDC):
-                credentialsContent(host: host, supportsPassword: supportsPassword, supportsOIDC: supportsOIDC, isBusy: false)
-            case .authenticating(let host, let supportsPassword, let supportsOIDC):
-                credentialsContent(host: host, supportsPassword: supportsPassword, supportsOIDC: supportsOIDC, isBusy: true)
+            case .server, .credentials:
+                form(isBusy: false)
+            case .discovering, .authenticating:
+                form(isBusy: true)
             case .restoreFailed:
                 if model.storeIsDamaged {
                     // A way out that says what it costs, instead of a retry that can't work.
@@ -96,19 +89,17 @@ struct SignInContent: View {
                 Text(message).foregroundStyle(HaloColor.danger).font(HaloTypography.meta).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if model.screen == .server { accountHelp }  // below the error, which belongs to Continue
+            if showsForm { accountHelp }  // below the error, which belongs to the form
             Spacer(minLength: HaloSpacing.l)
         }
         .padding(.horizontal, HaloSpacing.xl)
         .frame(maxWidth: 520)  // a readable column on iPad
         .frame(maxWidth: .infinity)
-        .onChange(of: model.screen, initial: true) { _, screen in
-            switch screen {
-            case .server: focus = .server
-            case .credentials(_, let supportsPassword, _): focus = !supportsPassword ? nil : model.username.isEmpty ? .username : .password
-            default: focus = nil
-            }
+        .onChange(of: model.screen) { old, screen in
+            // Back from a refused password: the field to correct.
+            if case .authenticating = old, case .credentials(_, true, _) = screen, model.errorMessage != nil { focus = .password }
         }
+        .onChange(of: model.server) { Task { await model.serverEdited() } }
         .haloFeedback(.failure, trigger: model.errorMessage)
         .onChange(of: model.errorMessage) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
@@ -141,47 +132,182 @@ struct SignInContent: View {
         }
     }
 
+    private var showsForm: Bool {
+        switch model.screen {
+        case .server, .discovering, .credentials, .authenticating: true
+        default: false
+        }
+    }
+
     @ViewBuilder
-    private func serverContent(isBusy: Bool) -> some View {
+    private func form(isBusy: Bool) -> some View {
         Text("Private messaging on Matrix", bundle: .module)
             .font(HaloTypography.meta).foregroundStyle(HaloColor.textSecondary).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+        serverField(isBusy: isBusy)
+        if model.showsPasswordFields {
+            usernameField
+            passwordField
+            Button(action: signIn) {
+                HStack(spacing: HaloSpacing.s) {
+                    if isBusy { ProgressView().controlSize(.small) }
+                    Text("Sign in", bundle: .module)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.haloPrimary)
+            .disabled(!model.canSignIn || isBusy)
+        }
+        if model.canSignInWithBrowser {
+            if model.showsPasswordFields {
+                browserButton(isBusy: isBusy).buttonStyle(.haloSecondary)
+            } else {
+                browserButton(isBusy: isBusy).buttonStyle(.haloPrimary)
+            }
+        }
+        qrSignInButton(isBusy: isBusy)
+        if model.canCreateAccount {
+            Button {
+                focus = nil
+                Task { registrationModel = await model.startRegistration() }
+            } label: {
+                Text("Create account", bundle: .module).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.haloSecondary)
+            .disabled(!model.canSubmitServer || isBusy)
+            .accessibilityIdentifier("create-account")
+        }
+    }
+
+    private func signIn() {
+        guard model.canSignIn else { return }
+        focus = nil
+        Task { await model.signIn() }
+    }
+
+    private func browserButton(isBusy: Bool) -> some View {
+        Button {
+            focus = nil
+            Task { await model.continueInBrowser() }
+        } label: {
+            Label(String(localized: "Continue with browser", bundle: .module), systemImage: "safari").frame(maxWidth: .infinity)
+        }
+        .disabled(!model.canSubmitServer || isBusy)
+        .accessibilityIdentifier("oidc-sign-in")
+    }
+
+    private func serverField(isBusy: Bool) -> some View {
         VStack(alignment: .leading, spacing: HaloSpacing.s) {
-            Text("Your Matrix address", bundle: .module)
+            Label(String(localized: "Homeserver", bundle: .module), systemImage: "server.rack")
                 .font(HaloTypography.captionEmphasis)
+                .foregroundStyle(HaloColor.textSecondary)
                 .accessibilityHidden(true)
-            TextField(text: $model.server, prompt: Text(verbatim: "@you:example.org")) {
-                Text("Your Matrix address", bundle: .module)
+            TextField(text: $model.server, prompt: Text(verbatim: "https://example.org")) {
+                Text("Homeserver", bundle: .module)
             }
             .plainInput(.URL)
-            .font(HaloTypography.body)
-            .padding(HaloSpacing.m)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-            .haloContrastBorder(cornerRadius: HaloRadius.medium)
+            .signInField()
             .disabled(isBusy)
             .focused($focus, equals: .server)
-            .submitLabel(.continue)
-            .onSubmit { if model.canSubmitServer { Task { await model.submitServer() } } }
-            .accessibilityLabel(String(localized: "Your Matrix address", bundle: .module))
+            .submitLabel(.next)
+            .onSubmit {
+                focus = .username
+                if model.canSubmitServer { Task { await model.submitServer() } }
+            }
             .accessibilityHint(String(localized: "Or just your server, like example.org.", bundle: .module))
             .accessibilityIdentifier("server-field")
-            Text("Or just your server, like example.org.", bundle: .module)
-                .font(HaloTypography.caption)
-                .foregroundStyle(HaloColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(true)
+            HStack(spacing: HaloSpacing.s) {
+                serverChip("matrix.org", server: AuthViewModel.defaultServer)
+                #if DEBUG
+                // The developer's own machine: nothing answers there on a customer's phone.
+                serverChip("Local Synapse (:8008)", server: "http://127.0.0.1:8008")  // l10n:exempt: debug builds only
+                #endif
+            }
+            .disabled(isBusy)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        Button { Task { await model.submitServer() } } label: {
-            HStack(spacing: HaloSpacing.s) {
-                if isBusy { ProgressView().controlSize(.small) }
-                Text("Continue", bundle: .module)
-            }
-            .frame(maxWidth: .infinity)
+    }
+
+    private func serverChip(_ name: String, server: String) -> some View {
+        Button { model.server = server } label: {
+            Text(verbatim: name)
+                .font(HaloTypography.caption)
+                .foregroundStyle(HaloColor.textSecondary)
+                .padding(.horizontal, HaloSpacing.m)
+                .padding(.vertical, HaloSpacing.xs)
+                .background(HaloColor.bgSecondary, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(.rect)
         }
-        .buttonStyle(.haloPrimary)
-        .disabled(!model.canSubmitServer || isBusy)
-        qrSignInButton(isBusy: isBusy)
+        .buttonStyle(.haloPress)
+        .accessibilityLabel(String(localized: "Use \(name)", bundle: .module))
+    }
+
+    private var usernameField: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            fieldTitle(Text("Username or Matrix ID", bundle: .module))
+            TextField(text: $model.username, prompt: Text(verbatim: "@alice:example.org")) {
+                Text("Username or Matrix ID", bundle: .module)
+            }
+            .plainInput(.username)
+            .signInField()
+            .focused($focus, equals: .username)
+            .submitLabel(.next)
+            .onSubmit { focus = .password }
+            .accessibilityIdentifier("username-field")
+        }
+        .disabled(isAuthenticating)
+    }
+
+    private var isAuthenticating: Bool {
+        if case .authenticating = model.screen { true } else { false }
+    }
+
+    private func fieldTitle(_ title: Text) -> some View {
+        title
+            .font(HaloTypography.captionEmphasis)
+            .foregroundStyle(HaloColor.textSecondary)
+            .accessibilityHidden(true)
+    }
+
+    private var passwordField: some View {
+        VStack(alignment: .leading, spacing: HaloSpacing.s) {
+            fieldTitle(Text("Password", bundle: .module))
+            HStack(spacing: HaloSpacing.xs) {
+                Group {
+                    if showingPassword {
+                        TextField(String(localized: "Password", bundle: .module), text: $model.password)
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                            .autocorrectionDisabled()
+                    } else {
+                        SecureField(String(localized: "Password", bundle: .module), text: $model.password)
+                    }
+                }
+                .plainInput(.password)
+                .font(HaloTypography.body)
+                .focused($focus, equals: .password)
+                .submitLabel(.go)
+                .onSubmit(signIn)
+                Button {
+                    showingPassword.toggle()
+                } label: {
+                    Image(systemName: showingPassword ? "eye.slash" : "eye")
+                        .foregroundStyle(HaloColor.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.haloPress)
+                .accessibilityLabel(showingPassword ? String(localized: "Hide password", bundle: .module) : String(localized: "Show password", bundle: .module))
+            }
+            .padding(.leading, HaloSpacing.m)
+            .padding(.trailing, HaloSpacing.xs)
+            .padding(.vertical, HaloSpacing.xxs)
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .signInFieldBorder()
+        }
+        .disabled(isAuthenticating)
     }
 
     @ViewBuilder
@@ -202,92 +328,6 @@ struct SignInContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("qr-server-note")
         }
-    }
-
-    @ViewBuilder
-    private func credentialsContent(host: String, supportsPassword: Bool, supportsOIDC: Bool, isBusy: Bool) -> some View {
-        Text("Sign in to \(host)", bundle: .module).font(HaloTypography.subheadline).foregroundStyle(HaloColor.textSecondary)
-        if supportsOIDC {
-            Button { Task { await model.signInWithOIDC() } } label: {
-                Label(String(localized: "Continue with browser", bundle: .module), systemImage: "safari").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.haloPrimary)
-            .disabled(isBusy)
-            .accessibilityIdentifier("oidc-sign-in")
-            if supportsPassword {
-                Divider().padding(.vertical, HaloSpacing.xs)
-            }
-        }
-        if supportsPassword {
-            TextField(String(localized: "Username", bundle: .module), text: $model.username)
-                .plainInput(.username)
-                .font(HaloTypography.body)
-                .padding(HaloSpacing.m)
-                .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-                .haloContrastBorder(cornerRadius: HaloRadius.medium)
-                .disabled(isBusy)
-                .focused($focus, equals: .username)
-                .submitLabel(.next)
-                .onSubmit { focus = .password }
-            HStack(spacing: HaloSpacing.xs) {
-                Group {
-                    if showingPassword {
-                        TextField(String(localized: "Password", bundle: .module), text: $model.password)
-                            #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                            #endif
-                            .autocorrectionDisabled()
-                    } else {
-                        SecureField(String(localized: "Password", bundle: .module), text: $model.password)
-                    }
-                }
-                .plainInput(.password)
-                .font(HaloTypography.body)
-                .disabled(isBusy)
-                .focused($focus, equals: .password)
-                .submitLabel(.go)
-                .onSubmit { if model.canSubmitCredentials { Task { await model.submitCredentials() } } }
-                Button {
-                    showingPassword.toggle()
-                } label: {
-                    Image(systemName: showingPassword ? "eye.slash" : "eye")
-                        .foregroundStyle(HaloColor.textSecondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.haloPress)
-                .accessibilityLabel(showingPassword ? String(localized: "Hide password", bundle: .module) : String(localized: "Show password", bundle: .module))
-            }
-            .padding(.leading, HaloSpacing.m)
-            .padding(.trailing, HaloSpacing.xs)
-            .padding(.vertical, HaloSpacing.xxs)
-            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
-            .haloContrastBorder(cornerRadius: HaloRadius.medium)
-            Button { Task { await model.submitCredentials() } } label: {
-                HStack(spacing: HaloSpacing.s) {
-                    if isBusy { ProgressView().controlSize(.small) }
-                    Text("Sign in", bundle: .module)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.haloPrimary)
-            .disabled(!model.canSubmitCredentials || isBusy)
-        }
-        qrSignInButton(isBusy: isBusy)
-        if model.canCreateAccount {
-            Button {
-                registrationModel = model.makeRegistrationViewModel()
-            } label: {
-                Text("Create account", bundle: .module)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.haloSecondary)
-            .disabled(isBusy)
-            .accessibilityIdentifier("create-account")
-        }
-        Button(String(localized: "Change server", bundle: .module)) { Task { await model.changeServer() } }
-            .frame(minHeight: 44)
-            .disabled(isBusy)
     }
 
     /// The way forward without an account: accounts are made with a provider, outside Halo.
@@ -331,11 +371,26 @@ struct SignInContent: View {
 private enum InputKind { case URL, username, password }
 
 private extension View {
+    func signInField() -> some View {
+        font(HaloTypography.body)
+            .padding(HaloSpacing.m)
+            .background(HaloColor.bgSecondary, in: RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous))
+            .signInFieldBorder()
+    }
+
+    func signInFieldBorder() -> some View {
+        overlay {
+            RoundedRectangle(cornerRadius: HaloRadius.medium, style: .continuous)
+                .strokeBorder(HaloColor.textSecondary.opacity(0.2), lineWidth: 1)
+        }
+        .haloContrastBorder(cornerRadius: HaloRadius.medium)
+    }
+
     /// No auto-capitalisation or autocorrection; autofill hint. iOS only (the package also builds on macOS for tests).
     @ViewBuilder func plainInput(_ kind: InputKind) -> some View {
         #if os(iOS)
         switch kind {
-        case .URL: textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.emailAddress).textContentType(.URL)
+        case .URL: textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).textContentType(.URL)
         case .username: textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
         case .password: textContentType(.password)
         }

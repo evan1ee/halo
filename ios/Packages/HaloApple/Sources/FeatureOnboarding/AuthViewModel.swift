@@ -24,6 +24,10 @@ public final class AuthViewModel {
     private var lastMethod: (host: String, supportsPassword: Bool, supportsOIDC: Bool)?
     private var currentServer: ServerDetails?
     private var pendingLocalpart: String?
+    /// What was typed when the server was last looked up, so an edited field isn't answered with the old server.
+    private var lookedUpServer: String?
+
+    static let defaultServer = "https://matrix.org"
 
     /// Where someone without an account can find a provider: a community-run list.
     static let providerListURL = URL(string: "https://servers.joinmatrix.org/")
@@ -35,13 +39,18 @@ public final class AuthViewModel {
     public private(set) var storeIsDamaged = false
     public private(set) var userLabel: String?
 
-    public var server = ""
+    public var server = AuthViewModel.defaultServer
     public var username = ""
     public var password = ""
 
     public var canSubmitServer: Bool { !server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     public var canSubmitCredentials: Bool { !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty }
-    public var canCreateAccount: Bool { registrationPort != nil && currentServer != nil }
+    public var canSignIn: Bool { canSubmitServer && canSubmitCredentials }
+    public var canCreateAccount: Bool { registrationPort != nil }
+    /// Offered until the server is known not to support it.
+    var canSignInWithBrowser: Bool { currentServer?.supportsOIDC ?? true }
+    /// Hidden once the server is known to sign in only through the browser.
+    var showsPasswordFields: Bool { currentServer?.supportsPassword ?? true }
 
     private let coordinator: SessionCoordinator
     private let registrationPort: (any RegistrationPort)?
@@ -78,6 +87,7 @@ public final class AuthViewModel {
     /// Finds the server of what was typed: a full address (`@you:example.org`), whose name then fills the username once discovered, or a server.
     public func submitServer() async {
         let typed = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        lookedUpServer = typed
         if let address = try? UserID(typed) {  // best-effort: anything but an address is taken as a server
             pendingLocalpart = address.localpart
             await coordinator.discover(server: address.serverName)
@@ -87,13 +97,48 @@ public final class AuthViewModel {
         }
     }
 
-    public func changeServer() async {
-        username = ""
-        password = ""
-        pendingLocalpart = nil
-        lastMethod = nil
-        currentServer = nil
+    /// Forgets the server that was found once the field names another one. What was typed below stays.
+    func serverEdited() async {
+        guard currentServer != nil, server.trimmingCharacters(in: .whitespacesAndNewlines) != lookedUpServer else { return }
         await coordinator.changeServer()
+    }
+
+    /// Finds the server if that hasn't happened yet, then signs in the way it supports.
+    public func signIn() async {
+        guard canSignIn else { return }
+        // A full address names its own server: the password must not go to the default one just because the field was left alone.
+        if server.trimmingCharacters(in: .whitespacesAndNewlines) == Self.defaultServer,
+           let address = try? UserID(username.trimmingCharacters(in: .whitespacesAndNewlines)),  // best-effort: a bare name has no server
+           address.serverName != "matrix.org" {
+            server = address.serverName
+        }
+        guard let details = await findServer() else { return }
+        if details.supportsPassword {
+            await submitCredentials()
+        } else {
+            await signInWithOIDC()
+        }
+    }
+
+    public func continueInBrowser() async {
+        guard await findServer() != nil else { return }
+        await signInWithOIDC()
+    }
+
+    public func startRegistration() async -> RegistrationViewModel? {
+        guard await findServer() != nil else { return nil }
+        return makeRegistrationViewModel()
+    }
+
+    /// The server the field names, or `nil` when it can't be used; the screen then says why.
+    private func findServer() async -> ServerDetails? {
+        if case .choosingMethod(let details, _) = await coordinator.state,
+           server.trimmingCharacters(in: .whitespacesAndNewlines) == lookedUpServer { return details }
+        await submitServer()
+        guard case .choosingMethod(let details, _) = await coordinator.state else { return nil }
+        // The observed states arrive a little later than this answer.
+        currentServer = details
+        return details
     }
 
     public func makeRegistrationViewModel() -> RegistrationViewModel? {
@@ -164,7 +209,6 @@ public final class AuthViewModel {
         case .signedOut(let failure):
             let wasLaunching = screen == .launching
             screen = .server
-            username = ""
             if failure != nil || !wasLaunching {
                 pendingLocalpart = nil
             }
@@ -189,7 +233,7 @@ public final class AuthViewModel {
             currentServer = details
             lastMethod = (host: host, supportsPassword: details.supportsPassword, supportsOIDC: details.supportsOIDC)
             if let pendingLocalpart {
-                username = pendingLocalpart
+                if username.isEmpty { username = pendingLocalpart }
                 self.pendingLocalpart = nil
             }
             screen = .credentials(

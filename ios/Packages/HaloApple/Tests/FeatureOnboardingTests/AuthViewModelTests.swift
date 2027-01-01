@@ -108,14 +108,15 @@ struct AuthViewModelTests {
         #expect(model.password.isEmpty)
     }
 
-    @Test("blank inputs keep submit disabled; changeServer returns to the server screen and clears password")
-    func validationAndChangeServer() async throws {
+    @Test("blank inputs keep submit disabled; naming another server forgets the one found and keeps what was typed")
+    func validationAndEditedServer() async throws {
         let port = FakeSessionPort()
         let url = try #require(URL(string: "https://example.org"))
         port.addServer("example.org", ServerDetails(homeserverURL: url, supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true))
-        let model = AuthViewModel(coordinator: SessionCoordinator(port: port, keychain: InMemoryKeychain()))
+        let coordinator = SessionCoordinator(port: port, keychain: InMemoryKeychain())
+        let model = AuthViewModel(coordinator: coordinator)
         await model.start()
-        #expect(!model.canSubmitServer)
+        #expect(model.server == "https://matrix.org" && !model.canSignIn)
         model.server = "   "
         #expect(!model.canSubmitServer)
         model.server = "example.org"
@@ -128,9 +129,87 @@ struct AuthViewModelTests {
         #expect(!model.canSubmitCredentials)
         model.password = "secret"
         #expect(model.canSubmitCredentials)
-        await model.changeServer()
+        await model.serverEdited()
+        #expect(await coordinator.state != .signedOut(failure: nil), "the field still names the server that was found")
+        model.server = "other.example"
+        await model.serverEdited()
         for _ in 0..<200 where model.screen != .server { await Task.yield() }
-        #expect(model.screen == .server && model.username.isEmpty && model.password.isEmpty && model.errorMessage == nil)
+        #expect(model.screen == .server && model.username == "alice" && model.password == "secret" && model.errorMessage == nil)
+    }
+
+    private func passwordServer(_ name: String) throws -> ServerDetails {
+        ServerDetails(homeserverURL: try #require(URL(string: "https://\(name)")), supportsPassword: true, supportsOIDC: false, supportsNativeSlidingSync: true)
+    }
+
+    @Test("signing in finds the server and signs in with one tap")
+    func oneStepSignIn() async throws {
+        let port = FakeSessionPort()
+        port.addServer("example.org", try passwordServer("example.org"))
+        port.addAccount(.init(localpart: "alice", password: "right"))
+        let model = AuthViewModel(coordinator: SessionCoordinator(port: port, keychain: InMemoryKeychain()))
+        await model.start()
+        model.server = "example.org"
+        model.username = "alice"
+        model.password = "right"
+        await model.signIn()
+        for _ in 0..<200 where model.screen != .signedIn { await Task.yield() }
+        #expect(model.screen == .signedIn && model.password.isEmpty)
+    }
+
+    @Test("a full address never sends its password to the default server; a server that was chosen is kept")
+    func addressNamesItsServer() async throws {
+        for (typed, expected) in [(AuthViewModel.defaultServer, "example.org"), ("other.example", "other.example")] {
+            let port = FakeSessionPort()
+            port.addServer(AuthViewModel.defaultServer, try passwordServer("matrix.org"))
+            port.addServer("example.org", try passwordServer("example.org"))
+            port.addServer("other.example", try passwordServer("other.example"))
+            let coordinator = SessionCoordinator(port: port, keychain: InMemoryKeychain())
+            let model = AuthViewModel(coordinator: coordinator)
+            await model.start()
+            model.server = typed
+            model.username = "@alice:example.org"
+            model.password = "secret"
+            await model.signIn()
+            #expect(model.server == expected)
+            guard case .choosingMethod(let details, _) = await coordinator.state else {
+                Issue.record("expected a refused sign-in on \(expected)")
+                continue
+            }
+            #expect(details.homeserverURL.host() == expected)
+        }
+    }
+
+    @Test("a server edited after it was found is looked up again before the password is sent")
+    func editedServerIsLookedUpAgain() async throws {
+        let port = FakeSessionPort()
+        port.addServer("first.example", try passwordServer("first.example"))
+        port.addServer("second.example", try passwordServer("second.example"))
+        let coordinator = SessionCoordinator(port: port, keychain: InMemoryKeychain())
+        let model = AuthViewModel(coordinator: coordinator)
+        await model.start()
+        model.server = "first.example"
+        await model.submitServer()
+        model.server = "second.example"
+        model.username = "alice"
+        model.password = "secret"
+        await model.signIn()
+        guard case .choosingMethod(let details, _) = await coordinator.state else {
+            Issue.record("expected a refused sign-in")
+            return
+        }
+        #expect(details.homeserverURL.host() == "second.example")
+    }
+
+    @Test("a server that can't be found keeps the username and password")
+    func failedLookupKeepsInput() async throws {
+        let model = AuthViewModel(coordinator: SessionCoordinator(port: FakeSessionPort(), keychain: InMemoryKeychain()))
+        await model.start()
+        model.server = "missing.example"
+        model.username = "alice"
+        model.password = "secret"
+        await model.signIn()
+        for _ in 0..<200 where model.errorMessage == nil { await Task.yield() }
+        #expect(model.screen == .server && model.errorMessage != nil && model.username == "alice" && model.password == "secret")
     }
 
     @Test("OIDC login launches web auth presenter, completes callback and reaches signedIn; cancel returns to choosingMethod")

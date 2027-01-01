@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="halo-disc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#46B8E8" />
+      <stop offset="1" stop-color="#2F6FDB" />
+    </linearGradient>
+  </defs>
+  <circle cx="512" cy="512" r="358.5" fill="url(#halo-disc)" />
+</svg>

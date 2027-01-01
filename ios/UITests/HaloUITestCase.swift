@@ -1,5 +1,15 @@
 import XCTest
 
+/// Focuses `field` and deletes what it holds; the sign-in's server field starts filled in.
+@MainActor
+func clearText(of field: XCUIElement) {
+    // At its trailing end, so the cursor lands behind the text.
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    if let old = field.value as? String, !old.isEmpty, old != field.placeholderValue {
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+    }
+}
+
 /// What the `HaloUITests` classes share: the accessibility audit, getting around the app, and rooms made on the test server.
 class HaloUITestCase: XCTestCase {
     override func setUpWithError() throws {
