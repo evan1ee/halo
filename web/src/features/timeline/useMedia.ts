@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { haloMatrix } from '@/matrix/client';
 import { MediaError, type MediaErrorCode, type MediaRequest, type OpenMedia } from '@/matrix/mediaCache';
 
-type MediaState = { opened: OpenMedia } | { error: MediaErrorCode } | null;
+type MediaState = { opened: Pick<OpenMedia, 'url' | 'type'> } | { error: MediaErrorCode } | null;
 
 /** A file of a message, for as long as it is on screen. */
 export function useMedia(request: MediaRequest) {
@@ -31,8 +31,12 @@ export function useMedia(request: MediaRequest) {
     };
   }, [key, allowLarge, attempt.count]);
 
+  const state = loaded.key === key ? loaded.state : null;
+  // A file seen before shows at once, without a moment of "Loading…" each time its chat is opened.
+  const known = state ? null : haloMatrix.peekMedia(request);
+
   return {
-    state: loaded.key === key ? loaded.state : null,
+    state: state ?? (known && { opened: known }),
     load(options?: { allowLarge: boolean }) {
       setLoaded({ key, state: null });
       setAttempt({ key, count: attempt.count + 1, allowLarge, ...options });

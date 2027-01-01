@@ -22,6 +22,7 @@ const BOB = '@bob:halo.test';
 function event(eventId: string, patch: Partial<TimelineEvent> = {}): TimelineEvent {
   return {
     eventId,
+    rowKey: eventId,
     type: 'm.room.message',
     sender: BOB,
     senderName: 'Bob',
@@ -77,6 +78,18 @@ describe('normaliseEvent', () => {
     Object.assign(sdkEvent, { clearEvent: { type: 'm.room.message', content: clear } });
     return sdkEvent;
   }
+
+  it('keeps one row key for a sent message while its event id changes', () => {
+    const wire = { room_id: '!r:halo.test', sender: ALICE, type: 'm.room.message', origin_server_ts: 5, content: { body: 'hi' } };
+    const sent = new MatrixEvent({ ...wire, event_id: '~local' });
+    sent.setTxnId('txn1');
+    const before = normaliseEvent(sent)!;
+    sent.handleRemoteEcho({ ...wire, event_id: '$server' });
+    const after = normaliseEvent(sent)!;
+    expect([before.eventId, after.eventId]).toEqual(['~local', '$server']);
+    expect(after.rowKey).toBe(before.rowKey);
+    expect(normaliseEvent(new MatrixEvent({ ...wire, event_id: '$other' }))!.rowKey).toBe('$other');
+  });
 
   it('reads the relation from the encrypted event when the decrypted content has none', () => {
     const relation = { rel_type: 'm.replace', event_id: '$1' };

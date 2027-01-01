@@ -9,7 +9,7 @@ async function signIn(page: Page, user: string, password: string) {
   await page.getByLabel(/Username or Matrix ID/i).fill(user);
   await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByPlaceholder('Filter rooms…')).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByPlaceholder('Search chats and messages')).toBeVisible({ timeout: 25_000 });
 }
 
 test.describe('Halo Web Parity Live E2E', () => {
@@ -34,6 +34,7 @@ test.describe('Halo Web Parity Live E2E', () => {
 
     await signIn(page, user, password);
     await page.getByTitle('Settings & Security').click();
+    await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'Security' }).click();
     await page.getByLabel('Recovery key').fill(verifiable.recoveryKey);
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.getByText(/^This browser is verified\./)).toBeVisible({ timeout: 20_000 });
@@ -46,7 +47,8 @@ test.describe('Halo Web Parity Live E2E', () => {
       ['Lists & Expenses', /Lists/i],
       ['Explore Rooms', /Explore Public Rooms/i],
     ] as const) {
-      await page.getByTitle(/Services/i).click();
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Services' }).click();
       await page.getByRole('button', { name: new RegExp(label, 'i') }).click();
       await expect(page.getByRole('dialog').getByRole('heading', { name: heading })).toBeVisible({ timeout: 10_000 });
       await page.keyboard.press('Escape');
@@ -57,7 +59,8 @@ test.describe('Halo Web Parity Live E2E', () => {
     await page.keyboard.press('Escape');
 
     // 2. Create Space & open Space Home
-    await page.getByTitle('Create Space').click();
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Create Space' }).click();
     await page.getByPlaceholder('Space name').fill(spaceName);
     await page.getByRole('button', { name: /Create Space/i }).click();
     const spaceBtn = page.getByLabel('Spaces').getByRole('button', { name: new RegExp(spaceName) });
@@ -78,19 +81,28 @@ test.describe('Halo Web Parity Live E2E', () => {
     const composer = room.locator('textarea');
     await composer.fill('**Hello** parity check');
     await composer.press('Enter');
-    await expect(room.getByText('Hello').first()).toBeVisible({ timeout: 15_000 });
-    await room.getByText('Hello').first().hover();
-    await room.getByTitle('Pin message').click();
-    await expect(room.getByTitle('Pinned messages')).toBeVisible({ timeout: 15_000 });
-    await room.getByTitle('Pinned messages').click();
+    // Exact: an empty chat says "Say hello".
+    const message = room.getByText('Hello', { exact: true });
+    await expect(message).toBeVisible({ timeout: 15_000 });
+    // A message can only be pinned once the server has it.
+    await expect(room.getByText('Sending…')).toHaveCount(0);
+    await message.hover();
+    await room.getByTitle('More actions').click();
+    await page.getByRole('menuitem', { name: 'Pin message' }).click();
+    await room.getByRole('button', { name: /^Chat info/ }).click();
+    const details = page.getByRole('complementary', { name: 'Chat info' });
+    await details.getByRole('button', { name: /^Pinned messages/ }).click({ timeout: 15_000 });
     await expect(page.getByRole('dialog').getByText(/Hello/).first()).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
 
     // Room Details: Favourite, Notification Mode, Admin & Export, Threads, Media
-    await room.getByTitle('Room info').click();
-    const details = page.getByRole('dialog');
-    await details.getByRole('button', { name: /^Favourite$/ }).click();
-    await expect(details.getByRole('button', { name: /^Favourited$/ })).toBeVisible({ timeout: 10_000 });
+    const favourite = details.getByRole('button', { name: /^Favourite/ });
+    await favourite.click();
+    await expect(favourite).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+    // A favourite is a face above the list, and no longer a row in it.
+    const chats = page.getByRole('navigation', { name: 'Chats' });
+    await expect(chats.getByRole('group', { name: 'Favourites' }).getByRole('button', { name: roomName })).toBeVisible();
+    await expect(chats.getByRole('button', { name: roomName })).toHaveCount(1);
 
     const notifSelect = details.getByLabel('Room notification mode');
     await notifSelect.selectOption('mentionsOnly');
@@ -108,7 +120,7 @@ test.describe('Halo Web Parity Live E2E', () => {
       await expect(child.getByRole('heading', { name: heading })).toBeVisible({ timeout: 10_000 });
       await child.getByRole('button', { name: 'Close' }).click();
     }
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await details.getByRole('button', { name: 'Close chat info' }).click();
 
     // 4a. Expense Ledger in JPY (0 decimals: 1500 stays 1,500 JPY, never 15.00 JPY)
     await room.getByTitle('Halo Interactive Actions').click();
@@ -141,9 +153,12 @@ test.describe('Halo Web Parity Live E2E', () => {
     // 5. Settings & Security: MSC4380 resolves, Profile mood status, Acknowledgements & What's New
     await page.getByTitle('Settings & Security').click();
     const settings = page.getByRole('dialog');
-    await expect(settings.getByText(/Invite Blocking \(MSC4380\)/i)).toBeVisible({ timeout: 10_000 });
+    const pages = settings.getByRole('navigation', { name: 'Settings' });
+    await pages.getByRole('button', { name: 'Privacy' }).click();
+    await expect(settings.getByText('Block new invitations')).toBeVisible({ timeout: 10_000 });
     await expect(settings.getByText('Checking…')).toHaveCount(0, { timeout: 15_000 });
 
+    await pages.getByRole('button', { name: 'About' }).click();
     await settings.getByRole('button', { name: /Acknowledgements/i }).click();
     const ack = page.getByRole('dialog').last();
     await expect(ack.getByRole('heading', { name: /Acknowledgements/i })).toBeVisible();
@@ -154,7 +169,7 @@ test.describe('Halo Web Parity Live E2E', () => {
     await expect(whatsNew.getByRole('heading', { name: /What's New/i })).toBeVisible();
     await whatsNew.getByRole('button', { name: 'Close' }).click();
 
-    await settings.getByRole('button', { name: /Edit Profile & Status/i }).click();
+    await settings.getByRole('button', { name: /^Edit profile/ }).click();
     const profile = page.getByRole('dialog');
     await expect(profile.getByRole('heading', { name: 'My Profile' })).toBeVisible({ timeout: 10_000 });
     await profile.getByRole('button', { name: /mood status|Current:/i }).click();

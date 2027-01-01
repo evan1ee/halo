@@ -151,7 +151,7 @@ export function VoiceRecorderBar({ onSend, onCancel }: VoiceRecorderBarProps) {
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-[var(--halo-accent)]/40 bg-[var(--halo-bg-primary)] px-3 py-2">
+    <div className="flex items-center gap-2 px-2 py-1">
       <Button
         variant="ghost"
         size="iconSm"

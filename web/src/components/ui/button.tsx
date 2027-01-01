@@ -28,6 +28,7 @@ const buttonVariants = cva(
         small: 'min-h-[30px] px-3 py-1 text-xs',
         icon: 'h-9 w-9 p-0 rounded-full',
         iconSm: 'h-7 w-7 p-0 rounded-full',
+        iconLg: 'h-11 w-11 shrink-0 p-0 rounded-full',
       },
     },
     defaultVariants: {

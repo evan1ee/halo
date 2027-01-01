@@ -21,16 +21,17 @@ test.describe('Recovery key against live Synapse', () => {
     await page.getByLabel(/Username or Matrix ID/i).fill(account.user);
     await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByPlaceholder('Filter rooms…').fill(roomName);
+    await page.getByPlaceholder('Search chats and messages').fill(roomName);
     await page.getByRole('button', { name: roomName }).first().click();
     await expect(page.getByRole('heading', { name: roomName })).toBeVisible();
     const undecryptable = page.getByText(/Unable to decrypt message/);
     await expect(undecryptable.first()).toBeVisible();
 
     await page.getByTitle('Settings & Security').click();
+    await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'Security' }).click();
     const field = page.getByLabel('Recovery key');
     const restore = page.getByRole('button', { name: 'Restore', exact: true });
-    const verified = page.getByRole('dialog').getByText('Cross-Signing').locator('..').getByText('Verified', { exact: true });
+    const verified = page.getByRole('dialog').getByText('This browser', { exact: true }).locator('..').getByText('Verified', { exact: true });
     // Well formed, but not this account's: 32 bytes of 7.
     await field.fill('EsT3 4kza y1Xs efFA tKyi HVwT kdEP 4UEk rvNr dFvy 8nGq AkqP');
     await restore.click();

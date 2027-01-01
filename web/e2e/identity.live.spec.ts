@@ -14,7 +14,7 @@ async function signIn(page: Page, { user, password }: { user: string; password: 
   await page.getByLabel(/Username or Matrix ID/i).fill(user);
   await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByPlaceholder('Filter rooms…')).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByPlaceholder('Search chats and messages')).toBeVisible({ timeout: 25_000 });
 }
 
 test.describe('Identity setup against live Synapse', () => {
@@ -31,11 +31,12 @@ test.describe('Identity setup against live Synapse', () => {
     const { stdout } = await run(['create']);
     ({ account } = JSON.parse(stdout.trim().split('\n').at(-1)!));
     const banner = (target: Page) => target.getByRole('button', { name: 'Set up a recovery key and verify this browser' });
-    const status = (target: Page) => target.getByRole('dialog').getByText('Cross-Signing').locator('..');
+    const status = (target: Page) => target.getByRole('dialog').getByText('This browser', { exact: true }).locator('..');
 
     await signIn(page, account!);
     await expect(banner(page)).toBeVisible({ timeout: 15_000 });
     await page.getByTitle('Settings & Security').click();
+    await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'Security' }).click();
     await expect(status(page).getByText('Not verified', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Set up recovery key' }).click();
 
@@ -52,6 +53,7 @@ test.describe('Identity setup against live Synapse', () => {
     // Still true after a reload, from what the server and this browser stored.
     await page.reload();
     await page.getByTitle('Settings & Security').click();
+    await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'Security' }).click();
     await expect(status(page).getByText('Verified', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Set up recovery key' })).toHaveCount(0);
 
@@ -59,6 +61,7 @@ test.describe('Identity setup against live Synapse', () => {
     const next = await context.newPage();
     await signIn(next, account!);
     await next.getByTitle('Settings & Security').click();
+    await next.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'Security' }).click();
     await next.getByLabel('Recovery key').fill(recoveryKey);
     await next.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(next.getByText(/^This browser is verified\./)).toBeVisible({ timeout: 20_000 });

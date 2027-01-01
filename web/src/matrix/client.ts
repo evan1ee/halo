@@ -506,6 +506,11 @@ export class HaloMatrixService {
     return this.mediaCache.open(request);
   }
 
+  /** A file that was opened before and is still in memory. */
+  peekMedia(request: MediaRequest): Pick<OpenMedia, 'url' | 'type'> | null {
+    return this.mediaCache.peek(request);
+  }
+
   private async downloadMedia(mxcUrl: string, signal: AbortSignal): Promise<Response> {
     const httpUrl = this.mxcToHttpUrl(mxcUrl);
     const token = this.session?.accessToken;

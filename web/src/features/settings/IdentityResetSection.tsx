@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { haloMatrix } from '@/matrix/client';
 import { IdentityError } from '@/matrix/identity';
 import { useAuthStore } from '@/stores/authStore';
+import { SettingsAction, SettingsGroup } from './SettingsControls';
 
 function describeError(err: unknown, passwordWasWrong: boolean): string {
   switch (err instanceof IdentityError ? err.code : 'failed') {
@@ -66,12 +67,10 @@ export function IdentityResetSection({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <section className="space-y-2 pt-2 border-t border-[var(--halo-border)]">
-      <Button size="small" variant="danger" disabled={busy} onClick={() => setOpen((shown) => !shown)}>
-        <KeyRound className="h-3.5 w-3.5" /> Reset Encryption Identity
-      </Button>
+    <SettingsGroup>
+      <SettingsAction danger icon={KeyRound} label="Reset Encryption Identity" disabled={busy} expanded={open} onClick={() => setOpen((shown) => !shown)} />
       {open && (
-        <div className="space-y-2 rounded-lg border border-[var(--halo-danger)]/40 bg-[var(--halo-danger)]/5 p-3">
+        <div className="space-y-3 p-4 text-sm">
           <div className="space-y-1 text-[var(--halo-danger)]">
             <p>Use this only if you have lost your recovery key and have no other verified device.</p>
             <ul className="list-disc space-y-1 pl-4">
@@ -87,7 +86,7 @@ export function IdentityResetSection({ onChanged }: { onChanged: () => void }) {
             onChange={(e) => setConfirmation(e.target.value)}
             placeholder="Type RESET to confirm"
             aria-label="Type RESET to confirm"
-            className="h-8 text-xs"
+            className="bg-[var(--halo-bg-primary)]"
           />
           {!oidc && (
             <Input
@@ -97,11 +96,11 @@ export function IdentityResetSection({ onChanged }: { onChanged: () => void }) {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Current password"
               aria-label="Current password"
-              className="h-8 text-xs"
+              className="bg-[var(--halo-bg-primary)]"
             />
           )}
           <Button
-            size="small"
+            size="compact"
             variant="danger"
             disabled={busy || confirmation !== 'RESET' || (!oidc && !password)}
             onClick={() => void reset()}
@@ -110,12 +109,12 @@ export function IdentityResetSection({ onChanged }: { onChanged: () => void }) {
           </Button>
           {error && <p role="alert" className="text-[var(--halo-danger)]">{error}</p>}
           {newKey && (
-            <div className="space-y-1.5 rounded border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] p-2">
+            <div className="space-y-1.5 rounded-[14px] bg-[var(--halo-bg-primary)] p-3">
               <div className="font-semibold">New recovery key (save it now)</div>
               <div className="flex items-center gap-2">
-                <code role="group" aria-label="New recovery key" className="font-mono text-[11px] break-all flex-1">{newKey}</code>
+                <code role="group" aria-label="New recovery key" className="font-mono text-[13px] break-all flex-1">{newKey}</code>
                 <Button
-                  size="small"
+                  size="compact"
                   variant="secondary"
                   onClick={async () => {
                     try {
@@ -134,6 +133,6 @@ export function IdentityResetSection({ onChanged }: { onChanged: () => void }) {
           {notice && <p role="status" className="text-[var(--halo-text-secondary)]">{notice}</p>}
         </div>
       )}
-    </section>
+    </SettingsGroup>
   );
 }

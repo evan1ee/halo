@@ -15,7 +15,7 @@ export function LocationCard({ location, sendStatus }: { location: SharedLocatio
       rel="noopener noreferrer"
       title="Opens OpenStreetMap in a new tab"
       className={cn(
-        'flex w-72 max-w-full items-center gap-3 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3 hover:border-[var(--halo-accent)] transition-colors',
+        'flex w-72 max-w-full items-center gap-3 rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-3 hover:border-[var(--halo-accent)] transition-colors',
         sendStatus === 'sending' && 'opacity-70 border-dashed',
         sendStatus === 'failed' && 'border-[var(--halo-danger)]',
       )}

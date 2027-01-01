@@ -45,7 +45,7 @@ export function RoomSearchBar({ userId, roomId, onJump, onClose }: RoomSearchBar
   }
 
   return (
-    <div className="flex items-center gap-2 border-b border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 py-2">
+    <div className="halo-panel flex items-center gap-2 rounded-full py-1.5 pr-2 pl-4">
       <Search className="h-3.5 w-3.5 text-[var(--halo-text-secondary)] shrink-0" />
       <Input
         autoFocus
@@ -57,17 +57,17 @@ export function RoomSearchBar({ userId, roomId, onJump, onClose }: RoomSearchBar
         }}
         placeholder="Search in this chat…"
         aria-label="Search in this chat"
-        className="h-7 flex-1 text-xs"
+        className="h-8 min-w-0 flex-1 rounded-full border-transparent bg-transparent px-1 text-base md:text-sm"
       />
       {query.trim() && (
         <span className="text-[11px] text-[var(--halo-text-secondary)] tabular-nums shrink-0">
           {activeMatches.length === 0 ? '0' : `${index + 1}/${activeMatches.length}`}
         </span>
       )}
-      <Button size="iconSm" variant="ghost" disabled={activeMatches.length === 0} onClick={() => step(1)} title="Older match">
+      <Button size="iconSm" variant="ghost" disabled={activeMatches.length === 0} onClick={() => step(1)} title="Older match" aria-label="Older match">
         <ChevronUp className="h-3.5 w-3.5" />
       </Button>
-      <Button size="iconSm" variant="ghost" disabled={activeMatches.length === 0} onClick={() => step(-1)} title="Newer match">
+      <Button size="iconSm" variant="ghost" disabled={activeMatches.length === 0} onClick={() => step(-1)} title="Newer match" aria-label="Newer match">
         <ChevronDown className="h-3.5 w-3.5" />
       </Button>
       <Button size="iconSm" variant="ghost" onClick={onClose} aria-label="Close search">

@@ -16,11 +16,9 @@ export function FormattedText({
 }) {
   const nodes = useMemo(() => (html === undefined ? null : parseRichText(html)), [html]);
   if (!nodes) return <span className="whitespace-pre-wrap">{body}</span>;
-  return (
-    <div className="space-y-1.5">
-      {hasBlocks(nodes) ? render(nodes, onMatrixLink) : <div>{render(nodes, onMatrixLink)}</div>}
-    </div>
-  );
+  // Inline, so the time can follow on the same line as it does after plain text.
+  if (!hasBlocks(nodes)) return <span>{render(nodes, onMatrixLink)}</span>;
+  return <div className="space-y-1.5">{render(nodes, onMatrixLink)}</div>;
 }
 
 const BLOCKS = new Set(['paragraph', 'quote', 'heading', 'codeBlock', 'list', 'table', 'divider']);

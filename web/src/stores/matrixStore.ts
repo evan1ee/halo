@@ -15,6 +15,7 @@ import { EFFECT_KIND, decodeEffect, type EffectState } from '@/domain/interactiv
 import { CARD_KIND } from '@/domain/interactive/card';
 import { decodeInteractiveEvent } from '@/domain/interactive/envelope';
 import type { SpaceSummary } from '@/domain/spaces';
+import { preloadRoomBackground } from '@/features/appearance/useRoomBackground';
 import { deviceEffectCoordinator } from '@/features/effects/playbackCoordinator';
 import { haloMatrix } from '@/matrix/client';
 import { CoinHistory, type CoinRoomView } from '@/matrix/coinHistory';
@@ -66,8 +67,14 @@ interface MatrixStoreState {
   selectedSpaceId: string | null;
   totalBadgeCount: number;
   activeRoomId: string | null;
+  /** The chat that replaces the open one as soon as its messages are read. */
+  openingRoomId: string | null;
+  /** Whether `timeline` is what the open chat holds: until then, an empty one says nothing about the chat. */
+  isTimelineRead: boolean;
   roomFilter: RoomFilterTab;
   roomQuery: string;
+  /** The message a search result leads to, until the open chat has shown it. */
+  jumpTarget: { roomId: string; eventId: string } | null;
   timeline: TimelineItem[];
   /** The open room's points ledger; null before the room was looked at. */
   activeCoin: CoinRoomView | null;
@@ -90,6 +97,8 @@ interface MatrixStoreState {
   bindClient: (client: MatrixClient) => () => void;
   refreshRooms: () => Promise<void>;
   selectRoom: (roomId: string | null) => Promise<void>;
+  openMessage: (roomId: string, eventId: string) => void;
+  clearJumpTarget: () => void;
   refreshActiveTimeline: () => Promise<void>;
   loadOlderMessages: () => Promise<void>;
   markActiveRoomRead: () => Promise<void>;
@@ -243,8 +252,70 @@ function extractSpaceChildIds(room: Room): string[] {
   return ids;
 }
 
+type RoomContent = Pick<MatrixStoreState, 'timeline' | 'activeCoin' | 'activeTrust' | 'activeBadges' | 'canPaginateOlder'>;
+
+const NOTHING_READ: RoomContent & { isTimelineRead: false } = {
+  timeline: [],
+  activeCoin: null,
+  activeTrust: NOTHING_IN_DOUBT,
+  activeBadges: null,
+  canPaginateOlder: false,
+  isTimelineRead: false,
+};
+
+/** What a chat shows, from the SDK's replica. */
+async function readRoom(client: MatrixClient, room: Room, readers: Pick<MatrixStoreState, 'coinHistory' | 'identities'>): Promise<RoomContent> {
+  const { roomId } = room;
+  const myUserId = client.getUserId() ?? '';
+  const liveTimeline = room.getLiveTimeline();
+  const canPaginateOlder = Boolean(liveTimeline.getPaginationToken(sdk.EventTimeline.BACKWARDS));
+  const [coin, { events, trust }] = await Promise.all([
+    readers.coinHistory?.view(roomId) ?? null,
+    readTimeline(client, readers.identities, roomId, liveTimeline.getEvents()),
+  ]);
+  const collected = collectTimeline(events, myUserId);
+  const badges = collected.badges.map((event): RawBadgeEvent => ({ ...event, roomId, isUndecryptable: event.isDecryptionFailure }));
+  const anchors = room.currentState.getStateEvents(BADGE_EVENT_TYPES.anchor).map(
+    (event): RawBadgeEvent => ({
+      eventId: event.getId() ?? '',
+      roomId,
+      type: event.getType(),
+      stateKey: event.getStateKey(),
+      sender: event.getSender() ?? '',
+      originServerTs: event.getTs() || 0,
+      content: event.getContent(),
+    }),
+  );
+
+  const [roomBadges, interactive] = await Promise.all([
+    anchors.length > 0 || badges.length > 0 ? reduceRoomBadges(roomId, anchors, badges) : null,
+    reduceInteractive(collected.interactive),
+  ]);
+  if (myUserId) indexCards(myUserId, roomId, collected, interactive);
+
+  const member = (userId: string) => {
+    const found = room.getMember(userId);
+    return found && { name: found.name, avatarMxc: found.getMxcAvatarUrl() ?? null };
+  };
+  const items = events.filter(isShown).map((event) => toTimelineItem(event, { collected, interactive, myUserId, member }));
+  const superseded = findSupersededLifeShareEventIds(
+    items.flatMap((item) => (item.lifeShare ? [{ eventId: item.eventId, sender: item.sender, snapshot: item.lifeShare }] : [])),
+  );
+  if (superseded.size > 0) {
+    for (const item of items) {
+      if (superseded.has(item.eventId)) item.lifeShareSuperseded = true;
+    }
+  }
+
+  return { timeline: items, activeCoin: coin, activeTrust: trust, activeBadges: roomBadges, canPaginateOlder };
+}
+
 /** Refreshes overlap: each gets a number, and an older one never replaces what a newer one has shown. */
 const timelineRefreshes = { started: 0, shown: 0 };
+
+/** How long the chat before stays on screen while the next one is read. Longer would feel like a click that did nothing. */
+const OPENING_LIMIT_MS = 250;
+let latestOpening = 0;
 
 export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   rooms: [],
@@ -252,8 +323,11 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   selectedSpaceId: null,
   totalBadgeCount: 0,
   activeRoomId: null,
+  openingRoomId: null,
+  isTimelineRead: false,
   roomFilter: 'all',
   roomQuery: '',
+  jumpTarget: null,
   timeline: [],
   activeCoin: null,
   activeTrust: NOTHING_IN_DOUBT,
@@ -282,11 +356,14 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     };
 
     const scheduleTimelineRefresh = (roomId?: string) => {
-      if (roomId && roomId !== get().activeRoomId) return;
+      const { activeRoomId, openingRoomId } = get();
+      if (roomId && roomId !== activeRoomId && roomId !== openingRoomId) return;
       if (timelineRefreshTimer) return;
       timelineRefreshTimer = setTimeout(() => {
         timelineRefreshTimer = null;
-        void get().refreshActiveTimeline();
+        // The chat being opened may have been read before this change: it is read again once it is open.
+        if (get().openingRoomId) scheduleTimelineRefresh();
+        else void get().refreshActiveTimeline();
       }, 80);
     };
 
@@ -345,10 +422,8 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     const onTimeline = (event: MatrixEvent, room: Room | undefined) => {
       if (!room) return;
       scheduleRoomRefresh();
-      if (room.roomId === get().activeRoomId) {
-        scheduleTimelineRefresh(room.roomId);
-        notifyLiveEffect(event, room.roomId);
-      }
+      scheduleTimelineRefresh(room.roomId);
+      notifyLiveEffect(event, room.roomId);
 
       const userId = client.getUserId();
       if (userId && event.getType() === 'm.room.message' && !event.isRedacted()) {
@@ -576,22 +651,61 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   },
 
   async selectRoom(roomId) {
-    deviceEffectCoordinator.cancelAll();
-    set({
-      activeRoomId: roomId,
-      replyingTo: null,
-      editingItem: null,
-      timeline: [],
-      activeCoin: null,
-      activeTrust: NOTHING_IN_DOUBT,
-      activeBadges: null,
+    latestOpening += 1;
+    const opening = latestOpening;
+    const open = (content: RoomContent | null) => {
+      deviceEffectCoordinator.cancelAll();
+      set({
+        activeRoomId: roomId,
+        openingRoomId: null,
+        replyingTo: null,
+        editingItem: null,
+        ...(content ? { ...content, isTimelineRead: true } : NOTHING_READ),
+      });
+    };
+    set({ jumpTarget: null });
+    const client = haloMatrix.getClient();
+    const room = roomId ? client?.getRoom(roomId) : null;
+    if (!client || !room) return open(null);
+
+    // Opened in one step with its messages and background: emptying the chat first made every switch flash.
+    set({ openingRoomId: room.roomId });
+    get().coinHistory?.invalidate(room.roomId);
+    timelineRefreshes.started += 1;
+    const refresh = timelineRefreshes.started;
+    const userId = client.getUserId();
+    const reading = Promise.all([
+      readRoom(client, room, get()),
+      // A background that can't be read must not keep the messages away.
+      userId ? preloadRoomBackground(userId, room.roomId).catch(() => {}) : null,
+    ]).then(([content]) => content);
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>((resolve) => {
+      limit = setTimeout(() => resolve(null), OPENING_LIMIT_MS);
     });
-    if (roomId) {
-      get().coinHistory?.invalidate(roomId);
-      await get().refreshActiveTimeline();
-      await get().markActiveRoomRead();
+    const inTime = await Promise.race([reading.catch(() => null), late]);
+    clearTimeout(limit);
+    if (opening !== latestOpening) return;
+    open(haloMatrix.getClient() === client ? inTime : null);
+    if (inTime) {
+      timelineRefreshes.shown = refresh;
+    } else {
+      const content = await reading;
+      if (opening !== latestOpening) return;
+      if (haloMatrix.getClient() === client && refresh >= timelineRefreshes.shown) {
+        timelineRefreshes.shown = refresh;
+        set({ ...content, isTimelineRead: true });
+      }
     }
+    await get().markActiveRoomRead();
   },
+
+  openMessage(roomId, eventId) {
+    if ((get().openingRoomId ?? get().activeRoomId) !== roomId) void get().selectRoom(roomId);
+    set({ jumpTarget: { roomId, eventId } });
+  },
+
+  clearJumpTarget: () => set({ jumpTarget: null }),
 
   async refreshActiveTimeline() {
     const client = haloMatrix.getClient();
@@ -602,57 +716,12 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     timelineRefreshes.started += 1;
     const refresh = timelineRefreshes.started;
 
-    const myUserId = client.getUserId() ?? '';
-    const liveTimeline = room.getLiveTimeline();
-    const canPaginateOlder = Boolean(liveTimeline.getPaginationToken(sdk.EventTimeline.BACKWARDS));
-    const [coin, { events, trust }] = await Promise.all([
-      get().coinHistory?.view(roomId) ?? null,
-      readTimeline(client, get().identities, roomId, liveTimeline.getEvents()),
-    ]);
-    const collected = collectTimeline(events, myUserId);
-    const badges = collected.badges.map((event): RawBadgeEvent => ({ ...event, roomId, isUndecryptable: event.isDecryptionFailure }));
-    const anchors = room.currentState.getStateEvents(BADGE_EVENT_TYPES.anchor).map(
-      (event): RawBadgeEvent => ({
-        eventId: event.getId() ?? '',
-        roomId,
-        type: event.getType(),
-        stateKey: event.getStateKey(),
-        sender: event.getSender() ?? '',
-        originServerTs: event.getTs() || 0,
-        content: event.getContent(),
-      }),
-    );
-
-    const [roomBadges, interactive] = await Promise.all([
-      anchors.length > 0 || badges.length > 0 ? reduceRoomBadges(roomId, anchors, badges) : null,
-      reduceInteractive(collected.interactive),
-    ]);
-    if (myUserId) indexCards(myUserId, roomId, collected, interactive);
-
-    const member = (userId: string) => {
-      const found = room.getMember(userId);
-      return found && { name: found.name, avatarMxc: found.getMxcAvatarUrl() ?? null };
-    };
-    const items = events.filter(isShown).map((event) => toTimelineItem(event, { collected, interactive, myUserId, member }));
-    const superseded = findSupersededLifeShareEventIds(
-      items.flatMap((item) => (item.lifeShare ? [{ eventId: item.eventId, sender: item.sender, snapshot: item.lifeShare }] : [])),
-    );
-    if (superseded.size > 0) {
-      for (const item of items) {
-        if (superseded.has(item.eventId)) item.lifeShareSuperseded = true;
-      }
-    }
+    const content = await readRoom(client, room, get());
 
     // Reading took a while. Another room may be open by now, or a later refresh may have finished first.
     if (get().activeRoomId !== roomId || haloMatrix.getClient() !== client || refresh < timelineRefreshes.shown) return;
     timelineRefreshes.shown = refresh;
-    set({
-      timeline: items,
-      activeCoin: coin,
-      activeTrust: trust,
-      activeBadges: roomBadges,
-      canPaginateOlder,
-    });
+    set({ ...content, isTimelineRead: true });
   },
 
   async loadOlderMessages() {

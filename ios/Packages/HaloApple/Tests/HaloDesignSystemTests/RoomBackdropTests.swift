@@ -25,6 +25,30 @@ struct RoomBackdropTests {
         }
     }
 
+    @Test("the dawn arcs are never joined by straight lines")
+    func dawnArcsStaySeparate() {
+        let arcs = RoomBackdropPatterns.sunbeamArcs(size: CGSize(width: 440, height: 440))
+        for path in [arcs.solid, arcs.dashed] {
+            var end = CGPoint.zero, longestLine: CGFloat = 0, curves = 0
+            path.forEach { element in
+                switch element {
+                case .move(let point): end = point
+                // `addArc` always adds a line to its start, which has no length once the path is already there.
+                case .line(let point):
+                    longestLine = max(longestLine, hypot(point.x - end.x, point.y - end.y))
+                    end = point
+                case .curve(let point, _, _):
+                    curves += 1
+                    end = point
+                case .quadCurve(let point, _): end = point
+                case .closeSubpath: break
+                }
+            }
+            #expect(curves > 0)
+            #expect(longestLine < 0.01)
+        }
+    }
+
     @Test("secondary text on a chip meets AA over the brightest and the darkest photo")
     func chipIsReadableOverAnyPhoto() throws {
         for dark in [false, true] {

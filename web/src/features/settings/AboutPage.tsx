@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Award, FileText, MessageSquare, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { haloMatrix } from '@/matrix/client';
 import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
+import { success, type Notice } from './notice';
+import { NoticeText, SettingsAction, SettingsGroup } from './SettingsControls';
 
 const ACKNOWLEDGEMENTS: Array<{ name: string; license: string; purpose: string }> = [
   { name: 'matrix-js-sdk', license: 'Apache-2.0', purpose: 'Matrix client-server API & sync engine' },
@@ -18,15 +19,15 @@ const ACKNOWLEDGEMENTS: Array<{ name: string; license: string; purpose: string }
   { name: 'lucide-react', license: 'ISC', purpose: 'UI iconography' },
 ];
 
-export function SettingsUtilitiesSection() {
+export function AboutPage() {
   const { session, syncState, cryptoReady } = useAuthStore();
   const roomCount = useMatrixStore((s) => s.rooms.length);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [ackOpen, setAckOpen] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   async function handleExportDiagnostics() {
-    setStatus(null);
+    setNotice(null);
     const userId = session?.userId ?? '';
     const searchCount = userId ? await HaloStorage.countSearchEntries(userId).catch(() => null) : null;
     const est = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
@@ -56,26 +57,22 @@ export function SettingsUtilitiesSection() {
     a.download = `halo-web-diagnostics-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatus('Redacted diagnostics exported.');
+    setNotice(success('Diagnostics exported.'));
   }
 
   return (
-    <section className="space-y-2 pt-2 border-t border-[var(--halo-border)] text-xs">
-      <h4 className="font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)]">
-        About &amp; Diagnostics
-      </h4>
-      <div className="flex flex-wrap gap-2">
-        <Button size="small" variant="secondary" onClick={() => setWhatsNewOpen(true)}>
-          <Sparkles className="h-3.5 w-3.5" /> What&apos;s New &amp; Feedback
-        </Button>
-        <Button size="small" variant="secondary" onClick={() => setAckOpen(true)}>
-          <Award className="h-3.5 w-3.5" /> Acknowledgements
-        </Button>
-        <Button size="small" variant="secondary" onClick={() => void handleExportDiagnostics()}>
-          <FileText className="h-3.5 w-3.5" /> Export Diagnostics
-        </Button>
-      </div>
-      {status && <p role="status" className="text-[var(--halo-success)]">{status}</p>}
+    <>
+      <SettingsGroup>
+        <SettingsAction icon={Sparkles} label="What's New & Feedback" onClick={() => setWhatsNewOpen(true)} />
+        <SettingsAction icon={Award} label="Acknowledgements" onClick={() => setAckOpen(true)} />
+      </SettingsGroup>
+      <SettingsGroup title="Diagnostics" note="A file about this browser and its connection. It has no messages, access tokens or keys.">
+        <SettingsAction icon={FileText} label="Export Diagnostics" onClick={() => void handleExportDiagnostics()} />
+      </SettingsGroup>
+      <NoticeText notice={notice} />
+      <p className="px-4 text-[13px] leading-[18px] text-[var(--halo-text-secondary)]">
+        Halo Web. Matrix protocol powered by Apache-2.0 matrix-js-sdk and matrix-sdk-crypto-wasm.
+      </p>
 
       <Dialog open={whatsNewOpen} onOpenChange={setWhatsNewOpen}>
         <DialogContent className="w-[min(94vw,460px)]">
@@ -120,6 +117,6 @@ export function SettingsUtilitiesSection() {
           </div>
         </DialogContent>
       </Dialog>
-    </section>
+    </>
   );
 }

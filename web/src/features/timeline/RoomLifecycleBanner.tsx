@@ -25,7 +25,7 @@ export function RoomLifecycleBanner({ roomId }: RoomLifecycleBannerProps) {
 
   if (replacementRoomId) {
     return (
-      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span>{tombstoneBody}</span>
         <div className="flex gap-2">
           <Button
@@ -59,7 +59,7 @@ export function RoomLifecycleBanner({ roomId }: RoomLifecycleBannerProps) {
 
   if (membership === 'knock') {
     return (
-      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-4 py-3 flex items-center justify-between gap-2 text-xs">
+      <div className="px-4 py-3 flex items-center justify-between gap-2 text-xs">
         <span>Join request sent. Waiting for an admin to approve.</span>
         <Button
           size="small"
@@ -79,7 +79,7 @@ export function RoomLifecycleBanner({ roomId }: RoomLifecycleBannerProps) {
 
   if (membership === 'leave' || membership === 'ban') {
     return (
-      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-4 py-3 flex items-center justify-between gap-2 text-xs">
+      <div className="px-4 py-3 flex items-center justify-between gap-2 text-xs">
         <span>{membership === 'ban' ? 'You were banned from this room.' : 'You left this room.'}</span>
         <Button
           size="small"

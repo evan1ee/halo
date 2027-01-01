@@ -54,6 +54,16 @@ describe('MediaCache', () => {
     expect(download).toHaveBeenCalledTimes(1);
   });
 
+  it('has a file at hand once it was opened, until it is cleared', async () => {
+    const cache = new MediaCache(async () => served('x'));
+    expect(cache.peek({ source: plain('a') })).toBeNull();
+    const opened = await cache.open({ source: plain('a') });
+    expect(cache.peek({ source: plain('a') })?.url).toBe(opened.url);
+    expect(cache.peek({ source: plain('b') })).toBeNull();
+    cache.clear();
+    expect(cache.peek({ source: plain('a') })).toBeNull();
+  });
+
   it("does not give an event with another key the file's decrypted copy", async () => {
     const encrypted = (k: string): MediaSource => ({
       kind: 'encrypted',

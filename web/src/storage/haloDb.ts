@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { BackgroundConfig } from '@/domain/appearance';
 
 /**
  * Halo Web Derived Storage (IndexedDB).
@@ -115,18 +116,7 @@ export interface RoomAppearanceRecord {
   userId: string;
   roomId: string;
   bubbleTheme?: string;
-  background?: {
-    kind: 'plain' | 'scene' | 'graphic' | 'photo';
-    name?: string;
-    showsPattern?: boolean;
-    palette?: string;
-    intensity?: 'subtle' | 'balanced' | 'vivid';
-    darkStyle?: 'oledInk' | 'tintedCanvas';
-    photoDataUrl?: string;
-    blur?: number;
-    dim?: number;
-    autoDimInDarkMode?: boolean;
-  };
+  background?: BackgroundConfig;
   updatedAt: number;
 }
 

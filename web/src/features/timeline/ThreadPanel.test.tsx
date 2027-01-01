@@ -8,6 +8,7 @@ import { ThreadPanel } from './ThreadPanel';
 function item(eventId: string, patch: Partial<TimelineItem> = {}): TimelineItem {
   return {
     eventId,
+    rowKey: eventId,
     sender: '@bob:halo.test',
     senderName: 'Bob',
     senderAvatarMxc: null,
