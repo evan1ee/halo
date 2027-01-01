@@ -25,6 +25,19 @@ struct RoomBackdropTests {
         }
     }
 
+    @Test("the dawn arcs are never joined by straight lines")
+    func dawnArcsStaySeparate() {
+        let arcs = RoomBackdropPatterns.sunbeamArcs(size: CGSize(width: 440, height: 440))
+        for path in [arcs.solid, arcs.dashed] {
+            var curves = 0
+            path.forEach { element in
+                if case .line = element { Issue.record("\(element)") }
+                if case .curve = element { curves += 1 }
+            }
+            #expect(curves > 0)
+        }
+    }
+
     @Test("secondary text on a chip meets AA over the brightest and the darkest photo")
     func chipIsReadableOverAnyPhoto() throws {
         for dark in [false, true] {

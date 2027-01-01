@@ -55,7 +55,7 @@ const room = {
 function open(timeline: TimelineItem[], props: Partial<Parameters<typeof TimelineView>[0]> = {}) {
   useMatrixStore.setState({ rooms: [room], activeRoomId: ROOM, timeline, jumpTarget: null });
   const on = { onShowSidebar: vi.fn(), onBackMobile: vi.fn() };
-  render(<TimelineView overPicture={false} sidebarHidden={false} {...on} {...props} />);
+  render(<TimelineView backdrop="plain" sidebarHidden={false} {...on} {...props} />);
   return on;
 }
 

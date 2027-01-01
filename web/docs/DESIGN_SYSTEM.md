@@ -35,6 +35,7 @@ The page is the chat; everything else floats on it as a panel (`.halo-panel`, ra
 
 - **Icon:** the app's green disc. `scripts/generate-app-icons.swift` draws the tab mark and the home-screen icons with the iOS ones; don't edit them by hand.
 - **Sidebar:** the first six favourites are faces above the list and aren't repeated in it. Searching replaces both with chats and messages.
+- **Chat backgrounds:** the Apple apps' own. Colors and names live in `src/domain/backdropCatalogue.ts`, which a test compares with the Swift source; the line art in `src/features/appearance/art` is exported from the Swift drawing code by `scripts/export-web-backgrounds.sh` (run it again after changing the art). Times and names sit directly on a scene, and get a surface on a wallpaper or a photo.
 - **Chat:** no title bar. The chat's picture opens the info card; a thread opens in the same place, one at a time. Messages step aside for the card when there is room, and it covers them when there isn't.
 - **Phone (under 768 px):** the sidebar and the chat are each a full screen.
 - **Settings:** a list of pages beside the open one, built from `SettingsGroup` cards and rows (`features/settings/SettingsControls.tsx`). On a phone the list opens each page. A switch changes only once the server has agreed, and a setting that couldn't be read says so.

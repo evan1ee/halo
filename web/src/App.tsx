@@ -146,7 +146,7 @@ function WorkspaceShell() {
 
         <main className={cn('relative h-full', !hasActiveRoom && 'hidden md:block', !sidebarHidden && 'md:pl-[330px]')}>
           <TimelineView
-            overPicture={overPicture}
+            backdrop={backdrop.kind}
             sidebarHidden={sidebarHidden}
             onShowSidebar={() => setSidebarHidden(false)}
             onBackMobile={() => {

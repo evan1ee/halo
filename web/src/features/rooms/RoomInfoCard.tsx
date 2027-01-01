@@ -25,12 +25,14 @@ import {
   Wallpaper,
   X,
 } from 'lucide-react';
-import { BUBBLE_THEMES, resolveBubbleTheme, SCENE_BACKGROUNDS, type BackgroundConfig } from '@/domain/appearance';
+import { backgroundLabel, BUBBLE_THEMES, GLOBAL_APPEARANCE_ROOM_ID, resolveBubbleTheme } from '@/domain/appearance';
 import { buildMatrixToUrl } from '@/domain/matrixLink';
 import { parseRoomNotificationMode, type RoomNotificationMode } from '@/domain/notificationRules';
 import { isSoleRoomAdmin } from '@/domain/roomAdmin';
 import type { BadgeMaterial, BadgeShape } from '@/domain/badge/protocol';
 import { ParametricMedalSvg } from '@/features/badges/BadgesDrawer';
+import { ChatBackgroundPicker } from '@/features/appearance/ChatBackgroundPicker';
+import { useSavedBackground } from '@/features/appearance/useSavedBackground';
 import { UserProfileModal } from '@/features/profile/UserProfileModal';
 import { ReportModal } from '@/features/timeline/ReportModal';
 import { RoomAdminModal } from './RoomAdminModal';
@@ -42,12 +44,10 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { fetchPushRules, setRoomNotificationMode } from '@/matrix/notifications';
-import { HaloStorage } from '@/storage/haloDb';
 import { useAuthStore } from '@/stores/authStore';
 import { useMatrixStore } from '@/stores/matrixStore';
 
 const MAX_ROOM_AVATAR_BYTES = 5 * 1024 * 1024;
-const MAX_BACKGROUND_BYTES = 3 * 1024 * 1024;
 const MEMBERS_SHOWN = 8;
 
 const NOTIFICATION_LABELS: Record<RoomNotificationMode, string> = {
@@ -106,7 +106,8 @@ export function RoomInfoCard({
   const [threadsOpen, setThreadsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [roomNick, setRoomNick] = useState('');
-  const [roomBg, setRoomBg] = useState<BackgroundConfig | null>(null);
+  const roomBg = useSavedBackground(myUserId ?? '', roomId);
+  const defaultBg = useSavedBackground(myUserId ?? '', GLOBAL_APPEARANCE_ROOM_ID);
   /** Null until the server has said which one it is. */
   const [notifMode, setNotifMode] = useState<RoomNotificationMode | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -115,14 +116,10 @@ export function RoomInfoCard({
   const inviteRef = useRef<HTMLInputElement>(null);
   const [selectedMember, setSelectedMember] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
   const avatarFileRef = useRef<HTMLInputElement>(null);
-  const bgFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!myUserId) return;
     let active = true;
-    void HaloStorage.getRoomAppearance(myUserId, roomId).then((rec) => {
-      if (active) setRoomBg((rec?.background as BackgroundConfig | undefined) ?? null);
-    });
     if (client) {
       void fetchPushRules(client)
         .then((doc) => {
@@ -279,15 +276,6 @@ export function RoomInfoCard({
     }
   }
 
-  function saveBackground(next: BackgroundConfig | null) {
-    if (!myUserId) return;
-    setRoomBg(next);
-    const saved = next
-      ? HaloStorage.saveRoomAppearance({ userId: myUserId, roomId, background: next, updatedAt: Date.now() })
-      : HaloStorage.deleteRoomAppearance(myUserId, roomId);
-    void saved.then(() => window.dispatchEvent(new CustomEvent('halo:room-appearance', { detail: { roomId } })));
-  }
-
   async function handleNotifModeChange(next: RoomNotificationMode) {
     if (!client) return;
     setBusy(true);
@@ -325,12 +313,7 @@ export function RoomInfoCard({
   if (!roomSummary) return null;
 
   const muted = notifMode === 'mute';
-  const backgroundName =
-    roomBg === null
-      ? 'Default'
-      : roomBg.kind === 'photo'
-        ? 'Photo'
-        : (SCENE_BACKGROUNDS.find((scene) => scene.id === roomBg.name)?.label ?? 'Plain');
+  const backgroundName = roomBg.background ? backgroundLabel(roomBg.background) : 'Default';
 
   return (
     <aside
@@ -435,66 +418,9 @@ export function RoomInfoCard({
           onClick={() => setSection(section === 'background' ? null : 'background')}
         />
         {section === 'background' && (
-          <div className="space-y-2.5 px-3.5 py-3">
-            <div className="flex flex-wrap gap-1.5">
-              <Choice active={roomBg === null} onClick={() => saveBackground(null)}>Default</Choice>
-              <Choice active={roomBg?.kind === 'plain'} onClick={() => saveBackground({ kind: 'plain' })}>Plain</Choice>
-              {SCENE_BACKGROUNDS.map((scene) => (
-                <Choice
-                  key={scene.id}
-                  active={roomBg?.kind === 'scene' && roomBg.name === scene.id}
-                  onClick={() => saveBackground({ kind: 'scene', name: scene.id })}
-                >
-                  {scene.label}
-                </Choice>
-              ))}
-            </div>
-            <input
-              ref={bgFileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (!file || !myUserId) return;
-                if (file.size > MAX_BACKGROUND_BYTES) {
-                  setError('Background photo must be 3 MB or smaller.');
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  if (typeof reader.result !== 'string') return;
-                  saveBackground({
-                    kind: 'photo',
-                    photoDataUrl: reader.result,
-                    blur: roomBg?.blur ?? 0,
-                    dim: roomBg?.dim ?? 0.2,
-                    autoDimInDarkMode: roomBg?.autoDimInDarkMode ?? true,
-                  });
-                };
-                reader.readAsDataURL(file);
-              }}
-            />
-            <Button size="small" variant="secondary" onClick={() => bgFileRef.current?.click()}>
-              <Upload className="h-3 w-3" /> Photo Background
-            </Button>
-            {roomBg?.kind === 'photo' && (
-              <div className="space-y-2 text-[13px]">
-                <label className="flex items-center justify-between gap-2">
-                  <span>Blur ({roomBg.blur ?? 0}px)</span>
-                  <input type="range" min={0} max={16} step={1} value={roomBg.blur ?? 0} onChange={(e) => saveBackground({ ...roomBg, blur: Number(e.target.value) })} />
-                </label>
-                <label className="flex items-center justify-between gap-2">
-                  <span>Dim ({Math.round((roomBg.dim ?? 0) * 100)}%)</span>
-                  <input type="range" min={0} max={0.8} step={0.05} value={roomBg.dim ?? 0} onChange={(e) => saveBackground({ ...roomBg, dim: Number(e.target.value) })} />
-                </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input type="checkbox" checked={roomBg.autoDimInDarkMode ?? true} onChange={(e) => saveBackground({ ...roomBg, autoDimInDarkMode: e.target.checked })} />
-                  Auto-dim in dark mode
-                </label>
-              </div>
-            )}
+          <div className="space-y-2.5 px-3 py-3">
+            <ChatBackgroundPicker value={roomBg.background} inherited={defaultBg.background} onChange={roomBg.save} />
+            {roomBg.error && <p role="alert" className="text-[13px] text-[var(--halo-danger)]">{roomBg.error}</p>}
           </div>
         )}
         <Row

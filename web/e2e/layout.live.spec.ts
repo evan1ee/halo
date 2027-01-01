@@ -128,7 +128,32 @@ test.describe('Paper layout', () => {
     await page.keyboard.press('Escape');
     await expect(settings).toBeHidden();
     if (phone) await page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM }).click();
-    await expect(page.locator('[data-over-picture="true"]')).toBeVisible();
+    const behind = page.locator('[data-over-picture]');
+    await expect(behind).toHaveAttribute('data-over-picture', 'true');
+
+    await page.getByRole('main').getByRole('button', { name: /^Chat info/ }).click();
+    const info = page.getByRole('complementary', { name: 'Chat info' });
+    await info.getByRole('button', { name: /^Background/ }).click();
+    await info.getByRole('button', { name: 'Plain', exact: true }).click();
+    await expect(behind).toHaveAttribute('data-over-picture', 'false');
+    await info.getByRole('button', { name: 'Default: Lagoon' }).click();
+    await expect(behind).toHaveAttribute('data-over-picture', 'true');
+
+    const photo = await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 3000;
+      canvas.height = 1500;
+      canvas.getContext('2d')!.fillRect(0, 0, 3000, 1500);
+      return canvas.toDataURL('image/jpeg').split(',')[1]!;
+    });
+    const jpeg = Buffer.from(photo, 'base64');
+    const place = Buffer.from('Exif\0\0taken at home');
+    const tagged = Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, place.length + 2]), place, jpeg.subarray(2)]);
+    await info.getByLabel('Background photo').setInputFiles({ name: 'home.jpg', mimeType: 'image/jpeg', buffer: tagged });
+    const picture = behind.locator('> div > img');
+    await expect(picture).toHaveJSProperty('naturalWidth', 2048);
+    const kept = Buffer.from((await picture.getAttribute('src'))!.split(',')[1]!, 'base64');
+    expect(kept.includes('taken at home')).toBe(false);
   });
 
   test('a message’s menu stays open when its send finishes', async ({ page }) => {

@@ -36,15 +36,30 @@ enum RoomBackdropPatterns {
 
     // MARK: Atmosphere Motifs
 
-    private static func drawSunbeams(in context: inout GraphicsContext, size: CGSize, color: Color) {
-        let step: CGFloat = 220
-        var solid = Path(), dashed = Path(), dots = Path()
-        for y in stride(from: CGFloat(0), to: size.height + step, by: step) {
-            for x in stride(from: CGFloat(0), to: size.width + step, by: step) {
+    private static let sunbeamStep: CGFloat = 220
+
+    /// Each arc starts where it is: `addArc` alone would draw a straight line to it from the one before.
+    static func sunbeamArcs(size: CGSize) -> (solid: Path, dashed: Path) {
+        var solid = Path(), dashed = Path()
+        for y in stride(from: CGFloat(0), to: size.height + sunbeamStep, by: sunbeamStep) {
+            for x in stride(from: CGFloat(0), to: size.width + sunbeamStep, by: sunbeamStep) {
                 for radius in [CGFloat(100), 140] {
+                    solid.move(to: CGPoint(x: x, y: y - radius))
                     solid.addArc(center: CGPoint(x: x, y: y), radius: radius, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
                 }
+                dashed.move(to: CGPoint(x: x + 30 - 160, y: y + 20))
                 dashed.addArc(center: CGPoint(x: x + 30, y: y + 20), radius: 160, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+            }
+        }
+        return (solid, dashed)
+    }
+
+    private static func drawSunbeams(in context: inout GraphicsContext, size: CGSize, color: Color) {
+        let step = sunbeamStep
+        let (solid, dashed) = sunbeamArcs(size: size)
+        var dots = Path()
+        for y in stride(from: CGFloat(0), to: size.height + step, by: step) {
+            for x in stride(from: CGFloat(0), to: size.width + step, by: step) {
                 addDot(&dots, at: CGPoint(x: x + 44, y: y + 54), r: 1.8)
                 addDot(&dots, at: CGPoint(x: x + 168, y: y + 112), r: 1.4)
                 addDot(&dots, at: CGPoint(x: x + 120, y: y + 180), r: 1.6)

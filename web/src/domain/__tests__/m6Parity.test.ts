@@ -8,7 +8,7 @@ import {
   STATUS_EMOJI_CATEGORIES,
   statusExpiryForPreset,
 } from '../emojiStatus';
-import { BUBBLE_THEMES, resolveBubbleTheme, resolveSceneCss, SCENE_BACKGROUNDS } from '../appearance';
+import { resolveBubbleTheme } from '../appearance';
 
 describe('Milestone 6 MSC4426 mood status & appearance helpers', () => {
   it('contains exact 48 curated emoji across 6 categories and ignores U+FE0F variation selector', () => {
@@ -34,11 +34,7 @@ describe('Milestone 6 MSC4426 mood status & appearance helpers', () => {
     expect(presetEnd).toBe(Date.UTC(2026, 11, 29, 12, 30, 0));
   });
 
-  it('resolves bubble color themes and 12 scene backgrounds safely', () => {
-    expect(BUBBLE_THEMES.length).toBeGreaterThanOrEqual(6);
-    expect(SCENE_BACKGROUNDS).toHaveLength(12);
+  it('falls back to Halo’s own message colors', () => {
     expect(resolveBubbleTheme('unknown').id).toBe('halo');
-    expect(resolveSceneCss('dawn', false)).toContain('linear-gradient');
-    expect(resolveSceneCss('missing', true)).toBeUndefined();
   });
 });

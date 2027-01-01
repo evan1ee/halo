@@ -15,7 +15,7 @@ export function useRoomBackground(userId: string | undefined, roomId: string | n
         HaloStorage.getRoomAppearance(userId, roomId),
         HaloStorage.getRoomAppearance(userId, GLOBAL_APPEARANCE_ROOM_ID),
       ]).then(([roomRec, globalRec]) => {
-        if (active) setLoaded({ key: `${userId} ${roomId}`, background: (roomRec?.background ?? globalRec?.background) as BackgroundConfig | undefined });
+        if (active) setLoaded({ key: `${userId} ${roomId}`, background: roomRec?.background ?? globalRec?.background });
       });
     };
     load();

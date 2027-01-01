@@ -42,7 +42,7 @@ import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
 import { RoomInfoCard } from '@/features/rooms/RoomInfoCard';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
-import { resolveBubbleTheme } from '@/domain/appearance';
+import { resolveBubbleTheme, type BackdropKind } from '@/domain/appearance';
 import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
 import { canDeleteSelection, MESSAGE_SELECTION_LIMIT } from '@/domain/forwarding';
@@ -101,19 +101,30 @@ const FLOATING_BUTTON =
   'halo-panel pointer-events-auto flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-full text-[var(--halo-text-primary)]';
 /** Text on the page itself needs a surface of its own once a picture is behind it. */
 const OVER_PICTURE = 'rounded-full bg-[var(--halo-paper-over)] px-2 py-0.5';
+/** A day's name floats over the picture: frosted on a scene, smoked on the rest. */
+const DAY_SURFACE: Record<BackdropKind, string> = {
+  plain: 'text-[var(--halo-text-secondary)]',
+  scene: 'rounded-full bg-[var(--halo-bg-primary)]/72 px-3 py-1 text-[var(--halo-text-secondary)]',
+  graphic: 'rounded-full bg-black/60 px-3 py-1 text-white',
+  photo: 'rounded-full bg-black/60 px-3 py-1 text-white',
+};
 /** How far back a jump looks by itself: 40 events a page, so a very old result can't load a whole history. */
 const MAX_JUMP_PAGES = 10;
 /** Still counts as reading the newest message. */
 const NEAR_BOTTOM_PX = 120;
 
 interface TimelineViewProps {
-  overPicture: boolean;
+  /** What is drawn behind the messages. */
+  backdrop: BackdropKind;
   sidebarHidden: boolean;
   onShowSidebar: () => void;
   onBackMobile: () => void;
 }
 
-export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBackMobile }: TimelineViewProps) {
+export function TimelineView({ backdrop, sidebarHidden, onShowSidebar, onBackMobile }: TimelineViewProps) {
+  const overPicture = backdrop !== 'plain';
+  // Plain secondary text is readable on every scene (`backdropCatalogue.test.ts`), on a wallpaper or a photo it isn't.
+  const captionSurface = backdrop === 'graphic' || backdrop === 'photo' ? OVER_PICTURE : undefined;
   const { session, preferences, resolvedTheme } = useAuthStore();
   const {
     rooms,
@@ -760,7 +771,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
       >
         {canPaginateOlder && (
           <div className="flex justify-center pb-3">
-            <Button size="small" variant="secondary" disabled={isLoadingOlder} onClick={() => void loadOlderMessages()}>
+            <Button size="small" variant="secondary" className={cn(overPicture && 'bg-[var(--halo-paper-over)]')} disabled={isLoadingOlder} onClick={() => void loadOlderMessages()}>
               {isLoadingOlder ? 'Loading history…' : 'Load earlier messages'}
             </Button>
           </div>
@@ -787,7 +798,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
               );
               const dayLine = day && (
                 <div className="flex justify-center pt-1 pb-4">
-                  <span className={cn('text-[13px] font-semibold text-[var(--halo-text-secondary)]', overPicture && OVER_PICTURE)}>{day}</span>
+                  <span className={cn('text-[13px] font-semibold', DAY_SURFACE[backdrop])}>{day}</span>
                 </div>
               );
               if (group.kind === 'photoStack') {
@@ -813,7 +824,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
                       )}
                       <div className={cn('max-w-[82%] sm:max-w-[70%] flex flex-col', first.isOwn ? 'items-end' : 'items-start')}>
                         {!first.isOwn && (
-                          <span className={cn('mb-1 text-[13px] leading-[18px] font-semibold text-[var(--halo-text-secondary)]', overPicture && OVER_PICTURE)}>
+                          <span className={cn('mb-1 text-[13px] leading-[18px] font-semibold text-[var(--halo-text-secondary)]', captionSurface)}>
                             {first.senderName}
                           </span>
                         )}
@@ -983,6 +994,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
                           className={cn(
                             'max-w-full text-base leading-[23px] break-words text-[var(--halo-text-primary)]',
                             inBubble && 'rounded-[21px] px-4 py-2.5',
+                            inBubble && overPicture && 'shadow-[0_0_0_0.5px_var(--halo-border),0_1.5px_3.5px_rgba(0,0,0,0.08)]',
                             inBubble && (item.isOwn && !item.isRedacted ? 'halo-own-bubble' : 'bg-[var(--halo-bubble-other)]'),
                             item.isOwn && item.isRedacted && 'border border-[var(--halo-border)]',
                             item.sendStatus === 'sending' && 'opacity-70 border border-dashed border-[var(--halo-border-strong)]',
@@ -1067,7 +1079,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
                       <div
                         className={cn(
                           'mt-1 flex items-center gap-1.5 text-[var(--halo-text-secondary)] empty:hidden',
-                          overPicture && OVER_PICTURE,
+                          captionSurface,
                         )}
                       >
                         {(!isPlain || isBarePicture) && <MessageTime item={item} />}
@@ -1099,7 +1111,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
       </div>
 
       {activeRoom.typingUsers.length > 0 && (
-        <div className={cn('mx-5 mb-1 w-fit shrink-0 text-[13px] text-[var(--halo-text-secondary)] md:mx-8', overPicture && OVER_PICTURE)}>
+        <div className={cn('mx-5 mb-1 w-fit shrink-0 text-[13px] text-[var(--halo-text-secondary)] md:mx-8', captionSurface)}>
           {activeRoom.typingUsers.join(', ')} {activeRoom.typingUsers.length === 1 ? 'is' : 'are'} typing…
         </div>
       )}

@@ -6,6 +6,9 @@ import type { IdentityState } from '@/matrix/identity';
 import { HaloStorage } from '@/storage/haloDb';
 import { SettingsModal } from './SettingsModal';
 
+// jsdom has no canvas to draw it on.
+vi.mock('@/features/appearance/ChatBackdrop', () => ({ ChatBackdrop: () => null }));
+
 const info = vi.spyOn(haloMatrix, 'getDeviceSecurityInfo');
 const onSetUpIdentity = vi.fn();
 const field = () => screen.queryByLabelText('Recovery key');
