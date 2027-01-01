@@ -66,21 +66,15 @@ public struct HaloSurfaceFill: ShapeStyle {
     }
 }
 
-/// The sidebar of the Paper look: a white panel that floats just inside the edges of a white column.
-public struct HaloPaperPanel: View {
-    /// How far the panel stands in from its column; a row that scrolls sideways has to end there too.
+/// The sidebar of the Paper look on a plain page: a flat white column with a hairline against the page.
+public struct HaloPaperSidebar: View {
+    /// How far the rows stand in from the column's edges.
     public static let inset: CGFloat = 6
     public init() {}
 
     public var body: some View {
-        ZStack {
-            HaloColor.bgPrimary
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(HaloColor.bgPrimary)
-                .shadow(color: HaloColor.paperOwn.opacity(0.13), radius: 5, y: 1)
-                .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(HaloColor.paperOwnCard) }
-                .padding(Self.inset)
-        }
+        HaloColor.bgPrimary
+            .overlay(alignment: .trailing) { HaloColor.paperOwnCard.frame(width: 1) }
     }
 }
 

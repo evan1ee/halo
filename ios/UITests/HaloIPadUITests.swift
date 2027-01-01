@@ -84,23 +84,12 @@ final class HaloIPadUITests: XCTestCase {
     /// Indexes of the first rows that are real chats (not the "Services" row) and can open a room with a composer.
     @MainActor
     private func openChat(_ app: XCUIApplication, at ordinal: Int) throws -> XCUIElement {
-        // Favourites stand above the rows as faces, which share one cell of the list.
-        let isFace = NSPredicate(format: "identifier BEGINSWITH 'sidebar-face-'")
-        let faces = app.buttons.matching(isFace)
-        if ordinal < faces.count {
-            let face = faces.element(boundBy: ordinal)
-            let initial = String(face.label.prefix(1)).uppercased()
-            face.tap()
-            waitForChat(app, initial: initial, ordinal: ordinal)
-            return face
-        }
         let cells = chatRows(app)
-        var seen = faces.count
+        var seen = 0
         for index in 0..<min(cells.count, 12) {
             let cell = cells.element(boundBy: index)
             // The filter chips and the "Services" row are cells of the same list.
             if cell.staticTexts["Services"].exists || cell.buttons["sidebar-filter-chip-All"].exists { continue }
-            if cell.buttons.matching(isFace).firstMatch.exists { continue }
             if seen == ordinal {
                 let initial = cell.staticTexts.firstMatch.label
                 cell.tap()

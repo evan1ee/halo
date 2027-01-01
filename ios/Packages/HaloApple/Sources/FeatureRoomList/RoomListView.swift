@@ -129,10 +129,7 @@ public struct RoomListView<SearchResults: View>: View {
                     ? rows
                     : (showsRoomMatches ? model.matchingRows(for: trimmedQuery) : [])
                 // Invitations wait in the header capsule; the Invites filter and a search by name list them here too.
-                let unsplitRows = model.effectiveFilter == .invites || !trimmedQuery.isEmpty ? visibleRows : visibleRows.filter { !$0.isInvite }
-                let split = SidebarFaces.split(
-                    unsplitRows, isSidebar: isSidebar, isSearching: !trimmedQuery.isEmpty, filter: model.effectiveFilter)
-                let listRows = split.rows
+                let listRows = model.effectiveFilter == .invites || !trimmedQuery.isEmpty ? visibleRows : visibleRows.filter { !$0.isInvite }
                 let listed = showsRoomMatches
                     ? RoomCollection.listed(
                         collections,
@@ -156,9 +153,6 @@ public struct RoomListView<SearchResults: View>: View {
                     }
                     if isSidebar && isLoaded && trimmedQuery.isEmpty {
                         RoomListFilterStrip(model: model)
-                    }
-                    if !split.faces.isEmpty {
-                        faces(split.faces)
                     }
                     if hasRoomSection {
                         Section {
@@ -201,7 +195,7 @@ public struct RoomListView<SearchResults: View>: View {
                     if isLoaded && trimmedQuery.isEmpty && !model.lowPriorityRows.isEmpty {
                         lowPrioritySection
                     }
-                    if isLoaded && trimmedQuery.isEmpty && unsplitRows.isEmpty && showsCollections && model.lowPriorityRows.isEmpty {
+                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && showsCollections && model.lowPriorityRows.isEmpty {
                         let filter = model.effectiveFilter
                         Section {
                             EmptyState(
@@ -239,7 +233,7 @@ public struct RoomListView<SearchResults: View>: View {
                 .onAppear { LaunchTrace.note("rows:appear") }
                 .onDisappear { LaunchTrace.note("rows:disappear") }
                 .overlay {
-                    if isLoaded && trimmedQuery.isEmpty && unsplitRows.isEmpty && !showsCollections && model.lowPriorityRows.isEmpty {
+                    if isLoaded && trimmedQuery.isEmpty && listRows.isEmpty && !showsCollections && model.lowPriorityRows.isEmpty {
                         let filter = model.effectiveFilter
                         EmptyState(
                             icon: "bubble.left.and.bubble.right", title: Self.emptyTitle(filter),
@@ -372,34 +366,6 @@ public struct RoomListView<SearchResults: View>: View {
         }
     }
 
-    /// The favourite chats as large faces above the list, on iPad and Mac.
-    private func faces(_ rows: [RoomListViewModel.Row]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: HaloSpacing.xs), count: SidebarFaces.columns), spacing: HaloSpacing.xs) {
-            ForEach(rows) { row in
-                let isOpen = selectedRoom == row.id
-                let unsent = model.status(row)
-                Button { onSelect(row.id) } label: {
-                    SidebarFace(row: row, isOpen: isOpen, indicator: Self.indicatorStyle(row.display), hasFailed: unsent?.status == .notSent) {
-                        AvatarView(name: row.name, ref: row.avatar, size: SidebarFaces.avatarSize, cached: { [model] in model.cachedAvatar($0) }) { [model] in await model.avatarData($0) }
-                    }
-                }
-                .buttonStyle(.haloPress)
-                // Not `contextMenu`: the faces share one list row, which would be lifted as a whole.
-                .haloContextMenu(cornerRadius: 18) { [rowMenuEntries(row)] }
-                .accessibilityLabel(row.name)
-                .accessibilityValue(unsent?.text ?? (row.hasUnread ? String(localized: "Unread", bundle: .module) : ""))
-                .accessibilityHint(model.previewLine(row) ?? "")
-                .accessibilityAddTraits(isOpen ? .isSelected : [])
-                .accessibilityIdentifier("sidebar-face-\(row.id.rawValue)")
-            }
-        }
-        // A list row merges what it holds: with a single face the whole row became its button.
-        .accessibilityElement(children: .contain)
-        .listRowInsets(EdgeInsets(top: HaloSpacing.xs, leading: HaloPaperPanel.inset + HaloSpacing.xs, bottom: HaloSpacing.s, trailing: HaloPaperPanel.inset + HaloSpacing.xs))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-    }
-
     private func rowMenu(_ row: RoomListViewModel.Row) -> some View {
         ForEach(rowMenuEntries(row), id: \.title) { entry in
             Button(entry.title, systemImage: entry.symbol ?? "", action: entry.action)
@@ -407,7 +373,6 @@ public struct RoomListView<SearchResults: View>: View {
         }
     }
 
-    /// What a chat's menu offers, the same on its row and on its face.
     private func rowMenuEntries(_ row: RoomListViewModel.Row) -> [HaloMenuEntry] {
         let info = onRoomInfo.map { open in
             HaloMenuEntry(title: String(localized: "Chat info", bundle: .module), symbol: "info.circle") { open(row.id) }
@@ -596,10 +561,10 @@ private struct RoomListFilterStrip: View {
                     .accessibilityIdentifier("sidebar-filter-chip-\(option.title)")
                 }
             }
-            .padding(.horizontal, HaloSpacing.l)
+            .padding(.horizontal, HaloSpacing.l + HaloPaperSidebar.inset)
         }
-        // Up to the panel's border, so chips scroll out under it; a deeper inset cut them off short of it.
-        .listRowInsets(EdgeInsets(top: 0, leading: HaloPaperPanel.inset, bottom: 0, trailing: HaloPaperPanel.inset))
+        // Up to the column's edge, so chips scroll out under it; an inset cut them off short of it.
+        .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
@@ -627,7 +592,7 @@ private struct SidebarRowChrome<Content: View>: View {
                 #if os(iOS)
                 .hoverEffect(.highlight)
                 #endif
-                .listRowInsets(EdgeInsets(top: 3, leading: HaloPaperPanel.inset + HaloSpacing.xs, bottom: 3, trailing: HaloPaperPanel.inset + HaloSpacing.xs))
+                .listRowInsets(EdgeInsets(top: 3, leading: HaloPaperSidebar.inset + HaloSpacing.xs, bottom: 3, trailing: HaloPaperSidebar.inset + HaloSpacing.xs))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         } else {

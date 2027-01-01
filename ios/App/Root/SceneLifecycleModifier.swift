@@ -28,6 +28,7 @@ struct SceneLifecycleModifier: ViewModifier {
         .task(id: scenePhase) {
             switch scenePhase {
             case .active:
+                hideMacWindowTitle()
                 HaloDatabase.resumeAll()
                 await root.setForeground(true)
                 await root.readState.reconcile()
@@ -57,6 +58,21 @@ struct SceneLifecycleModifier: ViewModifier {
             @unknown default:
                 await root.setForeground(false)
             }
+        }
+    }
+
+    /// The Mac's title bar names the app, over a page with no bar of its own. An empty `UIScene.title` falls back to the app's
+    /// name, and an iOS app can't link AppKit, so the window's own public `titleVisibility` is set by name. Where a future macOS
+    /// has no such property the title just stays.
+    private func hideMacWindowTitle() {
+        guard ProcessInfo.processInfo.isiOSAppOnMac,
+              let application = NSClassFromString("NSApplication") as? NSObject.Type,
+              let shared = application.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject,
+              let windows = shared.value(forKey: "windows") as? [NSObject]
+        else { return }
+        let hidden = 1  // NSWindow.TitleVisibility.hidden
+        for window in windows where window.responds(to: NSSelectorFromString("setTitleVisibility:")) {
+            window.setValue(hidden, forKey: "titleVisibility")
         }
     }
 }

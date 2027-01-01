@@ -254,9 +254,9 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             roomListRoot
                 .background {
-                    // The system draws the sidebar in glass, which is grey over a white page. A white panel covers it,
+                    // The system draws the sidebar in glass, which is grey over a white page. A white column covers it,
                     // except beside a chat with a picture: there the glass lets the picture through.
-                    if isPaper && !showsPicture { HaloPaperPanel().ignoresSafeArea() }
+                    if isPaper && !showsPicture { HaloPaperSidebar().ignoresSafeArea() }
                 }
                 .navigationSplitViewColumnWidth(
                     min: HaloLayout.sidebarMinWidth,
