@@ -216,9 +216,11 @@ export function collectTimeline(events: TimelineEvent[], myUserId: string): Coll
     if (threadRoot && isShown(event) && !event.isRedacted && event.sendStatus === 'confirmed') {
       collected.threadReplies.set(threadRoot, (collected.threadReplies.get(threadRoot) ?? 0) + 1);
     }
+    // A vote or a card's step that failed to send reached nobody, so the card doesn't show it as done. An unsent card itself stays.
+    const isLost = event.sendStatus === 'failed';
     const interactive = decodeInteractiveEvent(event);
-    if (interactive) collected.interactive.push(interactive);
-    if (isPollStartEvent(event.type) || isPollResponseEvent(event.type) || isPollEndEvent(event.type)) collected.polls.push(event);
+    if (interactive && !(isLost && interactive.role !== 'root')) collected.interactive.push(interactive);
+    if (isPollStartEvent(event.type) || (!isLost && (isPollResponseEvent(event.type) || isPollEndEvent(event.type)))) collected.polls.push(event);
     if (isBadgeTimelineEventType(event.type)) collected.badges.push(event);
   }
   return collected;
