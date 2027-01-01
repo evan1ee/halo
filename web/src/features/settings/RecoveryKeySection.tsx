@@ -80,11 +80,11 @@ export function RecoveryKeySection({ onRecovered }: { onRecovered: () => void })
   }
 
   return (
-    <form className="space-y-1.5 pt-1" onSubmit={(event) => void submit(event)}>
-      <label htmlFor="recovery-key" className="text-xs text-[var(--halo-text-secondary)] flex items-center gap-1">
-        <KeyRound className="h-3.5 w-3.5" /> Recovery key
+    <form className="space-y-2 px-4 py-3" onSubmit={(event) => void submit(event)}>
+      <label htmlFor="recovery-key" className="flex items-center gap-2 text-[15px]">
+        <KeyRound className="h-5 w-5 text-[var(--halo-paper-ink)]" /> Recovery key
       </label>
-      <p id="recovery-key-note" className="text-[11px] text-[var(--halo-text-secondary)]">
+      <p id="recovery-key-note" className="text-[13px] text-[var(--halo-text-secondary)]">
         Verifies this browser and restores your older encrypted messages.
       </p>
       <div className="flex gap-2">
@@ -97,21 +97,21 @@ export function RecoveryKeySection({ onRecovered }: { onRecovered: () => void })
           disabled={working}
           onChange={(event) => setInput(event.target.value)}
           placeholder="EsT… recovery key or passphrase"
-          className="h-9 text-xs"
+          className="bg-[var(--halo-bg-primary)]"
         />
-        <Button type="submit" size="small" variant="accent" disabled={working || !input.trim()}>
+        <Button type="submit" size="regular" variant="accent" disabled={working || !input.trim()}>
           Restore
         </Button>
       </div>
       {working && (
-        <p role="status" className="text-xs text-[var(--halo-text-secondary)]">
+        <p role="status" className="text-sm text-[var(--halo-text-secondary)]">
           {progress}
         </p>
       )}
       {outcome && (
         <p
           role={outcome.ok ? 'status' : 'alert'}
-          className={`text-xs ${outcome.ok ? 'text-[var(--halo-text-primary)]' : 'text-[var(--halo-danger)]'}`}
+          className={`text-sm ${outcome.ok ? 'text-[var(--halo-text-primary)]' : 'text-[var(--halo-danger)]'}`}
         >
           {outcome.text}
         </p>

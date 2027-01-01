@@ -2,6 +2,7 @@
 // Draws Halo's alternate app icons and every icon's Settings preview into the app's asset catalogue.
 // Usage: swift scripts/generate-app-icons.swift (from the repository root). The output is committed.
 // It also draws the primary AppIcon set's light and dark images; only the tinted one is the original artwork.
+// The web app's icons come from the same default icon.
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -171,8 +172,8 @@ let original = assets.appendingPathComponent("AppIcon.appiconset")
 
 // The default icon: a two-hue disc like the alternates. Its tinted image is the original artwork.
 let halo = Ramp(0x8BE06A, 0x129C9A)
-try write(render(Look(background: Ramp(0xF4FCF8, 0xE6F6EF), mark: halo, shape: .disc)),
-          to: original.appendingPathComponent("AppIcon-Light.png"))
+let haloLight = render(Look(background: Ramp(0xF4FCF8, 0xE6F6EF), mark: halo, shape: .disc))
+try write(haloLight, to: original.appendingPathComponent("AppIcon-Light.png"))
 try write(render(Look(background: Ramp(0x0F1C1A), mark: halo, shape: .disc)),
           to: original.appendingPathComponent("AppIcon-Dark.png"))
 
@@ -186,4 +187,23 @@ try writeContents([
     ["filename": "dark.png", "idiom": "universal", "appearances": appearance("dark")],
 ], in: preview)
 
-print("Wrote \(designs.count) alternate icons and \(designs.count + 1) previews.")
+// A browser tab has no room for the background, so its mark is the disc alone. Phones cut the others to their own shape.
+let web = URL(fileURLWithPath: "web/public", isDirectory: true)
+func hex(_ value: UInt32) -> String { String(format: "#%06X", value) }
+try """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="halo-disc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="\(hex(halo.top))" />
+      <stop offset="1" stop-color="\(hex(halo.bottom))" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#halo-disc)" />
+</svg>
+
+""".write(to: web.appendingPathComponent("halo-mark.svg"), atomically: true, encoding: .utf8)
+for (name, size) in [("apple-touch-icon", 180), ("icon-192", 192), ("icon-512", 512)] {
+    try write(resized(haloLight, to: size), to: web.appendingPathComponent("\(name).png"))
+}
+
+print("Wrote \(designs.count) alternate icons and \(designs.count + 1) previews, and the web icons.")

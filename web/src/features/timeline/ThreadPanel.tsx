@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { MessagesSquare, Reply, Send, Trash2, X } from 'lucide-react';
+import { Reply, Send, Trash2, X } from 'lucide-react';
 import { HaloAvatar } from '@/components/ui/avatar';
 import { HaloPill } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ interface ThreadPanelProps {
   rootEventId: string;
   timeline: TimelineItem[];
   sendOnEnter: boolean;
+  /** Own messages are a solid colour that needs white text. */
+  solidOwn?: boolean;
   onClose: () => void;
 }
 
@@ -48,7 +50,7 @@ function renderItemBody(item: TimelineItem) {
   return <FormattedText html={item.formattedBody} body={item.body} />;
 }
 
-export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, onClose }: ThreadPanelProps) {
+export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, solidOwn = true, onClose }: ThreadPanelProps) {
   const { root, replies } = collectThreadItems(timeline, rootEventId);
   const [draft, setDraft] = useState('');
   const [replyingTo, setReplyingTo] = useState<TimelineItem | null>(null);
@@ -100,26 +102,21 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, onClos
   return (
     <aside
       aria-label="Thread"
-      className="fixed inset-0 z-30 flex flex-col bg-[var(--halo-bg-primary)] lg:static lg:z-auto lg:w-[360px] lg:shrink-0 lg:border-l lg:border-[var(--halo-border)]"
+      className="halo-panel absolute top-[70px] right-3.5 bottom-20 left-3.5 z-20 flex flex-col overflow-hidden rounded-[var(--halo-radius-panel)] md:left-auto md:w-[340px]"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-[var(--halo-border)] px-4 py-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <MessagesSquare className="h-4 w-4 text-[var(--halo-accent)] shrink-0" aria-hidden />
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold truncate">Thread</h3>
-            <p className="text-[11px] text-[var(--halo-text-secondary)]">
-              {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
-            </p>
-          </div>
-        </div>
-        <Button variant="ghost" size="iconSm" onClick={onClose} aria-label="Close thread">
-          <X className="h-4 w-4" />
+      <header className="flex shrink-0 items-center gap-2 pt-2 pr-2 pl-5">
+        <h3 className="text-lg leading-6 font-bold">Thread</h3>
+        <p className="flex-1 pt-0.5 text-[13px] text-[var(--halo-text-secondary)]">
+          {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+        </p>
+        <Button variant="ghost" size="iconLg" onClick={onClose} aria-label="Close thread">
+          <X className="h-5 w-5" />
         </Button>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2 space-y-3">
         {root ? (
-          <div className="rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] p-3">
+          <div className="rounded-[18px] bg-[var(--halo-paper-card)] p-3">
             <div className="flex items-center gap-2 mb-1.5">
               <HaloAvatar name={root.senderName} seed={root.sender} mxcUrl={root.senderAvatarMxc} size="xs" />
               <span className="text-xs font-semibold truncate">{root.senderName}</span>
@@ -156,12 +153,13 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, onClos
                   </div>
                   <div
                     className={cn(
-                      'mt-0.5 rounded-[var(--halo-radius-bubble)] px-3 py-1.5 text-sm leading-relaxed break-words',
-                      reply.isOwn ? 'bg-[var(--halo-bubble-own)]' : 'bg-[var(--halo-bubble-other)]',
+                      'mt-0.5 text-[15px] leading-[22px] break-words text-[var(--halo-text-primary)]',
+                      reply.isOwn && !reply.isRedacted && 'halo-own-bubble w-fit max-w-full rounded-[18px] px-3.5 py-2',
                       reply.sendStatus === 'sending' && 'opacity-70 border border-dashed border-[var(--halo-border-strong)]',
                       reply.sendStatus === 'failed' && 'border border-[var(--halo-danger)]',
                       reply.isRedacted && 'italic text-[var(--halo-text-secondary)]',
                     )}
+                    data-solid={solidOwn}
                   >
                     {reply.replyPreview && <ReplyQuote preview={reply.replyPreview} className="mb-1" />}
                     {renderItemBody(reply)}
@@ -210,7 +208,7 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, onClos
         </div>
       </div>
 
-      <div className="border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 py-2.5">
+      <div className="shrink-0 p-2">
         {sendError && (
           <div
             role="alert"
@@ -238,7 +236,7 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, onClos
             </button>
           </div>
         )}
-        <div className="flex items-end gap-2">
+        <div className="flex min-h-12 items-end rounded-3xl bg-[var(--halo-paper-card)] p-0.5">
           <textarea
             ref={composerRef}
             rows={1}
@@ -247,11 +245,12 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, onClos
             onKeyDown={handleKeyDown}
             placeholder="Reply in thread…"
             aria-label="Reply in thread"
-            className="flex-1 max-h-28 min-h-[36px] resize-none rounded-2xl border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-3 py-2 text-sm text-[var(--halo-text-primary)] placeholder:text-[var(--halo-text-secondary)] focus:outline-none focus:border-[var(--halo-accent)]"
+            className="max-h-28 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-4 py-2.5 text-base leading-6 text-[var(--halo-text-primary)] placeholder:text-[var(--halo-text-secondary)] focus:outline-none md:text-[15px]"
           />
           <Button
             variant="accent"
-            size="icon"
+            size="iconLg"
+            className="bg-[var(--halo-paper-own)] text-white"
             disabled={!draft.trim() || sending}
             onClick={() => void handleSend()}
             aria-label="Send thread reply"

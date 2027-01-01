@@ -6,7 +6,7 @@ interface HaloAvatarProps {
   name: string;
   seed?: string;
   mxcUrl?: string | null;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'row' | 'lg' | 'face' | 'hero';
   className?: string;
 }
 
@@ -14,7 +14,10 @@ const SIZE_CLASSES = {
   xs: 'h-6 w-6 text-[10px]',
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-sm',
+  row: 'h-11 w-11 text-base',
   lg: 'h-12 w-12 text-base',
+  face: 'h-16 w-16 text-2xl',
+  hero: 'h-21 w-21 text-3xl',
 };
 
 export function HaloAvatar({ name, seed, mxcUrl, size = 'md', className }: HaloAvatarProps) {

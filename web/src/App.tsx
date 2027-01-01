@@ -16,6 +16,8 @@ import { GlobalMediaGalleryModal } from '@/features/media/GlobalMediaGalleryModa
 import { ListsCollectionModal } from '@/features/lists/ListsCollectionModal';
 import { BadgeCollectionModal } from '@/features/badges/BadgeCollectionModal';
 import { CoinWalletModal } from '@/features/coin/CoinWalletModal';
+import { ChatBackdrop } from '@/features/appearance/ChatBackdrop';
+import { useRoomBackground } from '@/features/appearance/useRoomBackground';
 import { ServicesModal } from '@/features/services/ServicesModal';
 import { TodayModal } from '@/features/today/TodayModal';
 import { ExplorePublicRoomsModal } from '@/features/rooms/ExplorePublicRoomsModal';
@@ -25,6 +27,8 @@ import { IdentityBanner } from '@/features/identity/IdentityBanner';
 import { IdentitySetupDialog } from '@/features/identity/IdentitySetupDialog';
 import { VerificationDialog } from '@/features/identity/VerificationDialog';
 import { SettingsModal } from '@/features/settings/SettingsModal';
+import { resolveBackgroundStyle } from '@/domain/appearance';
+import { cn } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useVerificationStore } from '@/matrix/verification';
 import { useAuthStore } from '@/stores/authStore';
@@ -33,9 +37,10 @@ import { useMatrixStore } from '@/stores/matrixStore';
 function WorkspaceShell() {
   const { roomId } = useParams<{ roomId?: string }>();
   const navigate = useNavigate();
-  const { session, preferences, syncState, error } = useAuthStore();
+  const { session, preferences, resolvedTheme, syncState, error } = useAuthStore();
   const { activeRoomId, selectRoom, bindClient, playingEffect, finishEffect } = useMatrixStore();
 
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -91,6 +96,8 @@ function WorkspaceShell() {
   }, []);
 
   const hasActiveRoom = Boolean(activeRoomId);
+  const backdrop = resolveBackgroundStyle(useRoomBackground(session?.userId, activeRoomId), resolvedTheme === 'dark');
+  const overPicture = backdrop.kind !== 'plain';
 
   return (
     <div className="flex flex-col h-dvh w-full overflow-hidden bg-[var(--halo-bg-primary)]">
@@ -106,40 +113,48 @@ function WorkspaceShell() {
           </span>
         </div>
       )}
-      <div className="flex flex-1 min-h-0 w-full overflow-hidden">
-      <div
-        className={`${
-          hasActiveRoom ? 'hidden md:flex' : 'flex'
-        } h-full w-full md:w-[320px] lg:w-[340px] shrink-0 flex-col`}
-      >
-        {session && (
-          <IdentityBanner
-            key={session.userId}
-            userId={session.userId}
-            checkKey={syncState === 'syncing' && !settingsOpen ? String(identityChanges) : null}
-            onOpen={() => setIdentityOpen(true)}
-          />
-        )}
-        <div className="flex-1 min-h-0">
-        <RoomSidebar
-          onOpenSearch={() => setQuickSwitcherOpen(true)}
-          onOpenServices={() => setServicesOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenCreateSpace={() => setCreateSpaceOpen(true)}
-          onOpenSpaceHome={(id) => setSpaceHomeId(id)}
-          onOpenExplore={() => setExploreOpen(true)}
-        />
+      {/* The chat fills the window and the sidebar floats over it, so a chat's picture runs behind both. On a phone they take turns. */}
+      <div data-over-picture={overPicture} className="relative min-h-0 w-full flex-1 overflow-hidden">
+        <ChatBackdrop spec={backdrop} />
+        <div
+          className={cn(
+            'halo-panel absolute inset-2.5 z-30 flex-col overflow-hidden rounded-[var(--halo-radius-panel)] md:right-auto md:w-80',
+            hasActiveRoom ? 'hidden' : 'flex',
+            sidebarHidden ? 'md:hidden' : 'md:flex',
+          )}
+        >
+          {session && (
+            <IdentityBanner
+              key={session.userId}
+              userId={session.userId}
+              checkKey={syncState === 'syncing' && !settingsOpen ? String(identityChanges) : null}
+              onOpen={() => setIdentityOpen(true)}
+            />
+          )}
+          <div className="min-h-0 flex-1">
+            <RoomSidebar
+              onOpenSearch={() => setQuickSwitcherOpen(true)}
+              onOpenServices={() => setServicesOpen(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenCreateSpace={() => setCreateSpaceOpen(true)}
+              onOpenSpaceHome={(id) => setSpaceHomeId(id)}
+              onOpenExplore={() => setExploreOpen(true)}
+              onHide={() => setSidebarHidden(true)}
+            />
+          </div>
         </div>
-      </div>
 
-      <main className={`${hasActiveRoom ? 'flex' : 'hidden md:flex'} flex-1 h-full min-w-0 flex-col`}>
-        <TimelineView
-          onBackMobile={() => {
-            void selectRoom(null);
-            navigate('/', { replace: false });
-          }}
-        />
-      </main>
+        <main className={cn('relative h-full', !hasActiveRoom && 'hidden md:block', !sidebarHidden && 'md:pl-[330px]')}>
+          <TimelineView
+            overPicture={overPicture}
+            sidebarHidden={sidebarHidden}
+            onShowSidebar={() => setSidebarHidden(false)}
+            onBackMobile={() => {
+              void selectRoom(null);
+              navigate('/', { replace: false });
+            }}
+          />
+        </main>
       </div>
 
       <QuickSwitcherModal

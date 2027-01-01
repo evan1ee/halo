@@ -68,6 +68,8 @@ interface MatrixStoreState {
   activeRoomId: string | null;
   roomFilter: RoomFilterTab;
   roomQuery: string;
+  /** The message a search result leads to, until the open chat has shown it. */
+  jumpTarget: { roomId: string; eventId: string } | null;
   timeline: TimelineItem[];
   /** The open room's points ledger; null before the room was looked at. */
   activeCoin: CoinRoomView | null;
@@ -90,6 +92,8 @@ interface MatrixStoreState {
   bindClient: (client: MatrixClient) => () => void;
   refreshRooms: () => Promise<void>;
   selectRoom: (roomId: string | null) => Promise<void>;
+  openMessage: (roomId: string, eventId: string) => void;
+  clearJumpTarget: () => void;
   refreshActiveTimeline: () => Promise<void>;
   loadOlderMessages: () => Promise<void>;
   markActiveRoomRead: () => Promise<void>;
@@ -254,6 +258,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
   activeRoomId: null,
   roomFilter: 'all',
   roomQuery: '',
+  jumpTarget: null,
   timeline: [],
   activeCoin: null,
   activeTrust: NOTHING_IN_DOUBT,
@@ -579,6 +584,7 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
     deviceEffectCoordinator.cancelAll();
     set({
       activeRoomId: roomId,
+      jumpTarget: null,
       replyingTo: null,
       editingItem: null,
       timeline: [],
@@ -592,6 +598,13 @@ export const useMatrixStore = create<MatrixStoreState>((set, get) => ({
       await get().markActiveRoomRead();
     }
   },
+
+  openMessage(roomId, eventId) {
+    if (get().activeRoomId !== roomId) void get().selectRoom(roomId);
+    set({ jumpTarget: { roomId, eventId } });
+  },
+
+  clearJumpTarget: () => set({ jumpTarget: null }),
 
   async refreshActiveTimeline() {
     const client = haloMatrix.getClient();

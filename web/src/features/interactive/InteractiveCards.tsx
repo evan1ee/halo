@@ -81,7 +81,7 @@ export function PollCard({
   }
 
   return (
-    <div className="w-full max-w-[340px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5">
+    <div className="w-full max-w-[340px] rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-3.5 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="font-semibold text-sm leading-snug">{poll.question}</div>
         <HaloPill tone={poll.ended ? 'neutral' : 'accent'}>
@@ -284,7 +284,7 @@ export function ListCard({
   }
 
   return (
-    <div className="w-full max-w-[360px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5">
+    <div className="w-full max-w-[360px] rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="font-semibold text-sm flex items-center gap-1.5">
           <CheckCircle2 className="h-4 w-4 text-[var(--halo-accent)]" />
@@ -609,7 +609,7 @@ export function LedgerCard({
   const hasVoided = ledger.entries.some((e) => e.voided);
 
   return (
-    <div className="w-full max-w-[380px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-3">
+    <div className="w-full max-w-[380px] rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="font-semibold text-sm flex items-center gap-1.5">
           <Coins className="h-4 w-4 text-[var(--halo-warning)]" />
@@ -849,7 +849,7 @@ export function WheelCard({
   }
 
   return (
-    <div className="w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-4 space-y-3 text-center">
+    <div className="w-full max-w-[320px] rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-4 space-y-3 text-center">
       <div>
         <div className="font-semibold text-sm">{wheel.title}</div>
         {wheel.description && (
@@ -962,7 +962,7 @@ export function WheelCard({
 
 export function DiceCard({ dice }: { dice: DiceState }) {
   return (
-    <div className="inline-flex items-center gap-3 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] px-3.5 py-2.5">
+    <div className="inline-flex items-center gap-3 rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] px-3.5 py-2.5">
       <Dices className="h-5 w-5 text-[var(--halo-accent)] shrink-0" />
       <div className="flex items-center gap-1.5 flex-wrap">
         {dice.values.map((v, i) => (
@@ -1128,7 +1128,7 @@ export function CoinNoticeCard({
       <div
         onClick={() => matchedEntry && setEntryOpen(true)}
         className={cn(
-          'w-full max-w-[320px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-1.5',
+          'w-full max-w-[320px] rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-3.5 space-y-1.5',
           matchedEntry && 'cursor-pointer hover:border-[var(--halo-accent)]',
         )}
       >
@@ -1248,7 +1248,7 @@ export function LifeShareCard({
 
   return (
     <div className={cn(
-      'w-full max-w-[340px] rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-3.5 space-y-2.5',
+      'w-full max-w-[340px] rounded-[21px] border border-[var(--halo-border)] bg-[var(--halo-paper-card)] p-3.5 space-y-2.5',
       superseded && 'opacity-70',
     )}>
       <div className="flex items-center justify-between gap-2">

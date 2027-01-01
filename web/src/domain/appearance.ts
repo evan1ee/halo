@@ -12,10 +12,12 @@ export interface BubbleThemePreset {
   ownDark: string;
   otherLight: string;
   otherDark: string;
+  /** Own messages are a solid colour that needs white text, not a tint under the normal ink. */
+  solid?: boolean;
 }
 
 export const BUBBLE_THEMES: readonly BubbleThemePreset[] = [
-  { id: 'halo', label: 'Halo Indigo', ownLight: 'rgba(91, 75, 219, 0.14)', ownDark: 'rgba(140, 127, 240, 0.28)', otherLight: '#f4f5f7', otherDark: '#17191e' },
+  { id: 'halo', label: 'Paper Blue', ownLight: 'var(--halo-paper-own)', ownDark: 'var(--halo-paper-own)', otherLight: 'var(--halo-paper-over)', otherDark: 'var(--halo-paper-over)', solid: true },
   { id: 'ocean', label: 'Ocean', ownLight: 'rgba(0, 122, 255, 0.14)', ownDark: 'rgba(10, 132, 255, 0.28)', otherLight: '#f0f5fa', otherDark: '#131b24' },
   { id: 'emerald', label: 'Emerald', ownLight: 'rgba(35, 122, 53, 0.15)', ownDark: 'rgba(81, 207, 102, 0.24)', otherLight: '#f1f6f2', otherDark: '#141c16' },
   { id: 'rose', label: 'Rose', ownLight: 'rgba(214, 51, 108, 0.14)', ownDark: 'rgba(240, 101, 149, 0.26)', otherLight: '#f8f1f4', otherDark: '#1f161b' },

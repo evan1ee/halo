@@ -25,9 +25,20 @@
   --halo-on-danger: #ffffff;
 
   /* Message Bubbles */
-  --halo-bubble-own: rgba(91, 75, 219, 0.14);
+  --halo-bubble-own: var(--halo-paper-own);
   --halo-bubble-other: #f4f5f7;
   --halo-bubble-quote: rgba(255, 255, 255, 0.8);
+
+  /* Paper: own messages, calm cards and the floating panels (same values as the Mac and iPad app) */
+  --halo-paper-own: #0a66db;
+  --halo-paper-own-card: #e1eeff;
+  --halo-paper-card: #f0f6ff;
+  --halo-paper-ink: #0757be;
+  --halo-paper-over: rgba(255, 255, 255, 0.92);
+  --halo-panel-bg: #ffffff;
+  --halo-panel-border: rgba(17, 19, 23, 0.07);
+  --halo-panel-shadow: 0 1px 2px rgba(16, 56, 110, 0.1), 0 12px 32px rgba(16, 56, 110, 0.14);
+  --halo-panel-glass: rgba(255, 255, 255, 0.84);
 
   /* Media Overlays */
   --halo-media-backdrop: #000000;
@@ -58,6 +69,7 @@
   --halo-radius-medium: 12px;
   --halo-radius-bubble: 18px;
   --halo-radius-sheet: 24px;
+  --halo-radius-panel: 28px;
 
   /* Motion (HaloMotion) */
   --halo-motion-snappy: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -87,9 +99,20 @@
   --halo-on-danger: #111317;
 
   /* Message Bubbles */
-  --halo-bubble-own: rgba(140, 127, 240, 0.28);
+  --halo-bubble-own: var(--halo-paper-own);
   --halo-bubble-other: #17191e;
   --halo-bubble-quote: rgba(255, 255, 255, 0.1);
+
+  /* Paper */
+  --halo-paper-own: #1b66da;
+  --halo-paper-own-card: #1d3a63;
+  --halo-paper-card: #15233a;
+  --halo-paper-ink: #8fc1ff;
+  --halo-paper-over: rgba(23, 25, 30, 0.92);
+  --halo-panel-bg: #17191e;
+  --halo-panel-border: rgba(242, 243, 245, 0.1);
+  --halo-panel-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --halo-panel-glass: rgba(23, 25, 30, 0.84);
 
   /* Glass & Hairlines */
   --halo-glass-bg: rgba(30, 33, 40, 0.78);
@@ -114,9 +137,15 @@
     --halo-warning: #6b4b00;
     --halo-danger: #a31d1d;
     --halo-on-danger: #ffffff;
-    --halo-bubble-own: rgba(66, 51, 186, 0.2);
     --halo-bubble-other: #ecedf0;
     --halo-bubble-quote: rgba(255, 255, 255, 0.95);
+    --halo-paper-own: #0757be;
+    --halo-paper-own-card: #d3e5ff;
+    --halo-paper-card: #e6f0ff;
+    --halo-paper-ink: #063f8c;
+    --halo-paper-over: #ffffff;
+    --halo-panel-border: rgba(0, 0, 0, 0.55);
+    --halo-panel-glass: #ffffff;
     --halo-glass-bg: #ffffff;
     --halo-glass-border: rgba(0, 0, 0, 0.55);
     --halo-glass-shadow: none;
@@ -137,9 +166,15 @@
     --halo-warning: #ffd44d;
     --halo-danger: #ff8f8f;
     --halo-on-danger: #000000;
-    --halo-bubble-own: rgba(167, 157, 246, 0.36);
     --halo-bubble-other: #121418;
     --halo-bubble-quote: rgba(255, 255, 255, 0.14);
+    --halo-paper-own: #1557bf;
+    --halo-paper-own-card: #17304f;
+    --halo-paper-card: #101b2d;
+    --halo-paper-ink: #b3d6ff;
+    --halo-paper-over: #121418;
+    --halo-panel-border: rgba(255, 255, 255, 0.55);
+    --halo-panel-glass: #121418;
     --halo-glass-bg: #181a20;
     --halo-glass-border: rgba(255, 255, 255, 0.55);
     --halo-glass-shadow: none;
@@ -151,6 +186,8 @@
   :root,
   :root.dark {
     --halo-glass-bg: var(--halo-bg-elevated);
+    --halo-panel-glass: var(--halo-panel-bg);
+    --halo-paper-over: var(--halo-panel-bg);
     --halo-glass-shadow: none;
   }
 }

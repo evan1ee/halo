@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordError } from '@/matrix/accountPassword';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
+import { SettingsAction, SettingsGroup } from './SettingsControls';
 
 /** The same as in Halo on iPhone. The server may ask for more. */
 const MINIMUM_LENGTH = 8;
@@ -95,7 +95,7 @@ export function ChangePasswordSection() {
 
   const input = (name: keyof Fields, label: string, autoComplete: string) => (
     <div className="space-y-1">
-      <label htmlFor={`password-${name}`} className="text-xs text-[var(--halo-text-secondary)]">
+      <label htmlFor={`password-${name}`} className="text-[13px] text-[var(--halo-text-secondary)]">
         {label}
       </label>
       <Input
@@ -106,59 +106,53 @@ export function ChangePasswordSection() {
         value={fields[name]}
         disabled={working}
         onChange={(event) => setFields({ ...fields, [name]: event.target.value })}
-        className="h-9 text-xs"
+        className="bg-[var(--halo-bg-primary)]"
       />
     </div>
   );
 
   return (
-    <section className="space-y-2.5 pt-3 border-t border-[var(--halo-border)]">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--halo-text-secondary)] flex items-center gap-1.5">
-        <Lock className="h-3.5 w-3.5" /> Password
-      </h3>
+    <SettingsGroup title="Password">
       {editing ? (
-        <form className="space-y-2" onSubmit={(event) => void submit(event)}>
+        <form className="space-y-3 p-4" onSubmit={(event) => void submit(event)}>
           {/* Tells password managers which saved login to update. */}
           <input type="text" name="username" autoComplete="username" value={userId ?? ''} readOnly hidden />
           {input('current', 'Current password', 'current-password')}
           {input('next', 'New password', 'new-password')}
           {input('confirmation', 'New password again', 'new-password')}
-          <p id="password-note" className="text-[11px] text-[var(--halo-text-secondary)]">
+          <p id="password-note" className="text-[13px] text-[var(--halo-text-secondary)]">
             {hint ?? 'Your other devices stay signed in.'}
           </p>
           {error && (
-            <p role="alert" className="text-xs text-[var(--halo-danger)]">
+            <p role="alert" className="text-sm text-[var(--halo-danger)]">
               {error}
             </p>
           )}
           <div className="flex gap-2">
-            <Button type="submit" size="small" variant="accent" disabled={!canSubmit}>
+            <Button type="submit" size="compact" variant="accent" disabled={!canSubmit}>
               {working ? 'Changing…' : 'Change password'}
             </Button>
-            <Button type="button" size="small" variant="secondary" disabled={working} onClick={close}>
+            <Button type="button" size="compact" variant="secondary" disabled={working} onClick={close}>
               Cancel
             </Button>
           </div>
         </form>
       ) : (
         <>
-          <Button
-            size="compact"
-            variant="secondary"
+          <SettingsAction
+            label="Change password"
             onClick={() => {
               setChanged(false);
               setEditing(true);
             }}
-          >
-            Change password
-          </Button>
+          />
           {changed && (
-            <p role="status" className="text-xs text-[var(--halo-text-primary)]">
+            <p role="status" className="px-4 py-3 text-sm">
               Password changed. Your other devices stay signed in.
             </p>
           )}
         </>
       )}
-    </section>
+    </SettingsGroup>
   );
 }

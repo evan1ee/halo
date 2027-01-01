@@ -76,7 +76,7 @@ export function LoginView({ onRegister }: { onRegister?: () => void } = {}) {
 
       <div className="w-full max-w-[420px] rounded-[var(--halo-radius-sheet)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-7 shadow-xl relative z-10">
         <div className="flex flex-col items-center text-center mb-6">
-          <img src="/halo-mark.svg" alt="Halo" className="h-14 w-14 rounded-2xl mb-3 shadow-md" />
+          <img src="/halo-mark.svg" alt="Halo" className="h-14 w-14 mb-3" />
           <h1 className="text-2xl font-semibold tracking-tight">Sign in to Halo</h1>
           <p className="text-sm text-[var(--halo-text-secondary)] mt-1">
             Unified Matrix messaging, E2EE, and Halo interactive experiences across iOS &amp; Web.

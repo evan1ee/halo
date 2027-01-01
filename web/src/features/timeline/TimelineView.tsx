@@ -1,36 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
-  ArrowLeft,
-  Award,
   BarChart3,
-  Bell,
   CheckSquare,
+  ChevronLeft,
   Clock,
-  Coins,
   Dices,
-  Edit3,
   FileEdit,
-  Flag,
   Forward,
   Gift,
-  Info,
-  LayoutDashboard,
-  Lock,
   MapPin,
-  MessagesSquare,
   Mic,
+  PanelLeft,
   Paperclip,
-  Pin,
   Plus,
   Receipt,
-  Reply,
   RotateCw,
-  Search,
   Send,
   ShieldAlert,
   Smile,
-  SmilePlus,
   Sparkles,
   Trash2,
   X,
@@ -52,14 +40,9 @@ import { EffectCard } from '@/features/effects/EffectCard';
 import { HaloComposerModals, type ComposerModalKind } from '@/features/interactive/HaloComposerModals';
 import { CoinDrawer } from '@/features/coin/CoinDrawer';
 import { BadgesDrawer } from '@/features/badges/BadgesDrawer';
-import { RoomDetailsDrawer } from '@/features/rooms/RoomDetailsDrawer';
+import { RoomInfoCard } from '@/features/rooms/RoomInfoCard';
 import { IdentityNotices } from '@/features/identity/IdentityNotices';
-import {
-  GLOBAL_APPEARANCE_ROOM_ID,
-  resolveBackgroundStyle,
-  resolveBubbleTheme,
-  type BackgroundConfig,
-} from '@/domain/appearance';
+import { resolveBubbleTheme } from '@/domain/appearance';
 import { richHtmlToMarkdown } from '@/domain/outgoingRichText';
 import { UNPROVEN_TEXT } from '@/domain/origin';
 import { canDeleteSelection, MESSAGE_SELECTION_LIMIT } from '@/domain/forwarding';
@@ -67,6 +50,7 @@ import { extractKlipyMediaUrl } from '@/domain/klipy';
 import { extractPreviewableUrl, shouldFetchLinkPreview } from '@/domain/linkPreview';
 import type { MatrixLinkTarget } from '@/domain/matrixLink';
 import { filterMentionCandidates, findMentionQuery, insertMention } from '@/domain/mentions';
+import { clockTime, dayAbove } from '@/domain/messageDay';
 import { groupTimelineRows } from '@/domain/photoStack';
 import { buildRoomDashboard } from '@/domain/roomDashboard';
 import { ClientEvent, RoomStateEvent, type MatrixEvent } from 'matrix-js-sdk';
@@ -80,6 +64,7 @@ import { LinkPreviewCard } from './LinkPreviewCard';
 import { LocationCard } from './LocationCard';
 import { MatrixLinkModal } from './MatrixLinkModal';
 import { MediaAttachment } from './MediaAttachment';
+import { MessageActions } from './MessageActions';
 import { MessageInfoModal } from './MessageInfoModal';
 import { OutgoingAttachments } from './OutgoingAttachments';
 import { PhotoStackView } from './PhotoStackView';
@@ -105,20 +90,30 @@ import {
 } from '@/matrix/liveLocation';
 import { fetchRoomMemberStatuses, type UserMoodStatus } from '@/matrix/userStatus';
 import { VoiceRecorderBar, type RecordedVoiceNote } from './VoiceRecorderBar';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { avatarColorFor, cn } from '@/lib/utils';
 import { haloMatrix } from '@/matrix/client';
 import { useAuthStore } from '@/stores/authStore';
 import type { TimelineItem } from '@/matrix/timeline';
 import { useMatrixStore } from '@/stores/matrixStore';
 import { useOutgoingAttachments } from '@/stores/outgoingAttachments';
 
-const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '🔥', '👀'];
+const FLOATING_BUTTON =
+  'halo-panel pointer-events-auto flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-full text-[var(--halo-text-primary)]';
+/** Text on the page itself needs a surface of its own once a picture is behind it. */
+const OVER_PICTURE = 'rounded-full bg-[var(--halo-paper-over)] px-2 py-0.5';
+/** How far back a jump looks by itself: 40 events a page, so a very old result can't load a whole history. */
+const MAX_JUMP_PAGES = 10;
+/** Still counts as reading the newest message. */
+const NEAR_BOTTOM_PX = 120;
 
 interface TimelineViewProps {
-  onBackMobile?: () => void;
+  overPicture: boolean;
+  sidebarHidden: boolean;
+  onShowSidebar: () => void;
+  onBackMobile: () => void;
 }
 
-export function TimelineView({ onBackMobile }: TimelineViewProps) {
+export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBackMobile }: TimelineViewProps) {
   const { session, preferences, resolvedTheme } = useAuthStore();
   const {
     rooms,
@@ -140,6 +135,8 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     effectCardAppeared,
     toggleEffect,
     finishEffect,
+    jumpTarget,
+    clearJumpTarget,
   } = useMatrixStore();
 
   const addAttachment = useOutgoingAttachments((s) => s.add);
@@ -159,7 +156,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [activeThreadRootId, setActiveThreadRootId] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingCaption, setPendingCaption] = useState('');
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   // Milestone 3 UI states
   const [dragActive, setDragActive] = useState(false);
@@ -181,7 +178,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   const [pinsVersion, setPinsVersion] = useState(0);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [profileUser, setProfileUser] = useState<{ userId: string; displayName: string; avatarMxc?: string | null } | null>(null);
-  const [roomBackground, setRoomBackground] = useState<BackgroundConfig | undefined>(undefined);
   const [memberStatuses, setMemberStatuses] = useState<Record<string, UserMoodStatus>>({});
   const [liveShareTick, setLiveShareTick] = useState(0);
 
@@ -192,39 +188,13 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   }, [activeRoomId, liveShareTick]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const atNewestRef = useRef(true);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeRoom = rooms.find((r) => r.roomId === activeRoomId);
   const myUserId = session?.userId ?? '';
-
-  useEffect(() => {
-    if (!myUserId || !activeRoomId) {
-      return;
-    }
-    let active = true;
-    const load = () => {
-      void Promise.all([
-        HaloStorage.getRoomAppearance(myUserId, activeRoomId),
-        HaloStorage.getRoomAppearance(myUserId, GLOBAL_APPEARANCE_ROOM_ID),
-      ]).then(([roomRec, globalRec]) => {
-        if (!active) return;
-        const chosen = roomRec?.background ?? globalRec?.background;
-        setRoomBackground(chosen as BackgroundConfig | undefined);
-      });
-    };
-    load();
-    const onChange = (e: Event) => {
-      const detail = (e as CustomEvent<{ roomId?: string }>).detail;
-      if (!detail?.roomId || detail.roomId === activeRoomId || detail.roomId === GLOBAL_APPEARANCE_ROOM_ID) load();
-    };
-    window.addEventListener('halo:room-appearance', onChange);
-    return () => {
-      active = false;
-      window.removeEventListener('halo:room-appearance', onChange);
-    };
-  }, [myUserId, activeRoomId]);
 
   const sdkClient = haloMatrix.getClient();
   const sdkRoom = activeRoomId ? sdkClient?.getRoom(activeRoomId) ?? null : null;
@@ -344,17 +314,28 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     return () => window.clearTimeout(timer);
   }, [myUserId, activeRoomId, draft]);
 
+  const showToast = useCallback((msg: string, ms = 2500) => {
+    setStatusToast(msg);
+    window.setTimeout(() => setStatusToast((cur) => (cur === msg ? null : cur)), ms);
+  }, []);
+
   const jumpToEvent = useCallback(
     (eventId: string) => {
       const idx = rowGroups.findIndex((g) =>
         g.kind === 'single' ? g.item.eventId === eventId : g.items.some((i) => i.eventId === eventId),
       );
-      if (idx >= 0) {
-        virtualizer.scrollToIndex(idx, { align: 'center' });
-      }
+      if (idx < 0) return false;
+      atNewestRef.current = false;
+      virtualizer.scrollToIndex(idx, { align: 'center' });
+      return true;
     },
     [rowGroups, virtualizer],
   );
+
+  // Before the effect that follows the newest message, which reads this.
+  useLayoutEffect(() => {
+    atNewestRef.current = true;
+  }, [activeRoomId]);
 
   useEffect(() => {
     setActionsOpen(false);
@@ -392,20 +373,65 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
   }, [draft]);
 
-  useEffect(() => {
-    if (rowGroups.length === 0) return;
+  // Row heights are only known once drawn, so the end moves several times while a chat opens: follow it until the
+  // person scrolls away.
+  const timelineHeight = virtualizer.getTotalSize();
+  useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distFromBottom < 260) {
-      virtualizer.scrollToIndex(rowGroups.length - 1, { align: 'end' });
+    if (el && atNewestRef.current) el.scrollTop = el.scrollHeight;
+  }, [timelineHeight, activeRoomId]);
+
+  const hasActiveRoom = activeRoom !== undefined;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // A composer that grows takes its room from the messages above it.
+    const observer = new ResizeObserver(() => {
+      if (atNewestRef.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasActiveRoom]);
+
+  const jumpPagesRef = useRef<{ target: typeof jumpTarget; pages: number }>({ target: null, pages: 0 });
+  useEffect(() => {
+    if (!jumpTarget || jumpTarget.roomId !== activeRoomId || timeline.length === 0 || isLoadingOlder) return;
+    if (jumpPagesRef.current.target !== jumpTarget) jumpPagesRef.current = { target: jumpTarget, pages: 0 };
+    const search = jumpPagesRef.current;
+    if (jumpToEvent(jumpTarget.eventId)) {
+      clearJumpTarget();
+      if (search.pages > 0) setStatusToast(null);
+      return;
     }
-  }, [rowGroups.length, activeRoomId, virtualizer]);
+    if (canPaginateOlder && search.pages < MAX_JUMP_PAGES) {
+      search.pages += 1;
+      showToast('Finding that message…', 20_000);
+      loadOlderMessages().catch(() => {
+        // Another chat or message may have been opened meanwhile.
+        if (useMatrixStore.getState().jumpTarget !== jumpTarget) return;
+        clearJumpTarget();
+        showToast('Earlier messages couldn’t be loaded.', 6000);
+      });
+      return;
+    }
+    clearJumpTarget();
+    showToast(
+      canPaginateOlder
+        ? 'That message is further back. Load earlier messages to reach it.'
+        : 'That message couldn’t be found in this chat.',
+      6000,
+    );
+  }, [jumpTarget, activeRoomId, timeline.length, isLoadingOlder, canPaginateOlder, jumpToEvent, clearJumpTarget, loadOlderMessages, showToast]);
 
   if (!activeRoom || !activeRoomId) {
     return (
-      <div className="flex h-full flex-col items-center justify-center bg-[var(--halo-bg-primary)] px-6 text-center">
-        <img src="/halo-mark.svg" alt="Halo" className="h-14 w-14 rounded-2xl mb-4 opacity-90" />
+      <div className="relative flex h-full flex-col items-center justify-center px-6 text-center">
+        {sidebarHidden && (
+          <button type="button" onClick={onShowSidebar} aria-label="Show sidebar" title="Show sidebar" className={cn(FLOATING_BUTTON, 'absolute top-3.5 left-3.5')}>
+            <PanelLeft className="h-5 w-5" />
+          </button>
+        )}
+        <img src="/halo-mark.svg" alt="Halo" className="h-14 w-14 mb-4" />
         <h2 className="text-lg font-semibold">Welcome to Halo Web</h2>
         <p className="text-sm text-[var(--halo-text-secondary)] max-w-sm mt-1">
           Select a conversation from the sidebar or start a new encrypted chat with Polls, Todos, Expenses, Lucky Wheels, Halo Cards, Halo Coin, and Badges.
@@ -481,7 +507,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
   async function toggleReaction(item: TimelineItem, key: string) {
     if (!activeRoomId) return;
     // Domain invariant (AGENTS.md §3): never react to a todo-list message
-    if (item.interactive?.kind === 'list') return;
+    if (item.interactive?.kind === 'list' || item.isRedacted) return;
     const existing = item.reactions.find((r) => r.key === key && r.myEventId);
     if (existing?.myEventId) {
       await haloMatrix.redactEvent(activeRoomId, existing.myEventId);
@@ -527,11 +553,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     addAttachment(activeRoomId, note.file, 'Voice message');
   }
 
-  function showToast(msg: string) {
-    setStatusToast(msg);
-    window.setTimeout(() => setStatusToast((cur) => (cur === msg ? null : cur)), 2500);
-  }
-
   function toggleSelected(eventId: string) {
     setSelectedIds((prev) => {
       if (prev.includes(eventId)) return prev.filter((id) => id !== eventId);
@@ -563,6 +584,13 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
     showToast('Reminder set for 1 hour from now (Today view).');
   }
 
+  function saveSticker(item: TimelineItem) {
+    if (!sdkClient || item.media?.kind !== 'plain') return;
+    void saveMxcStickerToPersonalPack(sdkClient, item.media.url, item.body, item.mediaMimetype)
+      .then((code) => showToast(`Saved :${code}: to your sticker pack.`))
+      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save sticker.'));
+  }
+
   const mentionQuery = mentionPos !== null ? findMentionQuery(draft, mentionPos) : null;
   const matchingMentions = mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.query) : [];
   const selectedItems = timeline.filter((t) => selectedIds.includes(t.eventId));
@@ -586,94 +614,74 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
 
   const bubbleTheme = resolveBubbleTheme(preferences.bubbleTheme);
   const isDark = resolvedTheme === 'dark';
-  const bgSpec = resolveBackgroundStyle(roomBackground, isDark);
   const timelineStyle = {
     '--halo-bubble-own': isDark ? bubbleTheme.ownDark : bubbleTheme.ownLight,
     '--halo-bubble-other': isDark ? bubbleTheme.otherDark : bubbleTheme.otherLight,
-    ...(bgSpec.kind === 'scene' ? { backgroundImage: bgSpec.css } : {}),
   } as CSSProperties;
+  const solidOwn = bubbleTheme.solid === true;
+  const cardOpen = infoOpen || activeThreadRootId !== null;
+  const needsTrustNotice =
+    activeTrust.changedIdentities.length > 0 || (activeTrust.needsVerification && timeline.some((item) => item.isUnproven));
+  const hasNotices = searchOpen || selectedIds.length > 0 || statusToast !== null || activeLiveShare !== null || needsTrustNotice;
 
   return (
-    <div className="flex h-full min-w-0">
     <section
-      className="relative flex h-full flex-1 flex-col bg-[var(--halo-bg-primary)] min-w-0 overflow-hidden"
+      aria-label={activeRoom.name}
+      className="@container relative flex h-full min-w-0 flex-col"
       style={timelineStyle}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      {bgSpec.kind === 'photo' && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <img
-            src={bgSpec.dataUrl}
-            alt=""
-            className="h-full w-full object-cover scale-105"
-            style={{ filter: bgSpec.blurPx > 0 ? `blur(${bgSpec.blurPx}px)` : undefined }}
-          />
-          {bgSpec.dimOpacity > 0 && (
-            <div className="absolute inset-0 bg-black" style={{ opacity: bgSpec.dimOpacity }} />
-          )}
-        </div>
-      )}
       {dragActive && (
-        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[var(--halo-accent)]/15 backdrop-blur-xs">
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-[var(--halo-accent)]/15 backdrop-blur-xs">
           <div className="rounded-2xl border-2 border-dashed border-[var(--halo-accent)] bg-[var(--halo-bg-elevated)] px-6 py-4 text-sm font-semibold">
             Drop files to attach to {activeRoom.name}
           </div>
         </div>
       )}
-      <header className="relative z-10 flex items-center justify-between gap-3 border-b border-[var(--halo-border)] bg-[var(--halo-bg-primary)]/90 px-4 py-3 backdrop-blur-md">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {onBackMobile && (
-            <Button variant="ghost" size="iconSm" onClick={onBackMobile} className="md:hidden" aria-label="Back to rooms">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-between px-3.5 pt-3.5">
+        <h2 className="sr-only">{activeRoom.name}</h2>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setInfoOpen(false);
+              onBackMobile();
+            }}
+            aria-label="Back to chats"
+            className={cn(FLOATING_BUTTON, 'md:hidden')}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          {sidebarHidden && (
+            <button type="button" onClick={onShowSidebar} aria-label="Show sidebar" title="Show sidebar" className={cn(FLOATING_BUTTON, 'hidden md:flex')}>
+              <PanelLeft className="h-5 w-5" />
+            </button>
           )}
-          <HaloAvatar name={activeRoom.name} seed={activeRoom.roomId} mxcUrl={activeRoom.avatarMxc} size="sm" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h2 className="font-semibold text-sm truncate">{activeRoom.name}</h2>
-              {activeRoom.isEncrypted && (
-                <Lock className="h-3.5 w-3.5 text-[var(--halo-success)] shrink-0" aria-label="End-to-end encrypted" />
-              )}
-            </div>
-            <div className="text-[11px] text-[var(--halo-text-secondary)] truncate">
-              {activeRoom.memberCount.toLocaleString()} {activeRoom.memberCount === 1 ? 'member' : 'members'}
-              {activeRoom.topic ? ` · ${activeRoom.topic}` : ''}
-            </div>
-          </div>
         </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {(hasDashboardItems || dashboardSnapshot.needsMe) && (
-            <Button size="small" variant="secondary" onClick={() => setDashboardOpen(true)} title="Room Dashboard">
-              <LayoutDashboard className="h-3.5 w-3.5 text-[var(--halo-accent)]" />
-              {dashboardSnapshot.needsMe && <span className="h-1.5 w-1.5 rounded-full bg-[var(--halo-warning)]" />}
-            </Button>
+        <button
+          type="button"
+          onClick={() => {
+            setInfoOpen(activeThreadRootId !== null || !infoOpen);
+            setActiveThreadRootId(null);
+          }}
+          aria-expanded={infoOpen && activeThreadRootId === null}
+          aria-label={dashboardSnapshot.needsMe ? 'Chat info, something needs you' : 'Chat info'}
+          title={`${activeRoom.name}: chat info`}
+          className={cn(FLOATING_BUTTON, 'relative')}
+        >
+          <HaloAvatar name={activeRoom.name} seed={activeRoom.roomId} mxcUrl={activeRoom.avatarMxc} size="sm" className="h-9 w-9" />
+          {dashboardSnapshot.needsMe && (
+            <span className="absolute top-0 right-0 h-3 w-3 rounded-full border-2 border-[var(--halo-bg-primary)] bg-[var(--halo-warning)]" />
           )}
-          <Button size="iconSm" variant="ghost" onClick={() => setSearchOpen((v) => !v)} aria-label="Search in chat" title="Search in chat">
-            <Search className="h-4 w-4" />
-          </Button>
-          {pins.merged.length > 0 && (
-            <Button size="small" variant="secondary" onClick={() => setPinsOpen(true)} title="Pinned messages">
-              <Pin className="h-3.5 w-3.5 text-[var(--halo-accent)]" />
-              <span className="text-[11px] tabular-nums">{pins.merged.length}</span>
-            </Button>
-          )}
-          <Button size="small" variant="secondary" onClick={() => setCoinOpen(true)} title="Halo Coin Ledger">
-            <Coins className="h-3.5 w-3.5 text-[var(--halo-warning)]" />
-            <span className="hidden sm:inline">Coin</span>
-          </Button>
-          <Button size="small" variant="secondary" onClick={() => setBadgesOpen(true)} title="Halo Badges">
-            <Award className="h-3.5 w-3.5 text-[var(--halo-accent)]" />
-            <span className="hidden sm:inline">Badges</span>
-          </Button>
-          <Button size="iconSm" variant="ghost" onClick={() => setDetailsOpen(true)} aria-label="Room info" title="Room info">
-            <Info className="h-4 w-4" />
-          </Button>
-        </div>
+        </button>
       </header>
 
+      {/* The messages step aside for an open card while at least 420px stay theirs; on less, the card covers them. */}
+      <div className={cn('flex min-h-0 flex-1 flex-col', cardOpen && '@min-[788px]:pr-[354px]')}>
+      {hasNotices && (
+      <div className="relative z-10 shrink-0 space-y-2 px-3.5 pt-[70px]">
       {searchOpen && myUserId && (
         <RoomSearchBar
           userId={myUserId}
@@ -684,7 +692,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       )}
 
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--halo-border)] bg-[var(--halo-accent)]/10 px-4 py-2 text-xs">
+        <div className="halo-panel flex items-center justify-between gap-2 rounded-3xl px-4 py-2 text-xs">
           <span className="font-semibold">{selectedIds.length} selected</span>
           <div className="flex items-center gap-1.5">
             <Button size="small" variant="accent" onClick={() => setForwardItems(selectedItems)}>
@@ -709,7 +717,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       )}
 
       {statusToast && (
-        <div role="status" className="border-b border-[var(--halo-border)] bg-[var(--halo-accent)]/10 px-4 py-1.5 text-xs text-center">
+        <div role="status" className="halo-panel mx-auto w-fit rounded-3xl px-4 py-2 text-center text-xs">
           {statusToast}
         </div>
       )}
@@ -717,7 +725,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       {activeLiveShare && (
         <div
           role="status"
-          className="relative z-10 flex items-center justify-between gap-2 border-b border-[var(--halo-border)] bg-[var(--halo-success)]/12 px-4 py-2 text-xs"
+          className="halo-panel flex items-center justify-between gap-2 rounded-3xl px-4 py-2 text-xs"
         >
           <span className="inline-flex items-center gap-1.5 font-medium text-[var(--halo-success)]">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -733,13 +741,23 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         </div>
       )}
 
-      {(activeTrust.changedIdentities.length > 0 || (activeTrust.needsVerification && timeline.some((item) => item.isUnproven))) && (
-        <div className="space-y-2 border-b border-[var(--halo-border)] px-4 py-2">
+      {needsTrustNotice && (
+        <div className="halo-panel space-y-2 rounded-3xl px-4 py-2">
           <IdentityNotices needsVerification={activeTrust.needsVerification} changed={activeTrust.changedIdentities} />
         </div>
       )}
+      </div>
+      )}
 
-      <div ref={scrollRef} className="relative z-10 flex-1 overflow-y-auto px-4 py-3">
+      <div
+        ref={scrollRef}
+        data-testid="messages"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atNewestRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+        }}
+        className={cn('min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-4 md:px-7', hasNotices ? 'pt-4' : 'pt-[70px]')}
+      >
         {canPaginateOlder && (
           <div className="flex justify-center pb-3">
             <Button size="small" variant="secondary" disabled={isLoadingOlder} onClick={() => void loadOlderMessages()}>
@@ -762,6 +780,16 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           >
             {virtualizer.getVirtualItems().map((vItem) => {
               const group = rowGroups[vItem.index]!;
+              const before = vItem.index > 0 ? rowGroups[vItem.index - 1]! : null;
+              const day = dayAbove(
+                (group.kind === 'single' ? group.item : group.items[0]!).timestamp,
+                before ? (before.kind === 'single' ? before.item : before.items.at(-1)!).timestamp : null,
+              );
+              const dayLine = day && (
+                <div className="flex justify-center pt-1 pb-4">
+                  <span className={cn('text-[13px] font-semibold text-[var(--halo-text-secondary)]', overPicture && OVER_PICTURE)}>{day}</span>
+                </div>
+              );
               if (group.kind === 'photoStack') {
                 const first = group.items[0]!;
                 return (
@@ -776,15 +804,16 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       width: '100%',
                       transform: `translateY(${vItem.start}px)`,
                     }}
-                    className="pb-2.5"
+                    className="pb-4.5"
                   >
-                    <div className={cn('flex items-end gap-2', first.isOwn ? 'flex-row-reverse' : 'flex-row')}>
+                    {dayLine}
+                    <div className={cn('flex items-start gap-3', first.isOwn ? 'flex-row-reverse' : 'flex-row')}>
                       {!first.isOwn && (
-                        <HaloAvatar name={first.senderName} seed={first.sender} mxcUrl={first.senderAvatarMxc} size="xs" />
+                        <HaloAvatar name={first.senderName} seed={first.sender} mxcUrl={first.senderAvatarMxc} size="sm" className="h-9 w-9" />
                       )}
                       <div className={cn('max-w-[82%] sm:max-w-[70%] flex flex-col', first.isOwn ? 'items-end' : 'items-start')}>
                         {!first.isOwn && (
-                          <span className="text-[11px] font-medium text-[var(--halo-text-secondary)] mb-0.5 px-1">
+                          <span className={cn('mb-1 text-[13px] leading-[18px] font-semibold text-[var(--halo-text-secondary)]', overPicture && OVER_PICTURE)}>
                             {first.senderName}
                           </span>
                         )}
@@ -797,6 +826,19 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
               const item = group.item;
               const isTodo = item.interactive?.kind === 'list';
               const klipyMedia = !item.isRedacted && item.msgtype === 'm.text' ? extractKlipyMediaUrl(item.body) : null;
+              // Everything that isn't a card, a sticker or a place: what a bubble holds.
+              const isPlain =
+                !item.poll && !item.interactive && !item.lifeShare && !item.location && (!item.isSticker || item.isRedacted);
+              // A picture without words stands on the page by itself.
+              const isBarePicture =
+                isPlain &&
+                !item.isRedacted &&
+                (klipyMedia !== null ||
+                  ((item.msgtype === 'm.image' || item.msgtype === 'm.video') &&
+                    !item.replyPreview &&
+                    (!item.mediaFilename || item.mediaFilename === item.body)));
+              const inBubble = isPlain && !isBarePicture && (item.isOwn || overPicture);
+              const tint = avatarColorFor(item.sender);
               const previewUrl =
                 linkPreviewsActive && !item.isRedacted && !item.interactive && !item.poll && !klipyMedia && item.msgtype === 'm.text'
                   ? extractPreviewableUrl(item.body)
@@ -815,11 +857,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                     width: '100%',
                     transform: `translateY(${vItem.start}px)`,
                   }}
-                  className={cn('pb-2.5', isSelected && 'rounded-xl bg-[var(--halo-accent)]/8')}
+                  className={cn('pb-4.5', isSelected && 'rounded-2xl bg-[var(--halo-accent)]/10')}
                 >
+                  {dayLine}
                   <div
                     className={cn(
-                      'group flex items-end gap-2',
+                      'flex items-start gap-3',
                       item.isOwn ? 'flex-row-reverse' : 'flex-row',
                     )}
                   >
@@ -834,17 +877,52 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                           name={item.senderName}
                           seed={item.sender}
                           mxcUrl={item.senderAvatarMxc}
-                          size="xs"
+                          size="sm"
+                          className="h-9 w-9"
                         />
                       </button>
                     )}
 
-                    <div className={cn('max-w-[82%] sm:max-w-[70%] flex flex-col', item.isOwn ? 'items-end' : 'items-start')}>
+                    <div
+                      // Focusable by a tap, which is what shows the actions where there is no pointer to hover with.
+                      tabIndex={-1}
+                      className={cn(
+                        'group relative flex min-w-0 max-w-[85%] flex-col outline-none sm:max-w-[540px]',
+                        item.isOwn ? 'items-end' : 'items-start',
+                        item.interactive || item.poll ? 'w-full' : '',
+                      )}
+                    >
+                      {!item.isRedacted && (
+                        <MessageActions
+                          item={item}
+                          selected={isSelected}
+                          onReact={(emoji) => void toggleReaction(item, emoji)}
+                          onReply={() => setReplyingTo(item)}
+                          onThread={() => setActiveThreadRootId(item.threadRoot ?? item.eventId)}
+                          onEdit={() => setEditingItem(item)}
+                          onDelete={() => {
+                            if (!window.confirm('Delete this message for everyone?')) return;
+                            void haloMatrix.redactEvent(activeRoomId, item.eventId);
+                          }}
+                          onForward={() => setForwardItems([item])}
+                          onPin={() => void handlePin(item.eventId)}
+                          onRemind={() => void handleRemind(item)}
+                          onInfo={() => setInfoItem(item)}
+                          onReport={() => setReportTarget({ eventId: item.eventId, sender: item.sender })}
+                          onToggleSelected={() => toggleSelected(item.eventId)}
+                          onSaveSticker={item.isSticker && item.media?.kind === 'plain' && sdkClient ? () => saveSticker(item) : undefined}
+                        />
+                      )}
                       {!item.isOwn && (
                         <button
                           type="button"
                           onClick={() => setProfileUser({ userId: item.sender, displayName: item.senderName, avatarMxc: item.senderAvatarMxc })}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--halo-text-secondary)] hover:text-[var(--halo-accent)] mb-0.5 px-1 cursor-pointer"
+                          style={{ '--avatar-light': tint.light, '--avatar-dark': tint.dark } as CSSProperties}
+                          className={cn(
+                            'halo-name-ink inline-flex cursor-pointer items-center gap-1 text-[13px] leading-[18px] font-semibold hover:underline',
+                            !isPlain && 'mb-1',
+                            overPicture && cn(OVER_PICTURE, 'mb-1'),
+                          )}
                         >
                           <span>{item.senderName}</span>
                           {memberStatuses[item.sender] && (
@@ -855,7 +933,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </button>
                       )}
 
-                      {item.threadRoot && <InThread onClick={() => setActiveThreadRootId(item.threadRoot!)} />}
+                      {item.threadRoot && <InThread className={cn(overPicture && OVER_PICTURE)} onClick={() => setActiveThreadRootId(item.threadRoot!)} />}
 
                       {item.replyPreview && (item.isSticker || item.location) && (
                         <ReplyQuote preview={item.replyPreview} className="mb-1" />
@@ -903,14 +981,15 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       ) : (
                         <div
                           className={cn(
-                            'rounded-[var(--halo-radius-bubble)] px-3.5 py-2 text-sm leading-relaxed break-words',
-                            item.isOwn
-                              ? 'bg-[var(--halo-bubble-own)] text-[var(--halo-text-primary)]'
-                              : 'bg-[var(--halo-bubble-other)] text-[var(--halo-text-primary)]',
+                            'max-w-full text-base leading-[23px] break-words text-[var(--halo-text-primary)]',
+                            inBubble && 'rounded-[21px] px-4 py-2.5',
+                            inBubble && (item.isOwn && !item.isRedacted ? 'halo-own-bubble' : 'bg-[var(--halo-bubble-other)]'),
+                            item.isOwn && item.isRedacted && 'border border-[var(--halo-border)]',
                             item.sendStatus === 'sending' && 'opacity-70 border border-dashed border-[var(--halo-border-strong)]',
                             item.sendStatus === 'failed' && 'border border-[var(--halo-danger)]',
                             item.isRedacted && 'italic text-[var(--halo-text-secondary)]',
                           )}
+                          data-solid={solidOwn}
                         >
                           {item.replyPreview && !item.isSticker && <ReplyQuote preview={item.replyPreview} className="mb-1.5" />}
 
@@ -947,6 +1026,12 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                             />
                           )}
                           {previewUrl && <LinkPreviewCard url={previewUrl} ts={item.timestamp} />}
+                          {!isBarePicture && (
+                            <MessageTime
+                              item={item}
+                              className="ml-2 [a+&]:mt-1 [a+&]:ml-0 [a+&]:block [a+&]:text-right [div+&]:mt-1 [div+&]:ml-0 [div+&]:block [div+&]:text-right"
+                            />
+                          )}
                         </div>
                       )}
 
@@ -977,11 +1062,15 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                         </div>
                       )}
 
-                      {item.threadReplies > 0 && <ThreadReplies count={item.threadReplies} onClick={() => setActiveThreadRootId(item.eventId)} />}
+                      {item.threadReplies > 0 && <ThreadReplies className={cn(overPicture && OVER_PICTURE)} count={item.threadReplies} onClick={() => setActiveThreadRootId(item.eventId)} />}
 
-                      <div className="flex items-center gap-1.5 mt-0.5 px-1 text-[10px] text-[var(--halo-text-secondary)]">
-                        <span>{formatRelativeTime(item.timestamp)}</span>
-                        {item.isEdited && <span>· edited</span>}
+                      <div
+                        className={cn(
+                          'mt-1 flex items-center gap-1.5 text-[var(--halo-text-secondary)] empty:hidden',
+                          overPicture && OVER_PICTURE,
+                        )}
+                      >
+                        {(!isPlain || isBarePicture) && <MessageTime item={item} />}
                         {item.sendStatus === 'sending' && (
                           <HaloPill tone="warning" className="text-[10px] py-0 px-1.5">Sending…</HaloPill>
                         )}
@@ -1001,126 +1090,6 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                       </div>
                     </div>
 
-                    {!item.isRedacted && (
-                      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 self-center">
-                        <Button
-                          variant="ghost"
-                          size="iconSm"
-                          onClick={() => setReplyingTo(item)}
-                          title="Reply"
-                        >
-                          <Reply className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="iconSm"
-                          onClick={() => setActiveThreadRootId(item.threadRoot ?? item.eventId)}
-                          title={item.threadRoot ? 'Open thread' : 'Reply in thread'}
-                          aria-label={item.threadRoot ? 'Open thread' : 'Reply in thread'}
-                        >
-                          <MessagesSquare className="h-3.5 w-3.5" />
-                        </Button>
-                        {!isTodo && (
-                          <div className="relative group/react">
-                            <Button variant="ghost" size="iconSm" title="React">
-                              <SmilePlus className="h-3.5 w-3.5" />
-                            </Button>
-                            <div className="hidden group-hover/react:flex group-focus-within/react:flex absolute bottom-full pb-1 left-1/2 -translate-x-1/2 z-20">
-                              <div className="flex halo-glass rounded-full px-1.5 py-1 gap-0.5">
-                                {QUICK_REACTIONS.map((emoji) => (
-                                  <button
-                                    key={emoji}
-                                    type="button"
-                                    aria-label={`React with ${emoji}`}
-                                    onClick={() => void toggleReaction(item, emoji)}
-                                    className="h-7 w-7 rounded-full hover:bg-[var(--halo-secondary-bg)] text-sm cursor-pointer"
-                                  >
-                                    {emoji}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                        {item.isOwn && !item.interactive && !item.poll && !item.isSticker && !item.location && (
-                          <Button
-                            variant="ghost"
-                            size="iconSm"
-                            disabled={!item.eventId.startsWith('$')}
-                            onClick={() => setEditingItem(item)}
-                            title="Edit"
-                          >
-                            <Edit3 className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                        {item.isOwn && (
-                          <Button
-                            variant="ghost"
-                            size="iconSm"
-                            aria-label="Delete message"
-                            onClick={() => {
-                              if (!window.confirm('Delete this message for everyone?')) return;
-                              void haloMatrix.redactEvent(activeRoomId, item.eventId);
-                            }}
-                            title="Delete"
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-[var(--halo-danger)]" />
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="iconSm" onClick={() => setForwardItems([item])} title="Forward">
-                          <Forward className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="iconSm"
-                          disabled={!item.eventId.startsWith('$')}
-                          onClick={() => void handlePin(item.eventId)}
-                          title="Pin message"
-                        >
-                          <Pin className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="iconSm" onClick={() => void handleRemind(item)} title="Remind me in 1h">
-                          <Bell className="h-3.5 w-3.5" />
-                        </Button>
-                        {item.isSticker && item.media?.kind === 'plain' && sdkClient && (
-                          <Button
-                            variant="ghost"
-                            size="iconSm"
-                            onClick={() => {
-                              const media = item.media;
-                              if (media?.kind !== 'plain') return;
-                              void saveMxcStickerToPersonalPack(sdkClient, media.url, item.body, item.mediaMimetype)
-                                .then((code) => showToast(`Saved :${code}: to your sticker pack.`))
-                                .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save sticker.'));
-                            }}
-                            title="Save to stickers"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="iconSm" onClick={() => setInfoItem(item)} title="Message info">
-                          <Info className="h-3.5 w-3.5" />
-                        </Button>
-                        {!item.isOwn && (
-                          <Button
-                            variant="ghost"
-                            size="iconSm"
-                            onClick={() => setReportTarget({ eventId: item.eventId, sender: item.sender })}
-                            title="Report message"
-                          >
-                            <Flag className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="iconSm"
-                          onClick={() => toggleSelected(item.eventId)}
-                          title={isSelected ? 'Deselect' : 'Select'}
-                        >
-                          <CheckSquare className={cn('h-3.5 w-3.5', isSelected && 'text-[var(--halo-accent)]')} />
-                        </Button>
-                      </div>
-                    )}
                   </div>
                 </div>
               );
@@ -1130,19 +1099,23 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
       </div>
 
       {activeRoom.typingUsers.length > 0 && (
-        <div className="px-5 pb-1 text-xs text-[var(--halo-text-secondary)]">
+        <div className={cn('mx-5 mb-1 w-fit shrink-0 text-[13px] text-[var(--halo-text-secondary)] md:mx-8', overPicture && OVER_PICTURE)}>
           {activeRoom.typingUsers.join(', ')} {activeRoom.typingUsers.length === 1 ? 'is' : 'are'} typing…
         </div>
       )}
 
+      </div>
+
       {!canSendInRoom ? (
-        <RoomLifecycleBanner roomId={activeRoomId} />
+        <div className="relative z-10 shrink-0 px-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <div className="halo-panel overflow-hidden rounded-[26px]"><RoomLifecycleBanner roomId={activeRoomId} /></div>
+        </div>
       ) : (
-      <div className="relative z-10 border-t border-[var(--halo-border)] bg-[var(--halo-bg-secondary)] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      <div className="relative z-10 shrink-0 px-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
         {sendError && (
           <div
             role="alert"
-            className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[var(--halo-danger)]/35 bg-[var(--halo-danger)]/10 px-3 py-1.5 text-xs text-[var(--halo-danger)]"
+            className="mb-2 flex items-center justify-between gap-2 halo-panel rounded-2xl px-3.5 py-2 text-xs text-[var(--halo-danger)]"
           >
             <span>{sendError}</span>
             <button type="button" onClick={() => setSendError(null)} aria-label="Dismiss error" className="cursor-pointer">
@@ -1152,7 +1125,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         )}
         <OutgoingAttachments roomId={activeRoomId} />
         {pendingFile && (
-          <div className="mb-2 flex flex-col gap-2 rounded-lg border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] p-2.5 text-xs">
+          <div className="halo-panel mb-2 flex flex-col gap-2 rounded-2xl p-3 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-medium">{pendingFile.name}</span>
               <button
@@ -1189,9 +1162,9 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
           </div>
         )}
         {(replyingTo || editingItem) && (
-          <div className="mb-2 flex items-center justify-between rounded-lg bg-[var(--halo-bg-primary)] px-3 py-1.5 text-xs border border-[var(--halo-border)]">
+          <div className="halo-panel mb-2 flex items-center justify-between gap-2 rounded-2xl px-4 py-2 text-[13px]">
             <div className="truncate">
-              <span className="font-semibold text-[var(--halo-accent)]">
+              <span className="font-semibold text-[var(--halo-paper-ink)]">
                 {editingItem ? 'Editing message: ' : `Replying to ${replyingTo?.senderName}: `}
               </span>
               <span className="text-[var(--halo-text-secondary)]">
@@ -1205,6 +1178,7 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                 setEditingItem(null);
                 if (editingItem) setDraft('');
               }}
+              aria-label={editingItem ? 'Cancel editing' : 'Cancel reply'}
               className="p-0.5 text-[var(--halo-text-secondary)] hover:text-[var(--halo-text-primary)] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
@@ -1213,7 +1187,19 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         )}
 
         {actionsOpen && (
-          <div className="mb-2.5 grid grid-cols-4 sm:grid-cols-10 gap-1.5 rounded-[var(--halo-radius-medium)] border border-[var(--halo-border)] bg-[var(--halo-bg-elevated)] p-2">
+          <div className="halo-panel mb-2 grid max-w-[560px] grid-cols-4 gap-1 rounded-[26px] p-2.5 sm:grid-cols-7">
+            <button
+              type="button"
+              onClick={() => {
+                setActionsOpen(false);
+                fileInputRef.current?.click();
+              }}
+              aria-label="Attach media or file"
+              className="flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-paper-card)] transition-colors cursor-pointer"
+            >
+              <Paperclip className="h-5 w-5 text-[var(--halo-paper-ink)]" />
+              <span className="truncate">File</span>
+            </button>
             {[
               { id: 'poll', label: 'Poll', icon: BarChart3 },
               { id: 'list', label: 'Todo', icon: CheckSquare },
@@ -1231,9 +1217,9 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                   setActionsOpen(false);
                   setComposerModal(id as ComposerModalKind);
                 }}
-                className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-paper-card)] transition-colors cursor-pointer"
               >
-                <Icon className="h-4 w-4 text-[var(--halo-accent)]" />
+                <Icon className="h-5 w-5 text-[var(--halo-paper-ink)]" />
                 <span className="truncate">{label}</span>
               </button>
             ))}
@@ -1243,9 +1229,9 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                 setActionsOpen(false);
                 setArticleOpen(true);
               }}
-              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-paper-card)] transition-colors cursor-pointer"
             >
-              <FileEdit className="h-4 w-4 text-[var(--halo-accent)]" />
+              <FileEdit className="h-5 w-5 text-[var(--halo-paper-ink)]" />
               <span className="truncate">Article</span>
             </button>
             <button
@@ -1254,9 +1240,9 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                 setActionsOpen(false);
                 setScheduledOpen(true);
               }}
-              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-paper-card)] transition-colors cursor-pointer"
             >
-              <Clock className="h-4 w-4 text-[var(--halo-accent)]" />
+              <Clock className="h-5 w-5 text-[var(--halo-paper-ink)]" />
               <span className="truncate">Schedule</span>
             </button>
             <button
@@ -1265,9 +1251,9 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                 setActionsOpen(false);
                 setStickerOpen(true);
               }}
-              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-paper-card)] transition-colors cursor-pointer"
             >
-              <Smile className="h-4 w-4 text-[var(--halo-accent)]" />
+              <Smile className="h-5 w-5 text-[var(--halo-paper-ink)]" />
               <span className="truncate">Stickers</span>
             </button>
             <button
@@ -1276,16 +1262,16 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
                 setActionsOpen(false);
                 setKlipyOpen(true);
               }}
-              className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-secondary-bg)] transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 rounded-2xl py-2 px-1 text-[11px] font-medium hover:bg-[var(--halo-paper-card)] transition-colors cursor-pointer"
             >
-              <Sparkles className="h-4 w-4 text-[var(--halo-accent)]" />
+              <Sparkles className="h-5 w-5 text-[var(--halo-paper-ink)]" />
               <span className="truncate">GIFs</span>
             </button>
           </div>
         )}
 
         {emojiPickerOpen && (
-          <div className="absolute bottom-full left-3 mb-2 z-30">
+          <div className="absolute right-3.5 bottom-full z-30 mb-2">
             <EmojiPickerPopover
               customEmojis={customEmojiItems}
               onSelect={(emoji) => {
@@ -1322,39 +1308,22 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         )}
 
         {recordingVoice ? (
-          <VoiceRecorderBar onSend={handleVoiceSend} onCancel={() => setRecordingVoice(false)} />
+          <div className="halo-panel rounded-[26px] px-2 py-1.5">
+            <VoiceRecorderBar onSend={handleVoiceSend} onCancel={() => setRecordingVoice(false)} />
+          </div>
         ) : (
-        <div className="flex items-end gap-2">
-          <Button
-            variant={actionsOpen ? 'accent' : 'secondary'}
-            size="icon"
-            onClick={() => setActionsOpen((o) => !o)}
-            title="Halo Interactive Actions"
-            aria-label="Halo Interactive Actions"
-          >
-            <Plus className={cn('h-4 w-4 transition-transform', actionsOpen && 'rotate-45')} />
-          </Button>
-
+        <div className="halo-panel flex min-h-[52px] items-end gap-0.5 rounded-[26px] p-[3px]">
           <Button
             variant="ghost"
-            size="icon"
-            onClick={() => fileInputRef.current?.click()}
-            title="Attach media or file"
-            aria-label="Attach media or file"
+            size="iconLg"
+            onClick={() => setActionsOpen((o) => !o)}
+            aria-expanded={actionsOpen}
+            title="Halo Interactive Actions"
+            aria-label="Attach or create"
           >
-            <Paperclip className="h-4 w-4" />
+            <Plus className={cn('h-5 w-5 transition-transform motion-reduce:transition-none', actionsOpen && 'rotate-45')} />
           </Button>
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setEmojiPickerOpen((o) => !o)}
-            title="Insert emoji"
-            aria-label="Insert emoji"
-          >
-            <Smile className="h-4 w-4" />
-          </Button>
 
           <textarea
             ref={composerRef}
@@ -1368,30 +1337,42 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
             onClick={(e) => setMentionPos(e.currentTarget.selectionStart)}
             onPaste={handlePaste}
             onKeyDown={handleKeyDown}
-            placeholder={`Message ${activeRoom.name}…`}
-            className="flex-1 max-h-32 min-h-[38px] resize-none rounded-2xl border border-[var(--halo-border)] bg-[var(--halo-bg-primary)] px-3.5 py-2 text-sm text-[var(--halo-text-primary)] placeholder:text-[var(--halo-text-secondary)] focus:outline-none focus:border-[var(--halo-accent)]"
+            placeholder="Message"
+            aria-label={`Message ${activeRoom.name}`}
+            className="max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-base leading-6 text-[var(--halo-text-primary)] placeholder:text-[var(--halo-text-secondary)] focus:outline-none"
           />
+
+          <Button
+            variant="ghost"
+            size="iconLg"
+            onClick={() => setEmojiPickerOpen((o) => !o)}
+            title="Insert emoji"
+            aria-label="Insert emoji"
+          >
+            <Smile className="h-5 w-5" />
+          </Button>
 
           {draft.trim() ? (
             <Button
               variant="accent"
-              size="icon"
+              size="iconLg"
               disabled={sending}
               onClick={() => void handleSend()}
               title="Send message"
               aria-label="Send message"
+              className="bg-[var(--halo-paper-own)] text-white"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-5 w-5" />
             </Button>
           ) : (
             <Button
-              variant="secondary"
-              size="icon"
+              variant="ghost"
+              size="iconLg"
               onClick={() => setRecordingVoice(true)}
               title="Record voice message"
               aria-label="Record voice message"
             >
-              <Mic className="h-4 w-4" />
+              <Mic className="h-5 w-5" />
             </Button>
           )}
         </div>
@@ -1425,7 +1406,39 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         roomMembers={roomMembers}
         onUpdated={refreshActiveTimeline}
       />
-      <RoomDetailsDrawer open={detailsOpen} onOpenChange={setDetailsOpen} roomId={activeRoomId} />
+
+      {activeThreadRootId ? (
+        <ThreadPanel
+          key={`${activeRoomId}:${activeThreadRootId}`}
+          roomId={activeRoomId}
+          rootEventId={activeThreadRootId}
+          timeline={timeline}
+          sendOnEnter={preferences.sendOnEnter}
+          solidOwn={solidOwn}
+          onClose={() => setActiveThreadRootId(null)}
+        />
+      ) : (
+        infoOpen && (
+          <RoomInfoCard
+            key={activeRoomId}
+            roomId={activeRoomId}
+            pinnedCount={pins.merged.length}
+            hasDashboard={hasDashboardItems || dashboardSnapshot.needsMe}
+            needsMe={dashboardSnapshot.needsMe}
+            onClose={() => setInfoOpen(false)}
+            onSearch={() => {
+              // On a narrow window the card would cover the search field.
+              setInfoOpen(false);
+              setSearchOpen(true);
+            }}
+            onOpenThread={setActiveThreadRootId}
+            onOpenPins={() => setPinsOpen(true)}
+            onOpenDashboard={() => setDashboardOpen(true)}
+            onOpenCoin={() => setCoinOpen(true)}
+            onOpenBadges={() => setBadgesOpen(true)}
+          />
+        )
+      )}
 
       <ArticleComposerModal
         open={articleOpen}
@@ -1509,16 +1522,14 @@ export function TimelineView({ onBackMobile }: TimelineViewProps) {
         />
       )}
     </section>
-    {activeThreadRootId && (
-      <ThreadPanel
-        key={`${activeRoomId}:${activeThreadRootId}`}
-        roomId={activeRoomId}
-        rootEventId={activeThreadRootId}
-        timeline={timeline}
-        sendOnEnter={preferences.sendOnEnter}
-        onClose={() => setActiveThreadRootId(null)}
-      />
-    )}
-    </div>
+  );
+}
+
+function MessageTime({ item, className }: { item: TimelineItem; className?: string }) {
+  return (
+    <span className={cn('text-xs whitespace-nowrap not-italic text-[var(--halo-text-secondary)]', className)}>
+      {clockTime(item.timestamp)}
+      {item.isEdited && ' · edited'}
+    </span>
   );
 }

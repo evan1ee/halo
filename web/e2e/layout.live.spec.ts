@@ -1,0 +1,129 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createRecoveryAccount, deactivateRecoveryAccount, type RecoverySetup } from './support/recovery';
+
+const runLive = process.env.HALO_LIVE_SYNAPSE === '1';
+const ROOM = 'Weekend plans';
+
+test.describe('Paper layout', () => {
+  test.skip(!runLive, 'Set HALO_LIVE_SYNAPSE=1 with local Synapse on :8008 to run live layout tests');
+
+  let setup: RecoverySetup | undefined;
+  test.afterEach(async () => {
+    if (setup) await deactivateRecoveryAccount(setup);
+    setup = undefined;
+  });
+
+  async function openRoomWithMessages(page: Page) {
+    setup = await createRecoveryAccount();
+    await page.goto('/');
+    await page.getByRole('button', { name: /Local Synapse/i }).click();
+    await page.getByLabel(/Username or Matrix ID/i).fill(setup.account.user);
+    await page.getByRole('textbox', { name: 'Password' }).fill(setup.account.password);
+    const login = page.waitForResponse((r) => r.url().endsWith('/login') && r.request().method() === 'POST' && r.ok());
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const { access_token: token } = (await (await login).json()) as { access_token: string };
+    const api = 'http://127.0.0.1:8008/_matrix/client/v3';
+    const headers = { Authorization: `Bearer ${token}` };
+    const created = await page.request.post(`${api}/createRoom`, { headers, data: { name: ROOM } });
+    const { room_id: roomId } = (await created.json()) as { room_id: string };
+    for (let i = 1; i <= 40; i += 1) {
+      const sent = await page.request.put(`${api}/rooms/${encodeURIComponent(roomId)}/send/m.room.message/layout-${i}`, {
+        headers,
+        data: { msgtype: 'm.text', body: i % 7 === 0 ? `Plan ${i}\nwith\nseveral\nlines` : `Plan ${i}` },
+      });
+      expect(sent.ok()).toBe(true);
+    }
+    // Reloaded so the messages come as history: every row's height is unknown when the chat opens.
+    await expect(page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM })).toBeVisible({ timeout: 25_000 });
+    await page.reload();
+    await page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM }).click({ timeout: 25_000 });
+  }
+
+  test('opens at the newest message, and info and thread share one card', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openRoomWithMessages(page);
+    const room = page.getByRole('main');
+    await expect(room.getByText('Plan 40', { exact: true })).toBeInViewport();
+
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    const chats = page.getByRole('navigation', { name: 'Chats' });
+    await expect(chats).toBeVisible({ visible: !phone });
+
+    await room.getByRole('button', { name: /^Chat info/ }).click();
+    const info = page.getByRole('complementary', { name: 'Chat info' });
+    await expect(info).toBeVisible();
+    await expect(room.getByText('Plan 40', { exact: true })).toBeInViewport();
+    if (!phone) {
+      const card = (await info.boundingBox())!;
+      const message = (await room.getByText('Plan 40', { exact: true }).boundingBox())!;
+      expect(message.x + message.width).toBeLessThanOrEqual(card.x);
+    }
+    await info.getByRole('button', { name: 'Close chat info' }).click();
+
+    const last = room.getByText('Plan 40', { exact: true });
+    if (phone) await last.tap();
+    else await last.hover();
+    await room.getByRole('button', { name: 'More actions' }).last().click();
+    await page.getByRole('menuitem', { name: 'Reply in thread' }).click();
+    const thread = page.getByRole('complementary', { name: 'Thread' });
+    await expect(thread).toBeVisible();
+    await thread.getByRole('textbox', { name: 'Reply in thread' }).fill('I am in');
+    await thread.getByRole('button', { name: 'Send thread reply' }).click();
+    await expect(room.getByRole('button', { name: '1 reply in thread' })).toBeVisible({ timeout: 15_000 });
+    await expect(info).toHaveCount(0);
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    if (phone) {
+      await thread.getByRole('button', { name: 'Close thread' }).click();
+      await room.getByRole('button', { name: 'Back to chats' }).click();
+      await expect(chats).toBeVisible();
+      await expect(room).toBeHidden();
+    } else {
+      await chats.getByRole('button', { name: 'Hide sidebar' }).click();
+      await expect(chats).toBeHidden();
+      await room.getByRole('button', { name: 'Show sidebar' }).click();
+      await expect(chats).toBeVisible();
+    }
+  });
+
+  test('a message found in the sidebar opens its chat at that message', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openRoomWithMessages(page);
+    const room = page.getByRole('main');
+    await expect(room.getByText('Plan 40', { exact: true })).toBeInViewport();
+    if ((page.viewportSize()?.width ?? 0) < 768) await room.getByRole('button', { name: 'Back to chats' }).click();
+
+    const chats = page.getByRole('navigation', { name: 'Chats' });
+    await chats.getByRole('searchbox').fill('Plan 2');
+    await expect(chats.getByRole('group', { name: 'Show' })).toHaveCount(0);
+    await chats.getByRole('region', { name: 'Messages' }).getByRole('button', { name: /Plan 26$/ }).click();
+    await expect(room.getByText('Plan 26', { exact: true })).toBeInViewport();
+  });
+
+  test('settings show one page at a time, and a background reaches the open chat', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openRoomWithMessages(page);
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    if (phone) await page.getByRole('button', { name: 'Back to chats' }).click();
+    await page.getByTitle('Settings & Security').click();
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    const pages = settings.getByRole('navigation', { name: 'Settings' });
+    await expect(settings.getByRole('heading', { name: 'Appearance' })).toBeVisible({ visible: !phone });
+
+    for (const name of ['Chats', 'Notifications', 'Privacy', 'Security', /^Devices/, 'Storage & Search', 'About', 'Appearance']) {
+      await pages.getByRole('button', { name }).click();
+      await expect(settings.getByRole('heading', { level: 2, name })).toBeVisible();
+      expect(await settings.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      if (phone) {
+        await expect(pages).toBeHidden();
+        if (name !== 'Appearance') await settings.getByRole('button', { name: 'Back to Settings' }).click();
+      }
+    }
+
+    await settings.getByRole('group', { name: 'Chat background' }).getByRole('button', { name: 'Lagoon' }).click();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    if (phone) await page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM }).click();
+    await expect(page.locator('[data-over-picture="true"]')).toBeVisible();
+  });
+});

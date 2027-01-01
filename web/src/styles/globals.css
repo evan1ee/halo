@@ -35,14 +35,57 @@
 }
 
 .halo-avatar-tint {
-  background-color: color-mix(in srgb, var(--avatar-light) 14%, transparent);
+  /* Mixed with the page, not see-through: a chat's picture can be behind it. */
+  background-color: color-mix(in srgb, var(--avatar-light) 14%, var(--halo-bg-primary));
   color: var(--avatar-light);
   border: 1px solid color-mix(in srgb, var(--avatar-light) 24%, transparent);
 }
 :root.dark .halo-avatar-tint {
-  background-color: color-mix(in srgb, var(--avatar-dark) 22%, transparent);
+  background-color: color-mix(in srgb, var(--avatar-dark) 22%, var(--halo-bg-primary));
   color: var(--avatar-dark);
   border: 1px solid color-mix(in srgb, var(--avatar-dark) 36%, transparent);
+}
+
+/* A sender's name: the avatar's hue, darkened or lightened until it reads as small text. */
+.halo-name-ink {
+  color: color-mix(in srgb, var(--avatar-light) 72%, black);
+}
+:root.dark .halo-name-ink {
+  color: color-mix(in srgb, var(--avatar-dark) 72%, white);
+}
+
+/* Paper's floating panels: solid on the plain page, glass once a chat's picture is behind them. */
+.halo-panel {
+  background: var(--halo-panel-bg);
+  border: var(--halo-stroke-width) solid var(--halo-panel-border);
+  box-shadow: var(--halo-panel-shadow);
+}
+[data-over-picture='true'] .halo-panel {
+  background: var(--halo-panel-glass);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+}
+
+/* The person's own message. A tinted colour is laid on the page's, so a picture never shows through the text. */
+.halo-own-bubble {
+  background: linear-gradient(var(--halo-bubble-own), var(--halo-bubble-own)), var(--halo-bg-primary);
+  color: var(--halo-text-primary);
+}
+/* On solid blue everything inside (quotes, links, files, code) turns to white ink over darker blue. */
+.halo-own-bubble[data-solid='true'] {
+  --halo-text-primary: #ffffff;
+  --halo-text-secondary: #e6f0ff;
+  --halo-accent: #ffffff;
+  --halo-on-accent: #0757be;
+  --halo-danger: #ffe3e3;
+  --halo-border: rgba(255, 255, 255, 0.28);
+  --halo-border-strong: rgba(255, 255, 255, 0.6);
+  --halo-secondary-bg: rgba(0, 0, 0, 0.16);
+  --halo-bubble-quote: rgba(0, 0, 0, 0.16);
+  --halo-bg-primary: rgba(0, 0, 0, 0.16);
+  --halo-bg-secondary: rgba(0, 0, 0, 0.16);
+  --halo-bg-elevated: rgba(0, 0, 0, 0.16);
+  background: var(--halo-paper-own);
 }
 
 /* Liquid Glass surface utility matching Halo iOS */
@@ -56,6 +99,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .halo-glass,
+  [data-over-picture='true'] .halo-panel,
   .backdrop-blur-md,
   .backdrop-blur-xs,
   .backdrop-blur-sm {
