@@ -13,7 +13,7 @@ export const EFFECT_RECIPE_SUPPORTED_SCHEMA = 5;
 export const EFFECT_MAX_RECIPE_BYTES = 32 * 1024;
 export const EFFECT_MAX_TEMPLATES = 16;
 
-export type CapabilityStatus = 'engine' | 'planned' | 'unsupported';
+export type CapabilityStatus = 'engine' | 'recipe' | 'planned' | 'unsupported';
 
 export interface CapabilityEntry {
   status: CapabilityStatus;
@@ -261,14 +261,19 @@ export function validateSchema5Recipe(recipe: unknown): RecipeValidationResult {
 }
 
 /**
- * Checks whether all required capabilities are implemented (`status === "engine"`) on Web.
- * Any capability marked `unsupported`, `planned`, or absent from the registry fails closed.
+ * Checks whether all required capabilities play on Web (`recipe`, measured against iOS by halo-emoji, or `engine`).
+ * Any capability marked `unsupported`, `planned`, or absent from the registry fails closed. Touch alone never does: no
+ * browser has the iPhone's, and a recipe may only prefer it (halo-emoji AGENTS.md #3).
  */
 export function findUnsupportedCapabilities(
   required: readonly string[],
   capabilityMap: CapabilityMap = WEB_CAPABILITIES,
 ): string[] {
-  return required.filter((cap) => capabilityMap[cap]?.status !== 'engine');
+  return required.filter((cap) => {
+    const status = capabilityMap[cap]?.status;
+    if (status === 'engine' || status === 'recipe') return false;
+    return status === undefined || !/^haptics?\./.test(cap);
+  });
 }
 
 /**

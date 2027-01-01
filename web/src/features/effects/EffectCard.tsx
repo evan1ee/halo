@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { EffectState, EffectTone } from '@/domain/interactive/effect';
 import { EffectPlayer } from './EffectPlayer';
 import { wireIntensityToPlayer } from './effectScript';
+import { warmUpStage } from './haloEmojiStage';
 
 const TONE_GLOW_RGB: Record<EffectTone, string> = {
   orange: '249, 115, 22',
@@ -46,6 +47,7 @@ export function EffectCard({
   useEffect(() => {
     if (appearedRef.current === effect.eventId) return;
     appearedRef.current = effect.eventId;
+    warmUpStage();
     onAppeared(effect, sentMs);
   }, [effect, sentMs, onAppeared]);
 

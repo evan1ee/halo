@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { buildEffectScript } from './buildScript';
-import { createEffectAudio, type EffectAudioHandle } from './effectAudio';
-import { createEffectHaptics, type EffectHapticsHandle } from './effectHaptics';
-import { drawEffectScript } from './effectRenderer';
+import { useEffect, useRef, useState } from 'react';
+import { EFFECT_CURRENT_VARIATION } from '@/domain/interactive/effect';
+import { createRecipeHaptics } from './recipeHaptics';
+import { prefersReducedMotion, returnStage, takeStage, type HaloEmojiStage } from './haloEmojiStage';
 import type { EffectPlayerIntensity } from './effectScript';
 
 export interface EffectPlayerProps {
@@ -18,30 +17,29 @@ export interface EffectPlayerProps {
   className?: string;
 }
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (document.documentElement.dataset.reduceMotion === 'true') return true;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
+/** Most pixels per point, as on iOS (`EffectBackend.maximumScale`). */
+const MAX_SCALE = 2;
+/** How long the plain message stays when the show itself can't play. */
+const MESSAGE_MS = 2400;
+/** Layout that moves the stage less than this leaves the show alone (iOS `StageSize`). */
+const RESIZE_JITTER = 4;
+/** A show's last echo after its picture has ended. */
+const RING_OUT_MS = 1500;
 
 function isLightTheme(): boolean {
-  if (typeof document === 'undefined') return false;
   return !document.documentElement.classList.contains('dark');
 }
 
 /**
- * Plays one show of the Halo Effects Engine on an HTML5 `<canvas>` (full-screen or inline/preview).
- * Matches iOS `EffectPlayer.swift` & `EffectShow`:
- * - Builds deterministic `EffectScript` from `(effect, seed, size, intensity, message)`
- * - Renders closed-form frame at `elapsed` via `requestAnimationFrame`
- * - Plays synced procedural stereo Web Audio when `sound` is enabled
- * - Respects Reduce Motion: skips particles and displays a calm 2.4s message overlay if `message` is present
- * - Calls `onFinished` once when complete or cancelled
+ * Plays one show with the engine iOS plays it with (`HaloFX`, through `haloEmojiStage`), so the same message is the same
+ * show on both: recipe, seed, variation, intensity, formed message, theme, and the still shown under Reduce Motion.
+ * Where the engine can't run (no WebGPU or WebGL 2, or offline) no other picture stands in for it: an attached message is
+ * shown as plain text. Calls `onFinished` once.
  */
 export function EffectPlayer({
   effect,
   seed,
-  variation = 1,
+  variation = EFFECT_CURRENT_VARIATION,
   intensity = 'normal',
   message,
   recipe,
@@ -51,138 +49,108 @@ export function EffectPlayer({
   className,
 }: EffectPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onFinishedRef = useRef(onFinished);
   useEffect(() => {
     onFinishedRef.current = onFinished;
   }, [onFinished]);
-
-  const reducedMotion = prefersReducedMotion();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion) {
-      const trimmed = message?.trim();
-      if (!trimmed) {
-        return;
-      }
-      const timer = window.setTimeout(() => {
-        onFinishedRef.current();
-      }, 2400);
-      return () => window.clearTimeout(timer);
-    }
-
     const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
+    if (!container) return;
+    let ended = false;
+    let completed = false;
+    let stage: HaloEmojiStage | null = null;
+    let resize: ResizeObserver | null = null;
+    let timer = 0;
+    let stopHaptics: (() => void) | null = null;
 
-    const rect = container.getBoundingClientRect();
-    const width = Math.max(rect.width, 1);
-    const height = Math.max(rect.height, 1);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      onFinishedRef.current();
-      return;
-    }
-
-    const script = buildEffectScript({
-      effect,
-      seed,
-      width,
-      height,
-      intensity,
-      density: 1,
-      message,
-      recipe,
-      variation,
-    });
-
-    if (script.duration <= 0) {
-      onFinishedRef.current();
-      return;
-    }
-
-    let audio: EffectAudioHandle | null = null;
-    if (sound) {
-      audio = createEffectAudio(script);
-      audio?.play();
-    }
-    let buzz: EffectHapticsHandle | null = null;
-    if (haptics) {
-      buzz = createEffectHaptics(script);
-      buzz?.play();
-    }
-
-    let rafId = 0;
-    let finished = false;
-    const startMs = performance.now();
-
+    const release = () => {
+      resize?.disconnect();
+      resize = null;
+      stopHaptics?.();
+      stopHaptics = null;
+      if (stage) returnStage(stage, completed && sound ? RING_OUT_MS : 0);
+      stage = null;
+    };
     const finish = () => {
-      if (finished) return;
-      finished = true;
+      if (ended) return;
+      ended = true;
       onFinishedRef.current();
     };
-
-    const frame = (nowMs: number) => {
-      if (finished) return;
-      const elapsed = (nowMs - startMs) / 1000;
-      if (elapsed >= script.duration) {
-        ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, width, height);
-        ctx.restore();
-        finish();
-        return;
-      }
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawEffectScript(script, elapsed, ctx, width, height, isLightTheme());
-      ctx.restore();
-      rafId = window.requestAnimationFrame(frame);
+    const fail = (error: unknown) => {
+      if (ended) return;
+      console.warn('Halo Emoji could not play', error);
+      release();
+      setFailed(true);
+      timer = window.setTimeout(finish, MESSAGE_MS);
     };
 
-    rafId = window.requestAnimationFrame(frame);
+    const start = async () => {
+      const taken = await takeStage();
+      if (ended) return returnStage(taken);
+      stage = taken;
+      const { player, canvas } = taken;
+      const measured = () => {
+        const { width, height } = container.getBoundingClientRect();
+        return { width: Math.max(Math.round(width), 1), height: Math.max(Math.round(height), 1) };
+      };
+      let size = measured();
+      const fit = () => player.setStage(size.width, size.height, Math.min(window.devicePixelRatio || 1, MAX_SCALE));
+      player.stop();
+      player.setLightMode(isLightTheme());
+      const options = { seed, variation, intensity, message };
+      fit();
+      if (recipe) player.loadRecipe(recipe, options);
+      else player.loadCatalogue(effect, options);
+
+      taken.onLost = () => fail(new Error('the GPU context was lost'));
+      taken.onState = (state) => {
+        player.setLightMode(isLightTheme());
+        if (!state.playing && state.time >= state.duration) {
+          completed = true;
+          finish();
+        }
+      };
+      container.append(canvas);
+      resize = new ResizeObserver(() => {
+        const next = measured();
+        if (Math.abs(next.width - size.width) < RESIZE_JITTER && Math.abs(next.height - size.height) < RESIZE_JITTER) return;
+        size = next;
+        fit();
+      });
+      resize.observe(container);
+      player.setSoundEnabled(sound);
+      player.play();
+      if (haptics && !prefersReducedMotion()) {
+        void createRecipeHaptics(effect, recipe, { seed, variation, intensity }).then((buzz) => {
+          if (ended || !buzz) return;
+          buzz.play();
+          stopHaptics = buzz.stop;
+        });
+      }
+    };
+    start().catch(fail);
 
     return () => {
-      finished = true;
-      if (rafId) window.cancelAnimationFrame(rafId);
-      buzz?.stop();
-      if (audio) {
-        // Let the last echo ring out briefly when finishing naturally, or stop immediately on cancel.
-        const handle = audio;
-        window.setTimeout(() => handle.stop(), 600);
-      }
+      ended = true;
+      window.clearTimeout(timer);
+      release();
     };
-  }, [effect, seed, variation, intensity, message, recipe, sound, haptics, reducedMotion]);
+  }, [effect, seed, variation, intensity, message, recipe, sound, haptics]);
 
-  if (reducedMotion) {
-    const trimmed = message?.trim();
-    if (!trimmed) return null;
-    return (
-      <div
-        className={
-          className ??
-          'pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-8'
-        }
-        aria-hidden="true"
-      >
-        <div className="max-w-lg text-center text-2xl font-bold text-white drop-shadow">
-          {trimmed}
-        </div>
-      </div>
-    );
-  }
-
+  const text = message?.trim();
   return (
     <div
       ref={containerRef}
       className={className ?? 'pointer-events-none fixed inset-0 z-50 overflow-hidden'}
       aria-hidden="true"
     >
-      <canvas ref={canvasRef} className="h-full w-full block" />
+      {failed && text && (
+        <div className="flex h-full w-full items-center justify-center bg-black/55 px-8">
+          <div className="max-w-lg text-center text-2xl font-bold text-white drop-shadow">{text}</div>
+        </div>
+      )}
     </div>
   );
 }
