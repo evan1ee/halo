@@ -301,9 +301,13 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     }).toPass({ timeout: 15_000 });
     await failed;
 
-    await page.unroute(receiptUrl);
-    const accepted = page.waitForResponse((response) => isForMessage(response.url()) && response.ok(), { timeout: 40_000 });
+    // Still blocked while the page reloads, or the old page could send it in between. The browser's own OPTIONS check is no receipt.
     await page.reload();
+    const accepted = page.waitForResponse(
+      (response) => isForMessage(response.url()) && response.request().method() === 'POST' && response.ok(),
+      { timeout: 40_000 },
+    );
+    await page.unroute(receiptUrl);
     // Unthreaded: no thread_id in the request.
     expect((await accepted).request().postDataJSON()).toEqual({});
     await expect.poll(() => confirmed(eventId), { timeout: 45_000 }).toBe(true);
