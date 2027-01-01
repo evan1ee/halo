@@ -30,7 +30,7 @@ import { CardDetailModal } from '@/features/cards/CardDetailModal';
 import { CoinEntryModal } from '@/features/coin/CoinEntryModal';
 import type { CoinChainEntry } from '@/domain/coin/reducer';
 import { cn, generateRandomId, generateUuid } from '@/lib/utils';
-import { haloMatrix } from '@/matrix/client';
+import { DeviceNotVerifiedError, haloMatrix } from '@/matrix/client';
 import { useMatrixStore } from '@/stores/matrixStore';
 
 /** Until the server has a card's message, its id is temporary, and the SDK refuses anything that points at it: a vote would be lost. */
@@ -45,6 +45,12 @@ function useIsHeldBack(cardEventId: string): boolean {
   return needsVerification || !isOnServer(cardEventId);
 }
 
+const failureText = (cause: unknown) => (cause instanceof DeviceNotVerifiedError ? cause.message : 'Not sent. Try again.');
+
+function ActionFailure({ text, className = 'text-[var(--halo-danger)]' }: { text: string | null; className?: string }) {
+  return text && <p role="alert" className={cn('text-[11px]', className)}>{text}</p>;
+}
+
 export function PollCard({
   roomId,
   poll,
@@ -55,6 +61,7 @@ export function PollCard({
   myUserId: string;
 }) {
   const [sending, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   // Anyone's vote counts, so an unverified device may vote too.
   const busy = sending || !isOnServer(poll.eventId);
   const myVotes = poll.votesByUser.get(myUserId) ?? [];
@@ -63,6 +70,7 @@ export function PollCard({
   async function vote(answerId: string) {
     if (poll.ended || busy) return;
     setBusy(true);
+    setFailure(null);
     try {
       let next: string[];
       if (poll.maxSelections === 1) {
@@ -74,6 +82,8 @@ export function PollCard({
       }
       const { eventType, content } = buildPollResponseContent(poll.eventId, next);
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -83,9 +93,12 @@ export function PollCard({
     if (busy || poll.ended) return;
     if (!window.confirm('End this poll? Nobody will be able to vote after this.')) return;
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildPollEndContent(poll.eventId, `Poll ended: ${poll.question}`);
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -157,6 +170,7 @@ export function PollCard({
           </button>
         )}
       </div>
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -179,6 +193,7 @@ export function ListCard({
   const [assignDraft, setAssignDraft] = useState('');
   const isHeldBack = useIsHeldBack(list.eventId);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const doneCount = list.items.filter((i) => i.checked).length;
 
@@ -187,6 +202,7 @@ export function ListCard({
     const item = list.items.find((i) => i.id === itemId);
     if (!item) return;
     setBusyId(itemId);
+    setFailure(null);
     try {
       const trimmed = editDraft.trim();
       if (trimmed && trimmed !== item.text) {
@@ -225,6 +241,8 @@ export function ListCard({
         await haloMatrix.sendCustomEvent(roomId, eventType, content);
       }
       setEditingId(null);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -233,6 +251,7 @@ export function ListCard({
   async function toggleCheck(itemId: string, checked: boolean) {
     if (list.closed || busyId || isHeldBack) return;
     setBusyId(itemId);
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -241,6 +260,8 @@ export function ListCard({
         data: { item: itemId, checked },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -250,6 +271,7 @@ export function ListCard({
     const trimmed = newText.trim();
     if (!trimmed || list.closed || busyId || isHeldBack) return;
     setBusyId('add');
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -259,6 +281,8 @@ export function ListCard({
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
       setNewText('');
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -267,6 +291,7 @@ export function ListCard({
   async function removeItem(itemId: string) {
     if (list.closed || busyId || isHeldBack) return;
     setBusyId(itemId);
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -275,6 +300,8 @@ export function ListCard({
         data: { item: itemId },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -283,6 +310,7 @@ export function ListCard({
   async function toggleClosed() {
     if (isHeldBack) return;
     setBusyId('close');
+    setFailure(null);
     try {
       const { eventType, content } = buildListOp({
         rootEventId: list.eventId,
@@ -291,6 +319,8 @@ export function ListCard({
         data: {},
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusyId(null);
     }
@@ -479,6 +509,7 @@ export function ListCard({
           </button>
         </div>
       )}
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -509,6 +540,7 @@ export function LedgerCard({
   const [showAll, setShowAll] = useState(false);
   const isHeldBack = useIsHeldBack(ledger.eventId);
   const [sending, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const busy = sending || isHeldBack;
 
   const [amountError, setAmountError] = useState<string | null>(null);
@@ -558,6 +590,7 @@ export function LedgerCard({
     }
 
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildLedgerOp({
         rootEventId: ledger.eventId,
@@ -578,6 +611,8 @@ export function LedgerCard({
       setAmountStr('');
       setCustomShares({});
       setAdding(false);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -586,6 +621,7 @@ export function LedgerCard({
   async function voidEntry(kind: 'expense' | 'settlement', id: string) {
     if (!window.confirm(`Void this ${kind}?`)) return;
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildLedgerOp({
         rootEventId: ledger.eventId,
@@ -594,6 +630,8 @@ export function LedgerCard({
         data: kind === 'expense' ? { expense: id } : { settlement: id },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -601,6 +639,7 @@ export function LedgerCard({
 
   async function settleTransfer(from: string, to: string, amountMinor: number) {
     setBusy(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildLedgerOp({
         rootEventId: ledger.eventId,
@@ -616,6 +655,8 @@ export function LedgerCard({
         },
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setBusy(false);
     }
@@ -808,6 +849,7 @@ export function LedgerCard({
           <Plus className="h-3.5 w-3.5" /> Add Expense
         </Button>
       )}
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -824,6 +866,7 @@ export function WheelCard({
   myUserId: string;
 }) {
   const [spinning, setSpinning] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const isHeldBack = useIsHeldBack(wheel.eventId);
   const lastSpin = wheel.spins[wheel.spins.length - 1];
   const myPlays = wheel.playsByUser.get(myUserId) ?? 0;
@@ -854,9 +897,12 @@ export function WheelCard({
   async function spin() {
     if (!canSpin || spinning) return;
     setSpinning(true);
+    setFailure(null);
     try {
       const { eventType, content } = buildWheelSpinOp(wheel.eventId, generateUuid());
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+    } catch (cause) {
+      setFailure(failureText(cause));
     } finally {
       setTimeout(() => setSpinning(false), 600);
     }
@@ -970,6 +1016,7 @@ export function WheelCard({
               : 'Spin'
             : 'No spins remaining'}
       </Button>
+      <ActionFailure text={failure} />
     </div>
   );
 }
@@ -1007,6 +1054,7 @@ export function GiveCardWidget({
 }) {
   const isHeldBack = useIsHeldBack(card.eventId);
   const [sending, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const busy = sending || isHeldBack;
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -1020,9 +1068,11 @@ export function GiveCardWidget({
   const art = resolveCardArtwork(card.art.template, card.category);
   const isIssuer = myUserId === card.issuer;
 
-  async function sendOp(op: CardOpName, note?: string) {
-    if (busy) return;
+  /** Whether it was sent. */
+  async function sendOp(op: CardOpName, note?: string): Promise<boolean> {
+    if (busy) return false;
     setBusy(true);
+    setFailure(null);
     try {
       const counterparty = isIssuer ? card.recipient : card.issuer;
       const { eventType, content } = buildCardOp({
@@ -1034,6 +1084,10 @@ export function GiveCardWidget({
         note,
       });
       await haloMatrix.sendCustomEvent(roomId, eventType, content);
+      return true;
+    } catch (cause) {
+      setFailure(failureText(cause));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -1110,6 +1164,8 @@ export function GiveCardWidget({
             ))}
           </div>
         )}
+        {/* In the artwork's own text colour: red can't be read on every one. */}
+        <ActionFailure text={failure} className="font-semibold" />
       </div>
       <CardDetailModal
         open={detailOpen}
@@ -1118,6 +1174,7 @@ export function GiveCardWidget({
         myUserId={myUserId}
         nowMs={nowMs}
         busy={busy}
+        failure={failure}
         onSendOp={sendOp}
       />
     </>

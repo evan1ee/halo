@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { GiveCardWidget, LedgerCard, ListCard, PollCard, WheelCard } from '../InteractiveCards';
+import { DeviceNotVerifiedError } from '@/matrix/client';
 import type { CardState } from '@/domain/interactive/card';
 import type { LedgerState } from '@/domain/interactive/ledger';
 import type { ListState } from '@/domain/interactive/list';
@@ -11,7 +12,10 @@ import type { WheelState } from '@/domain/interactive/wheel';
 const { sendCustomEvent } = vi.hoisted(() => ({
   sendCustomEvent: vi.fn(async (_roomId: string, _eventType: string, _content: Record<string, unknown>) => '$sent'),
 }));
-vi.mock('@/matrix/client', () => ({ haloMatrix: { sendCustomEvent, getClient: () => null } }));
+vi.mock('@/matrix/client', async (original) => ({
+  ...(await original<typeof import('@/matrix/client')>()),
+  haloMatrix: { sendCustomEvent, getClient: () => null },
+}));
 
 const ROOM = '!r:s';
 const ME = '@me:s';
@@ -193,5 +197,65 @@ describe('actions on a card whose own message is still sending', () => {
     rerender(<PollCard roomId={ROOM} poll={poll(SERVER_ID)} myUserId={ME} />);
     expect(screen.getByRole('button', { name: /Ramen/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'End poll' })).toBeEnabled();
+  });
+});
+
+describe('an action that fails to send', () => {
+  beforeEach(() => {
+    sendCustomEvent.mockReset().mockResolvedValue('$sent');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(actions)('says so when it is to $name, until it works', async ({ show, act }) => {
+    sendCustomEvent.mockRejectedValueOnce(new Error('fetch failed'));
+    render(show(SERVER_ID));
+    act();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not sent. Try again.');
+
+    cleanup();
+    render(show(SERVER_ID));
+    act();
+    await waitFor(() => expect(sendCustomEvent).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('clears the error when the next try works', async () => {
+    sendCustomEvent.mockRejectedValueOnce(new Error('fetch failed'));
+    render(<PollCard roomId={ROOM} poll={poll(SERVER_ID)} myUserId={ME} />);
+    click(/Ramen/)();
+    await screen.findByRole('alert');
+    click(/Ramen/)();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(sendCustomEvent).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps what was typed', async () => {
+    sendCustomEvent.mockRejectedValueOnce(new Error('fetch failed'));
+    render(<ListCard roomId={ROOM} list={list(SERVER_ID)} myUserId={ME} />);
+    const input = screen.getByPlaceholderText('Add item…');
+    fireEvent.change(input, { target: { value: 'Eggs' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await screen.findByRole('alert');
+    expect(input).toHaveValue('Eggs');
+  });
+
+  it('says why when this device is not verified', async () => {
+    sendCustomEvent.mockRejectedValueOnce(new DeviceNotVerifiedError());
+    render(<ListCard roomId={ROOM} list={list(SERVER_ID)} myUserId={ME} />);
+    click('Close list')();
+    expect(await screen.findByRole('alert')).toHaveTextContent(new DeviceNotVerifiedError().message);
+  });
+
+  it("shows in a card's details too, and keeps the note", async () => {
+    sendCustomEvent.mockRejectedValueOnce(new Error('fetch failed'));
+    render(<GiveCardWidget roomId={ROOM} card={card(SERVER_ID)} myUserId={ME} />);
+    fireEvent.click(screen.getByText('Coffee'));
+    const details = within(await screen.findByRole('dialog'));
+    const note = details.getByPlaceholderText(/Optional note/);
+    fireEvent.change(note, { target: { value: 'Sorry' } });
+    fireEvent.click(details.getByRole('button', { name: 'Cancel Card' }));
+    expect(await details.findByRole('alert')).toHaveTextContent('Not sent. Try again.');
+    expect(note).toHaveValue('Sorry');
   });
 });
