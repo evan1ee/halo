@@ -30,10 +30,10 @@ final class HaloIPadUITests: XCTestCase {
         app.launch()
         let server = app.textFields["server-field"]
         if server.waitForExistence(timeout: 6) {
-            server.tap()
+            clearText(of: server)
             server.typeText(env["HALO_UI_TEST_HOMESERVER"] ?? "")
             server.typeText("\n")
-            let user = app.textFields["Username"]
+            let user = app.textFields["username-field"]
             XCTAssertTrue(user.waitForExistence(timeout: 20), "The server offers password sign-in")
             user.tap()
             user.typeText(env["HALO_UI_TEST_USER"] ?? "")

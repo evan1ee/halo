@@ -40,7 +40,7 @@ final class HaloPerformanceTests: XCTestCase {
                 throw XCTSkip("Signed out, and no account to sign in with.")
             }
             replaceText(of: server, with: address + "\n")  // the keyboard's own "Continue" shares the button's name
-            let name = app.textFields["Username"]
+            let name = app.textFields["username-field"]
             XCTAssertTrue(name.waitForExistence(timeout: 20), "The server offers password sign-in")
             name.tap()
             name.typeText(user)

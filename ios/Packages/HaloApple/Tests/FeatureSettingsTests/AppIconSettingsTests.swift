@@ -115,18 +115,25 @@ struct AppIconSettingsTests {
 
         #expect(packaged.sorted() == AppIconChoice.allCases.compactMap(\.alternateName).sorted())
         for choice in AppIconChoice.allCases {
-            let set = choice.alternateName ?? "AppIcon"
-            let folders = ["\(set).appiconset", "\(choice.previewAsset).imageset"]
-            for folder in folders {
-                let url = assets.appendingPathComponent(folder)
-                let data = try Data(contentsOf: url.appendingPathComponent("Contents.json"))
-                let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-                let files = try #require(json["images"] as? [[String: Any]]).compactMap { $0["filename"] as? String }
-                #expect(!files.isEmpty, "\(folder)")
-                for file in files {
-                    #expect(FileManager.default.fileExists(atPath: url.appendingPathComponent(file).path), "\(folder)/\(file)")
-                }
+            let preview = assets.appendingPathComponent("\(choice.previewAsset).imageset")
+            let images = try #require(try json(preview.appendingPathComponent("Contents.json"))["images"] as? [[String: Any]])
+            let pictures = images.compactMap { $0["filename"] as? String }
+            #expect(!pictures.isEmpty, "\(choice)")
+            for file in pictures {
+                #expect(FileManager.default.fileExists(atPath: preview.appendingPathComponent(file).path), "\(choice)/\(file)")
+            }
+
+            let icon = ios.appendingPathComponent("App/Resources/\(choice.alternateName ?? "AppIcon").icon")
+            let groups = try #require(try json(icon.appendingPathComponent("icon.json"))["groups"] as? [[String: Any]])
+            let layers = groups.flatMap { $0["layers"] as? [[String: Any]] ?? [] }.compactMap { $0["image-name"] as? String }
+            #expect(!layers.isEmpty, "\(choice)")
+            for file in layers {
+                #expect(FileManager.default.fileExists(atPath: icon.appendingPathComponent("Assets/\(file)").path), "\(choice)/\(file)")
             }
         }
+    }
+
+    private func json(_ url: URL) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 }

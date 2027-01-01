@@ -95,9 +95,9 @@ final class DeviceCheckUITests: HaloUITestCase {
         memoryHoldAvatar(app, for: "Add Account")
         let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
-        homeserver.tap()
+        clearText(of: homeserver)
         homeserver.typeText(server + "\n")
-        let username = app.textFields["Username"]
+        let username = app.textFields["username-field"]
         XCTAssertTrue(username.waitForExistence(timeout: 20))
         username.tap()
         username.typeText(user)
@@ -296,9 +296,9 @@ final class DeviceCheckUITests: HaloUITestCase {
         memoryHoldAvatar(app, for: "Add Account")
         let homeserver = app.textFields["server-field"]
         XCTAssertTrue(homeserver.waitForExistence(timeout: 10))
-        homeserver.tap()
+        clearText(of: homeserver)
         homeserver.typeText(server + "\n")
-        let username = app.textFields["Username"]
+        let username = app.textFields["username-field"]
         XCTAssertTrue(username.waitForExistence(timeout: 20))
         username.tap()
         username.typeText(user)

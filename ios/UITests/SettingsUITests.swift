@@ -167,9 +167,9 @@ final class SettingsUITests: HaloUITestCase {
         let serverField = app.textFields["server-field"]
         guard let server = env["HALO_UI_TEST_HOMESERVER"], let user = env["HALO_UI_TEST_USER"],
               let password = env["HALO_UI_TEST_PASSWORD"], serverField.waitForExistence(timeout: 10) else { return }
-        serverField.tap()
+        clearText(of: serverField)
         serverField.typeText(server + "\n")
-        let userField = app.textFields["Username"]
+        let userField = app.textFields["username-field"]
         XCTAssertTrue(userField.waitForExistence(timeout: 15))
         userField.tap()
         userField.typeText(user)

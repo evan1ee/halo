@@ -132,7 +132,7 @@ struct AppIconSettingsView: View {
 
     private var header: some View {
         VStack(spacing: HaloSpacing.s) {
-            AppIconImage(choice: model.preview, size: 128)
+            HaloAppIconImage(asset: model.preview.previewAsset, size: 128)
                 .accessibilityHidden(true)
             Text(model.preview.title)
                 .font(HaloTypography.headline)
@@ -190,7 +190,7 @@ struct AppIconSettingsView: View {
         let active = choice == model.current
         return Button { model.select(choice) } label: {
             VStack(spacing: HaloSpacing.xs) {
-                AppIconImage(choice: choice, size: 72)
+                HaloAppIconImage(asset: choice.previewAsset, size: 72)
                     .padding(HaloSpacing.xxs)
                     .overlay {
                         RoundedRectangle(cornerRadius: HaloRadius.bubble)
@@ -216,21 +216,6 @@ struct AppIconSettingsView: View {
         .accessibilityValue(active ? String(localized: "Current icon", bundle: .module) : "")
         .accessibilityAddTraits(previewed ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("app-icon-\(choice.rawValue)")
-    }
-}
-
-/// An icon the way the Home Screen rounds it, with a hairline so a white one still has an edge.
-private struct AppIconImage: View {
-    let choice: AppIconChoice
-    let size: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-        Image(choice.previewAsset, bundle: .main)
-            .resizable()
-            .frame(width: size, height: size)
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(HaloColor.textSecondary.opacity(0.25), lineWidth: 1) }
     }
 }
 #endif

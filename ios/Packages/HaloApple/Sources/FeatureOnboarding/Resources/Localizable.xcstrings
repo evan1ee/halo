@@ -141,16 +141,6 @@
         }
       }
     },
-    "Change server" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change server"
-          }
-        }
-      }
-    },
     "Check" : {
       "localizations" : {
         "en" : {
@@ -607,6 +597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide recovery key"
+          }
+        }
+      }
+    },
+    "Homeserver" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homeserver"
           }
         }
       }
@@ -1131,16 +1131,6 @@
         }
       }
     },
-    "Sign in to %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to %@"
-          }
-        }
-      }
-    },
     "Sign in with QR code" : {
       "localizations" : {
         "en" : {
@@ -1461,6 +1451,16 @@
         }
       }
     },
+    "Use %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@"
+          }
+        }
+      }
+    },
     "Use a device that's signed in" : {
       "localizations" : {
         "en" : {
@@ -1497,6 +1497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Username is available."
+          }
+        }
+      }
+    },
+    "Username or Matrix ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username or Matrix ID"
           }
         }
       }
@@ -1727,16 +1737,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're signed in"
-          }
-        }
-      }
-    },
-    "Your Matrix address" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Matrix address"
           }
         }
       }
