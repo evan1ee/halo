@@ -159,6 +159,47 @@ struct SearchContractTests {
         await stage.kill()
     }
 
+    @Test("a room made while Halo runs is indexed whole, whatever arrives before its listeners do", .timeLimit(.minutes(5)))
+    func newRoomWhileRunning() async throws {
+        try await ProxyControl().heal()
+        let (session, _, _) = try await signIn("newroom")
+        let server = SearchServer(session: session)
+        let stage = try SearchStage(session)
+        try await stage.start()
+        try await stage.settle()
+        let room = try await server.makeRoom()
+        for number in 1...60 { try await server.send("fresh \(number)", to: room) }
+        try await SearchStage.wait(45, "the new room's messages") { try await stage.bodies("fresh").count == 60 }
+        await stage.kill()
+    }
+
+    @Test("messages of a sync whose index write was lost (the app was killed in between) are found after the next start", .timeLimit(.minutes(5)))
+    func killedBeforeWriting() async throws {
+        try await ProxyControl().heal()
+        let (session, _, _) = try await signIn("lostwrite")
+        let server = SearchServer(session: session)
+        var stage = try SearchStage(session)
+        let index = stage.directory
+        try await stage.start()
+        let room = try await server.makeRoom()
+        try await SearchStage.wait(60, "the empty room to be read") { try await stage.store.coverage()[room]?.state == .complete }
+        // The index dies first; the SDK goes on and saves its sync token past these messages.
+        await stage.indexer.stop()
+        for number in 0..<4 { try await server.send("lostwrite \(number)", to: room) }
+        let sdkRoom = try await session.room(room)
+        try await SearchStage.wait(30, "the SDK to have them") {
+            guard case .remote(_, _, _, _, .msgLike(let like)) = await sdkRoom.latestEvent(), case .message(let message) = like.kind else { return false }
+            return message.body == "lostwrite 3"
+        }
+        await stage.kill()
+        await stage.store.suspend(rooms: [])
+        #expect(try await SearchStage(session, directory: index).bodies("lostwrite").isEmpty, "nothing was written")
+        stage = try SearchStage(session, directory: index)
+        try await stage.start()
+        try await SearchStage.wait(45, "the lost messages") { try await stage.bodies("lostwrite").count == 4 }
+        await stage.kill()
+    }
+
     @Test("S-SRCH-5: edits and deletions, live and while not listening; polls, files, threads, a left room (AC-SRCH-6)", .timeLimit(.minutes(5)))
     func changes() async throws {
         try await ProxyControl().heal()

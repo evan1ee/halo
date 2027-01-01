@@ -26,6 +26,9 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
         var readsHang = false
         var referenceCalls: [EventID] = []
         var coinFollowed: Set<RoomID> = []
+        var heard: Set<RoomID> = []
+        var newest: [RoomID: Date] = [:]
+        var answered: (@Sendable (RoomID) async -> Void)?
     }
 
     private let state = Mutex(State())
@@ -70,11 +73,22 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
         return stream
     }
 
-    public func followKnownRooms() async {}
+    public func followKnownRooms() async { state.withLock { $0.heard.formUnion($0.joined ?? []) } }
+    public func newestMessageTimes() async -> [RoomID: Date] { state.withLock { $0.newest } }
+    /// What the SDK's store has as the newest message of `room`.
+    public func setNewest(_ entry: SearchIndexEntry, in room: RoomID) { state.withLock { $0.newest[room] = entry.timestamp } }
+    /// Runs after the server answered a read or a comparison, before the indexer has the answer.
+    public func whenAnswered(_ action: (@Sendable (RoomID) async -> Void)?) { state.withLock { $0.answered = action } }
     public func joinedRooms() async -> Set<RoomID>? { state.withLock { $0.joined } }
     public func setJoined(_ rooms: Set<RoomID>?) { state.withLock { $0.joined = rooms } }
 
-    public func follow(_ rooms: [RoomID]) async { state.withLock { $0.followed = rooms } }
+    public func follow(_ rooms: [RoomID]) async -> Set<RoomID> {
+        state.withLock { state in
+            state.followed = rooms
+            defer { state.heard.formUnion(rooms) }
+            return Set(rooms).subtracting(state.heard)
+        }
+    }
     public func followCoin(_ rooms: Set<RoomID>) async { state.withLock { $0.coinFollowed.formUnion(rooms) } }
     /// Rooms given to `followCoin` so far.
     public var coinFollowed: Set<RoomID> { state.withLock { $0.coinFollowed } }
@@ -88,7 +102,9 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
     public func newestEvent(in room: RoomID) async throws(HaloError) -> EventID? { try events(room).last?.entry.event }
 
     public func recentMessages(in room: RoomID, limit: Int) async throws(HaloError) -> [SearchRecentMessage] {
-        try events(room).suffix(limit).reversed().map { SearchRecentMessage(event: $0.entry.event, isThreaded: $0.entry.threadRoot != nil) }
+        let recent = try events(room).suffix(limit).reversed().map { SearchRecentMessage(event: $0.entry.event, isThreaded: $0.entry.threadRoot != nil) }
+        await state.withLock { $0.answered }?(room)
+        return recent
     }
 
     /// Every event of `room` whose interactive envelope relates to `event` (a card's steps), oldest first.
@@ -111,6 +127,7 @@ public final class FakeMessageIndexSource: MessageIndexSourcePort {
         }
         if hangs { await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in } }
         let events = try events(room)
+        await state.withLock { $0.answered }?(room)
         guard let index = events.firstIndex(where: { $0.entry.event == event }) else { throw .notFound }
         let first = max(0, index - eventsPerPage * pages)
         let part = events[first...index]
@@ -291,6 +308,15 @@ public final class FakeSearchIndex: AccountSearchIndexPort, CoinIndexPort {
     public func known(_ events: [EventID], in room: RoomID) async throws(HaloError) -> Set<EventID> {
         try checkError()
         return state.withLock { state in Set(events.filter { state.entries[$0] != nil || state.undecryptable[$0] != nil }) }
+    }
+
+    public func lacking(_ newest: [RoomID: Date]) async throws(HaloError) -> Set<RoomID> {
+        try checkError()
+        return state.withLock { state in
+            Set(newest.filter { room, time in
+                state.coverage[room] != nil && !state.entries.values.contains { $0.entry.room == room && $0.entry.timestamp == time }
+            }.keys)
+        }
     }
 
     public func coverage() async throws(HaloError) -> [RoomID: RoomSearchCoverage] {

@@ -105,6 +105,9 @@ public protocol LocalSearchIndexPort: Sendable {
     /// Which of `events` the index knows (searchable, without a key, or nothing to search).
     func known(_ events: [EventID], in room: RoomID) async throws(HaloError) -> Set<EventID>
 
+    /// Of the rooms read before, those without a message of the given time: what the SDK has as their newest never got here.
+    func lacking(_ newest: [RoomID: Date]) async throws(HaloError) -> Set<RoomID>
+
     func coverage() async throws(HaloError) -> [RoomID: RoomSearchCoverage]
     func statistics() async throws(HaloError) -> SearchIndexStatistics
     /// Rooms with anything in the index.
@@ -137,11 +140,16 @@ public protocol MessageIndexSourcePort: Sendable {
     /// What each sync response brings, from now on. One subscriber.
     func batches() -> AsyncStream<SearchLiveBatch>
     /// Rooms to listen to (joined rooms, most recent first). The list may be incomplete: rooms already followed stay followed until left.
-    func follow(_ rooms: [RoomID]) async
+    /// Returns the rooms it began to listen to now: what sync brought for them before went unheard.
+    @discardableResult
+    func follow(_ rooms: [RoomID]) async -> Set<RoomID>
     /// The joined rooms this device knows; `nil` when that can't be said. Unlike a room list still loading, never only a part of them.
     func joinedRooms() async -> Set<RoomID>?
     /// Listens to every joined room known on this device, before the room list is there.
     func followKnownRooms() async
+    /// When the newest message of each joined room was sent, as this device's store has it, without asking the server. Rooms whose
+    /// newest event isn't a message the index would hold are left out.
+    func newestMessageTimes() async -> [RoomID: Date]
     /// Rooms that hold a Coin ledger: they also get listeners for intents, settlements and checkpoints.
     func followCoin(_ rooms: Set<RoomID>) async
     /// The room's newest event, from the server; `nil` when the room has none this user may see.

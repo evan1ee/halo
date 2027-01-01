@@ -139,6 +139,21 @@ extension SearchIndexStore {
         } catch { throw map(error) }
     }
 
+    public func lacking(_ newest: [RoomID: Date]) async throws(HaloError) -> Set<RoomID> {
+        guard !newest.isEmpty else { return [] }
+        let pool = try await database()
+        do {
+            return try await pool.read { db in
+                // A room never read starts at its newest event anyway.
+                let statement = try db.cachedStatement(sql: """
+                    SELECT EXISTS (SELECT 1 FROM coverage c JOIN room r ON r.id = c.room WHERE r.room_id = ?1)
+                      AND NOT EXISTS (SELECT 1 FROM event e JOIN room r ON r.id = e.room WHERE r.room_id = ?1 AND e.ts = ?2)
+                    """)
+                return Set(try newest.filter { try Bool.fetchOne(statement, arguments: [$0.key.rawValue, Self.milliseconds($0.value)]) ?? false }.keys)
+            }
+        } catch { throw map(error) }
+    }
+
     public func coverage() async throws(HaloError) -> [RoomID: RoomSearchCoverage] {
         let pool = try await database()
         do { return try await pool.read { try Self.coverage($0) } } catch { throw map(error) }
