@@ -162,6 +162,20 @@ struct SearchIndexStoreTests {
         #expect(try await store.statistics().messages == 3)
     }
 
+    @Test("a read room without the newest message the SDK has is found, also one that is complete and empty; a room never read isn't")
+    func lacking() async throws {
+        let stage = try Stage(), store = stage.store()
+        let a = try RoomID(roomA), b = try RoomID(roomB), never = try RoomID("!never:x.org")
+        let time = Date(timeIntervalSince1970: 30.123)
+        try await store.apply([.slice(SearchHistorySlice(entries: [try entry("1", "one", at: 10), try entry("2", "two", at: 30.123)], reachedStart: true), .history(a))])
+        try await store.apply([.slice(SearchHistorySlice(reachedStart: true), .history(b))])
+        #expect(try await store.lacking([a: time, b: time, never: time]) == [b])
+        // A newer message that did arrive doesn't hide the one that didn't.
+        try await store.apply(live(try entry("4", "four", at: 50)))
+        #expect(try await store.lacking([a: Date(timeIntervalSince1970: 40)]) == [a])
+        #expect(try await store.lacking([:]).isEmpty)
+    }
+
     @Test("a room with possibly missed messages is checked, then read back to a known one")
     func gaps() async throws {
         let stage = try Stage(), store = stage.store()

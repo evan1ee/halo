@@ -224,6 +224,68 @@ struct SearchIndexerTests {
         }
     }
 
+    @Test("messages the SDK got but the index never wrote (killed in between) are read at the next start, though sync names the room no more")
+    func killedBeforeWriting() async throws {
+        let a = try room("a"), b = try room("b")
+        let stage = Stage(rooms: [a, b])
+        stage.source.setJoined([a, b])
+        // Read to its start while it was empty: "complete", with nothing in it.
+        try await stage.index.apply([.slice(SearchHistorySlice(reachedStart: true), .history(a))])
+        let kept = try entries(b, 0..<3)
+        try await stage.index.apply([.slice(SearchHistorySlice(entries: kept, oldest: kept[0].event, reachedStart: true), .history(b))])
+        let lost = try entries(a, 0..<60)
+        stage.source.add(lost, to: a)
+        stage.source.add(kept, to: b)
+        stage.source.setNewest(lost[59], in: a)
+        stage.source.setNewest(kept[2], in: b)
+        await stage.indexer.begin()
+        _ = await wait(stage.indexer) { $0.phase == .done }
+        #expect(stage.index.bodies.count == 60)
+        #expect(stage.source.reads.allSatisfy { $0.room == a }, "nothing is missing in b")
+        #expect(!stage.index.operations.contains(.check([b])) && !stage.index.operations.contains(.check([a, b])), "the server isn't asked about b")
+    }
+
+    @Test("messages that came after a new room was read and before its listeners are found when it is followed")
+    func unheardRoom() async throws {
+        let a = try room("a"), new = try room("new")
+        let stage = Stage(rooms: [a])
+        stage.source.add([try FakeMessageIndexSource.entry(a, 0, "old")], to: a)
+        await stage.indexer.begin()
+        _ = await wait(stage.indexer) { $0.phase == .done }
+        stage.roomBox.value.withLock { $0 = [new, a] }
+        await until {
+            await stage.indexer.conditionsChanged()
+            return (try? await stage.index.coverage()[new]?.state) == .complete
+        }
+        // Sync names the room, but no listener brings its messages.
+        stage.source.add(try entries(new, 0..<60), to: new)
+        stage.source.yield(SearchLiveBatch(touched: [new]))
+        await stage.indexer.roomsChanged()
+        await until { stage.index.bodies.count == 61 }
+    }
+
+    @Test("messages that come while a room is first read, or while it is compared with the server, are looked for afterwards", arguments: [false, true])
+    func duringRead(_ isCompared: Bool) async throws {
+        let a = try room("a")
+        let stage = Stage(rooms: [a])
+        stage.source.setJoined([a])
+        stage.source.add(try entries(a, 0..<1), to: a)
+        if isCompared {
+            try await stage.index.apply([.slice(SearchHistorySlice(entries: try entries(a, 0..<1), reachedStart: true), .history(a)), .check([a])])
+        }
+        let late = try entries(a, 1..<41), index = stage.index, source = stage.source
+        let checks = index.operations.count
+        source.whenAnswered { room in
+            source.whenAnswered(nil)
+            source.add(late, to: room)
+            // A limited response: only its newest messages.
+            source.yield(SearchLiveBatch(events: late.suffix(10).map { .message($0) }, touched: [room]))
+            while !index.operations.dropFirst(checks).contains(.check([room])) { await Task.yield() }
+        }
+        await stage.indexer.begin()
+        await until { stage.index.bodies.count == 41 }
+    }
+
     @Test("clients are dropped after twenty rooms")
     func clients() async throws {
         let rooms = try (0..<45).map { try room("r\($0)") }

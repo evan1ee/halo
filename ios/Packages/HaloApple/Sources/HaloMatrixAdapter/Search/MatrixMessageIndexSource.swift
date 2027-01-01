@@ -82,8 +82,10 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         return stream
     }
 
-    private func follow(_ rooms: [RoomID], polls: Set<RoomID>) async {
-        guard let client = try? await session.signedInClient() else { return }  // best-effort: a read; the caller falls back to a default and nothing changes
+    /// Returns the rooms that had no listeners before.
+    @discardableResult
+    private func follow(_ rooms: [RoomID], polls: Set<RoomID>) async -> Set<RoomID> {
+        guard let client = try? await session.signedInClient() else { return [] }  // best-effort: a read; the caller falls back to a default and nothing changes
         let followed = state.withLock { $0.client === client ? Array($0.handles.keys) : [] }
         let leftRooms = followed.filter { (try? client.getRoom(roomId: $0.rawValue))?.membership() != .joined }
         let (missing, missingPolls, gone) = state.withLock { state -> ([RoomID], Set<RoomID>, [TaskHandle]) in
@@ -106,6 +108,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
             return (rooms.filter { state.handles[$0] == nil }, polls.subtracting(state.polls), gone)
         }
         for handle in gone { handle.cancel() }
+        var began: Set<RoomID> = []
         for id in rooms where missingPolls.contains(id) || missing.contains(id) {
             guard let room = try? client.getRoom(roomId: id.rawValue) else { continue }
             let (isNew, needsPolls) = state.withLock { ($0.handles[id] == nil, missingPolls.contains(id) && !$0.polls.contains(id)) }
@@ -114,6 +117,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 handles.append(listen(room, id, .roomMessage, .message))
                 handles.append(listen(room, id, .roomEncrypted, .encrypted))
                 handles.append(listen(room, id, .roomRedaction, .redaction))
+                began.insert(id)
             }
             let needsConfig = needsPolls && !state.withLock { $0.coinConfig.contains(id) }
             if needsPolls {
@@ -128,6 +132,7 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
                 if needsConfig { state.coinConfig.insert(id) }
             }
         }
+        return began
     }
 
     /// Rooms with a ledger also get the intent, settlement and coordinator listeners, so a ledger's events arrive live.
@@ -167,7 +172,21 @@ public final class MatrixMessageIndexSource: MessageIndexSourcePort {
         await follow(joined, polls: [])
     }
 
-    public func follow(_ rooms: [RoomID]) async { await follow(rooms, polls: Set(rooms.prefix(Self.pollRooms))) }
+    public func newestMessageTimes() async -> [RoomID: Date] {
+        guard let client = try? await session.signedInClient() else { return [:] }  // best-effort: a read; the caller falls back to a default and nothing changes
+        var result: [RoomID: Date] = [:]
+        for room in client.rooms() where room.membership() == .joined {
+            if Task.isCancelled { break }
+            guard let id = try? RoomID(room.id()), case .remote(let timestamp, _, _, _, .msgLike(let content)) = await room.latestEvent() else { continue }
+            switch content.kind {
+            case .message, .poll: result[id] = TimelineMapper.date(timestamp)
+            default: continue
+            }
+        }
+        return result
+    }
+
+    public func follow(_ rooms: [RoomID]) async -> Set<RoomID> { await follow(rooms, polls: Set(rooms.prefix(Self.pollRooms))) }
 
     private func listen(_ room: Room, _ id: RoomID, _ type: MessageLikeEventType, _ kind: Raw.Kind) -> TaskHandle {
         room.subscribeToMessageLikeEvents(eventType: type, listener: EventListener { [weak self] event in

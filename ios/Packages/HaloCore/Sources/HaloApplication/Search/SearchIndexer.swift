@@ -99,8 +99,8 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
         await source.followKnownRooms()
         historyTask = Task { [weak self] in
             guard let self else { return }
-            let joined = await self.rooms()
-            if !joined.isEmpty { await self.source.follow(joined) }
+            await self.noteNewestMessages()
+            await self.followJoinedRooms()
             await self.followCoinRooms()
             await self.waitInitialSettle()
             guard !Task.isCancelled else { return }
@@ -161,11 +161,23 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
 
     /// The set of joined rooms changed. An empty list is one that isn't loaded yet.
     public func roomsChanged() async {
-        let joined = await rooms()
-        guard !joined.isEmpty else { return }
-        await source.follow(joined)
+        guard await followJoinedRooms() else { return }
         nudge()
     }
+
+    /// False while the room list isn't loaded yet.
+    @discardableResult
+    private func followJoinedRooms() async -> Bool {
+        let joined = await rooms()
+        guard !joined.isEmpty else { return false }
+        // The history lane may have read a new room already, and what came between that and its listeners reached nobody.
+        missed.formUnion(await source.follow(joined))
+        return true
+    }
+
+    /// The SDK saves its sync token before the index hears of the response. Killed in between, the app never gets those messages from
+    /// sync again, and the next catch-up doesn't even name the room. The SDK's own store still knows them.
+    private func noteNewestMessages() async { newestAtStart = await source.newestMessageTimes() }
 
     /// A key backup was connected or keys were imported: messages without a key are asked for again at once.
     public func keysArrived() async {
@@ -207,6 +219,9 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
         if !events.isEmpty { operations.append(.live(events)) }
         let check = SearchIndexPolicy.roomsToCheck(batch)
         if !check.isEmpty { operations.append(.check(check.sorted { $0.rawValue < $1.rawValue })) }
+        // The index drops a check of a room whose first read is under way, and the end of a running check ends this one too; either
+        // may have asked the server before these messages were there. So the room is looked at again afterwards.
+        if let reading, check.contains(reading) { missed.insert(reading) }
         if !operations.isEmpty {
             hasWritten = true
             do {
@@ -224,7 +239,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
             } catch {
                 // What sync brought is gone from here: the rooms are read again from the server later.
                 log?.error("search: writing a sync response failed", error: error)
-                missed.formUnion(events.map(\.room))
+                missed.formUnion(check.union(events.map(\.room)))
             }
         }
         if batch.isCatchUp {
@@ -233,8 +248,22 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
         if !check.isEmpty { nudge() }
     }
 
-    /// Rooms whose messages couldn't be written.
+    /// Rooms that may lack messages, to be compared with the server before the next piece of work.
     private var missed: Set<RoomID> = []
+    /// The newest messages the SDK had when listening began, until the index could be asked about them.
+    private var newestAtStart: [RoomID: Date] = [:]
+    /// The room the history lane is reading.
+    private var reading: RoomID?
+
+    private func checkMissed() async {
+        if !newestAtStart.isEmpty, let lacking = try? await index.lacking(newestAtStart) {  // best-effort: asked again at the next step
+            newestAtStart = [:]
+            missed.formUnion(lacking)
+        }
+        let rooms = missed
+        guard !rooms.isEmpty, (try? await index.apply([.check(rooms.sorted { $0.rawValue < $1.rawValue })])) != nil else { return }  // best-effort: asked again at the next step
+        missed.subtract(rooms)
+    }
 
     /// Rooms left while the app wasn't listening.
     private func removeStaleRooms() async {
@@ -293,7 +322,7 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
             await refreshStatus(phase: .paused(pause))
             return .idle
         }
-        if !missed.isEmpty, (try? await index.apply([.check(missed.sorted { $0.rawValue < $1.rawValue })])) != nil { missed = [] }  // best-effort: the index repairs itself: the next pass redoes what is missing
+        await checkMissed()
         let joined = prioritized(await rooms())
         let work: SearchHistoryWork?
         do { work = try await index.nextWork(rooms: joined, limit: 1).first } catch {
@@ -308,6 +337,8 @@ public actor SearchIndexer: CardIndexRepairPort, CoinIndexRepairPort {
         await refreshStatus(phase: .indexing)
         let began = clock()
         hasWritten = true
+        reading = work.room
+        defer { reading = nil }
         do {
             try await perform(work)
             failures = 0
