@@ -141,9 +141,10 @@ struct RowView: View {
                 PlaceholderRowContent(row: row)
             case .state:
                 Text(row.text)
-                    .font(.footnote)
+                    .font(HaloTypography.captionEmphasis)
                     .multilineTextAlignment(.center)
-                    .haloBackdropCaption()
+                    .haloBackdropPill()
+                    .padding(.horizontal, HaloSpacing.s)
                     .frame(maxWidth: .infinity)
             case .marker:
                 HStack(spacing: HaloSpacing.s) {
@@ -175,7 +176,7 @@ struct RowView: View {
         .task(id: StatusRequest(owner: statusOwner, round: model.emojiStatuses?.round ?? 0)) {
             if let statusOwner { await model.emojiStatuses?.refresh(statusOwner) }
         }
-        .modifier(ThreadLinks(row: shown, onOpenThread: onOpenThread))
+        .modifier(ThreadLinks(row: shown, model: model, onOpenThread: onOpenThread))
         .sheet(isPresented: isPresented(.actions)) {
             MessageActionsSheet(
                 row: row,
@@ -231,43 +232,104 @@ struct RowView: View {
 // MARK: - Shallow Row Subviews
 // Kept as standalone `View` structs so SwiftUI type metadata stays shallow on iOS's 1 MB main-thread stack.
 
-/// The ways into a thread from the chat: above a stretch of replies in one, and under the message that started one.
+/// The ways into a thread from the chat: above a stretch of replies in one, and under the message that started one when its
+/// bubble doesn't hold the link itself (`ThreadRow`).
 private struct ThreadLinks: ViewModifier {
     let row: TimelineRow
+    let model: TimelineViewModel
     let onOpenThread: ((EventID) -> Void)?
+    @Environment(\.haloPaper) private var paper
+    @Environment(\.haloBubbleTheme) private var theme
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
+
+    private var bubbleHoldsLink: Bool {
+        row.holdsThreadRow(
+            style: .style(isOwn: row.style == .ownMessage, paper: paper, theme: theme, hasBackdrop: hasBackdrop),
+            showsKlipyMedia: model.showsKlipyMedia)
+    }
 
     func body(content: Content) -> some View {
         VStack(alignment: row.isOwn ? .trailing : .leading, spacing: HaloSpacing.xs) {
             if let onOpenThread, let root = row.threadRoot, row.startsThreadStretch {
-                link(String(localized: "In thread", bundle: .module)) { onOpenThread(root) }
+                link(String(localized: "In thread", bundle: .module), faces: []) { onOpenThread(root) }
                     .accessibilityIdentifier("in-thread")
             }
             content
-            if let onOpenThread, let eventID = row.eventID, row.threadReplies > 0 {
-                link(String(localized: "\(row.threadReplies) replies", bundle: .module)) { onOpenThread(eventID) }
+            if let onOpenThread, let eventID = row.eventID, row.threadReplies > 0, !bubbleHoldsLink {
+                link(String(localized: "\(row.threadReplies) replies", bundle: .module), faces: row.threadFaces) { onOpenThread(eventID) }
                     .accessibilityIdentifier("thread-replies")
             }
         }
     }
 
-    private func link(_ title: String, open: @escaping () -> Void) -> some View {
+    private func link(_ title: String, faces: [TimelineRow.ThreadFace], open: @escaping () -> Void) -> some View {
         Button(action: open) {
             // Not a `Label`: in a list its icon takes a whole column.
             HStack(spacing: HaloSpacing.xs) {
-                Image(systemName: "bubble.left.and.text.bubble.right").accessibilityHidden(true)
+                ThreadFaces(faces: faces, model: model)
                 Text(title)
             }
             .font(HaloTypography.captionEmphasis)
-            .foregroundStyle(HaloColor.accent)
+            .foregroundStyle(HaloColor.accentInk)
             .padding(.horizontal, HaloSpacing.s)
             .frame(minHeight: 30)
-            .background(HaloColor.accent.opacity(0.12), in: .capsule)
-            .haloBackdropChip(cornerRadius: HaloRadius.bubble)
+            .background(HaloColor.accent.opacity(0.12), in: .rect(cornerRadius: HaloRadius.bubble))
+            .haloBackdropBase(cornerRadius: HaloRadius.bubble)
         }
         .buttonStyle(.haloPress)
         // Someone else's bubble starts after the picture's column.
         .padding(.leading, !row.isOwn && (row.style == .message || row.style == .placeholder) ? SenderAvatar.messageSize + 6 : 0)
+        .accessibilityLabel(title)
         .accessibilityHint(String(localized: "Opens the thread", bundle: .module))
+    }
+}
+
+/// Who replied last, or a thread symbol when nobody is known.
+private struct ThreadFaces: View {
+    let faces: [TimelineRow.ThreadFace]
+    let model: TimelineViewModel
+
+    var body: some View {
+        if faces.isEmpty {
+            Image(systemName: "bubble.left.and.text.bubble.right").accessibilityHidden(true)
+        } else {
+            HStack(spacing: -6) {
+                ForEach(faces) { SenderAvatar(name: $0.name, ref: $0.avatar, model: model, size: 20) }
+            }
+        }
+    }
+}
+
+/// The last line of a text bubble that started a thread: opens it.
+private struct ThreadRow: View {
+    let row: TimelineRow
+    let model: TimelineViewModel
+    let open: () -> Void
+    @Environment(\.haloOnSolidBubble) private var onSolidBubble
+
+    var body: some View {
+        let title = String(localized: "\(row.threadReplies) replies", bundle: .module)
+        Button(action: open) {
+            HStack(spacing: HaloSpacing.s) {
+                ThreadFaces(faces: row.threadFaces, model: model)
+                Text(title)
+                Spacer(minLength: HaloSpacing.m)
+                Image(systemName: "chevron.forward").font(HaloTypography.captionEmphasis).accessibilityHidden(true)
+            }
+            .font(HaloTypography.senderName)
+            .foregroundStyle(onSolidBubble ? HaloColor.onPaperOwn : HaloColor.accentInk)
+            .padding(.horizontal, HaloSpacing.m)
+            .padding(.vertical, HaloSpacing.s)
+            .frame(minHeight: 44)
+            .overlay(alignment: .top) {
+                Rectangle().fill(HaloBubbleSecondaryInk()).opacity(0.25).frame(height: 1)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.haloPress)
+        .accessibilityLabel(title)
+        .accessibilityHint(String(localized: "Opens the thread", bundle: .module))
+        .accessibilityIdentifier("thread-replies")
     }
 }
 
@@ -289,7 +351,7 @@ private struct ReceiptButtonView: View {
     }
 }
 
-private struct MessageReactionBarView: View {
+struct MessageReactionBarView: View {
     let row: TimelineRow
     let model: TimelineViewModel
     let onReactionHaptic: () -> Void
@@ -306,23 +368,24 @@ private struct MessageReactionBarView: View {
                     } label: {
                         Text("\(chip.key) \(chip.count)")
                             .font(HaloTypography.captionEmphasis)
-                            .foregroundStyle(chip.reactedByMe ? HaloColor.accent : HaloColor.textPrimary)
+                            .foregroundStyle(chip.reactedByMe ? HaloColor.onAccent : HaloColor.textPrimary)
                             .padding(.horizontal, HaloSpacing.s)
                             .frame(minHeight: 30)
-                            .background(
-                                chip.reactedByMe ? HaloColor.accent.opacity(0.14) : HaloColor.textSecondary.opacity(0.12),
-                                in: .capsule
-                            )
+                            // Opaque, as it lies over the edge of the bubble.
+                            .background {
+                                RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
+                                    .fill(chip.reactedByMe ? HaloColor.accentInk : HaloColor.bgElevated)
+                                    .shadow(color: HaloColor.mediaBackdrop.opacity(0.18), radius: 1.5, y: 1)
+                            }
                             .overlay {
-                                if chip.reactedByMe || colorSchemeContrast == .increased {
-                                    Capsule()
+                                if !chip.reactedByMe {
+                                    RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
                                         .strokeBorder(
-                                            chip.reactedByMe ? HaloColor.accent : HaloColor.textSecondary.opacity(0.45),
-                                            lineWidth: HaloAccessibility.strokeWidth(base: 1, contrast: colorSchemeContrast, legibilityWeight: nil)
+                                            HaloColor.textSecondary.opacity(colorSchemeContrast == .increased ? 0.45 : 0.16),
+                                            lineWidth: HaloAccessibility.strokeWidth(base: 0.5, contrast: colorSchemeContrast, legibilityWeight: nil)
                                         )
                                 }
                             }
-                            .haloBackdropChip(cornerRadius: HaloRadius.bubble)
                     }
                     .buttonStyle(.haloPress)
                     .accessibilityAddTraits(chip.reactedByMe ? .isSelected : [])
@@ -463,6 +526,7 @@ private struct MessageTextBubbleView: View {
     let embedsSenderInsideBubble: Bool
     let embedsFooterInsideBubble: Bool
     let quotesInTextBubble: Bool
+    let onOpenThread: ((EventID) -> Void)?
     let onShowReaders: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -483,6 +547,13 @@ private struct MessageTextBubbleView: View {
         }
     }
 
+    /// Opens the thread this message started; `nil` when the bubble has no line for it.
+    private var openThread: (() -> Void)? {
+        guard let onOpenThread, let eventID = row.eventID, row.holdsThreadRow(style: style, showsKlipyMedia: model.showsKlipyMedia)
+        else { return nil }
+        return { onOpenThread(eventID) }
+    }
+
     private var usesBubbleColumn: Bool {
         embedsSenderInsideBubble || (row.reply != nil && quotesInTextBubble)
     }
@@ -492,7 +563,7 @@ private struct MessageTextBubbleView: View {
             BubbleBodyAndFooterLayout(
                 forceStacked: dynamicTypeSize.isAccessibilitySize || row.isEdited || model.translations.state(of: row) != nil || row.text.contains("\n") || row.richText != nil,
                 maxInlineTextWidth: horizontalSizeClass == .regular ? 220 : 110,
-                fillsProposedWidth: usesBubbleColumn
+                fillsProposedWidth: usesBubbleColumn || openThread != nil
             ) {
                 words
                 MessageFooterMetadataView(row: row, model: model, onShowReaders: onShowReaders)
@@ -513,29 +584,42 @@ private struct MessageTextBubbleView: View {
         }
     }
 
+    private var paddedContent: some View {
+        Group {
+            if usesBubbleColumn {
+                ReplyBubbleColumn(spacing: 3, fillsProposedWidth: openThread != nil) {
+                    if embedsSenderInsideBubble, let sender = row.sender {
+                        SenderNameLabel(name: sender, ink: AnyShapeStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark)))
+                            .font(HaloTypography.senderName)
+                            .timelineMetadata()
+                    }
+                    if let reply = row.reply, quotesInTextBubble {
+                        ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
+                    }
+                    bodyAndFooter
+                }
+            } else {
+                bodyAndFooter
+            }
+        }
+        .padding(.horizontal, style == .bare ? HaloSpacing.xs : HaloSpacing.m)
+        .padding(.top, style == .bare ? HaloSpacing.xxs : (embedsSenderInsideBubble ? 7 : HaloSpacing.s))
+        .padding(.bottom, style == .bare ? HaloSpacing.xxs : (embedsFooterInsideBubble ? 7 : HaloSpacing.s))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Group {
-                if usesBubbleColumn {
-                    ReplyBubbleColumn(spacing: 3) {
-                        if embedsSenderInsideBubble, let sender = row.sender {
-                            SenderNameLabel(name: sender, ink: AnyShapeStyle(AvatarTint.senderColor(for: sender, dark: colorScheme == .dark)))
-                                .font(HaloTypography.senderName)
-                                .timelineMetadata()
-                        }
-                        if let reply = row.reply, quotesInTextBubble {
-                            ReplyQuoteCard(reply: reply) { Task { await model.navigation.jumpToReplyOriginal(from: row) } }
-                        }
-                        bodyAndFooter
+                if let openThread {
+                    ReplyBubbleColumn(spacing: 0) {
+                        paddedContent
+                        ThreadRow(row: row, model: model, open: openThread)
                     }
                 } else {
-                    bodyAndFooter
+                    paddedContent
                 }
             }
             .haloTextBubbleInks(style)
-            .padding(.horizontal, style == .bare ? HaloSpacing.xs : HaloSpacing.m)
-            .padding(.top, style == .bare ? HaloSpacing.xxs : (embedsSenderInsideBubble ? 7 : HaloSpacing.s))
-            .padding(.bottom, style == .bare ? HaloSpacing.xxs : (embedsFooterInsideBubble ? 7 : HaloSpacing.s))
             .haloHuggingMaxWidth(horizontalSizeClass == .regular ? HaloLayout.textBubbleMaxWidth : nil)
             .background(fill, in: bubbleCorners.shape)
             .haloBackdropBase(corners: bubbleCorners)
@@ -685,6 +769,7 @@ private struct MessageMediaAndCardStack: View {
     let embedsSenderInsideTextBubble: Bool
     let embedsFooterInsideTextBubble: Bool
     let quotesInTextBubble: Bool
+    let onOpenThread: ((EventID) -> Void)?
     let onOpenPhoto: ((String) -> Void)?
     let onShowReaders: () -> Void
 
@@ -860,6 +945,7 @@ private struct MessageMediaAndCardStack: View {
                     embedsSenderInsideBubble: embedsSenderInsideTextBubble,
                     embedsFooterInsideBubble: embedsFooterInsideTextBubble,
                     quotesInTextBubble: quotesInTextBubble,
+                    onOpenThread: onOpenThread,
                     onShowReaders: onShowReaders
                 )
             }
@@ -991,6 +1077,15 @@ private struct MessageRowContent: View {
             && (hasEmbeddedSurface || row.badgeNotice != nil || hasTextBubble)
     }
 
+    /// How far reactions reach over the message: no more than the free edge under its last line.
+    private static let reactionOverlap: CGFloat = 7
+
+    /// Reactions sit on the edge of what they belong to, unless the message ends in bare text or emoji they would cover.
+    private var reactionsOverlap: Bool {
+        guard hasEmbeddedSurface, !(hasFooterMetadata && !embedsFooterInsideContent) else { return false }
+        return !(hasTextBubble && row.style == .message && avatarLeadsRun)
+    }
+
     private var quotesInTextBubble: Bool {
         row.quotesReplyInTextBubble(showsKlipyMedia: model.showsKlipyMedia)
     }
@@ -1043,6 +1138,7 @@ private struct MessageRowContent: View {
                         embedsSenderInsideTextBubble: embedsSenderInsideContent && hasTextBubble && !hasNonTextContentAbove,
                         embedsFooterInsideTextBubble: embedsFooterInsideContent && hasTextBubble,
                         quotesInTextBubble: quotesInTextBubble,
+                        onOpenThread: onOpenThread,
                         onOpenPhoto: onOpenPhoto,
                         onShowReaders: onShowReaders
                     )
@@ -1084,6 +1180,8 @@ private struct MessageRowContent: View {
             if !row.reactions.isEmpty {
                 MessageReactionBarView(row: row, model: model, onReactionHaptic: onReactionHaptic)
                     .padding(.leading, row.style == .message ? SenderAvatar.messageSize + 6 : 0)
+                    .padding(.horizontal, reactionsOverlap ? 10 : 0)
+                    .padding(.top, reactionsOverlap ? -(HaloSpacing.xs + Self.reactionOverlap) : 0)
                     .allowsHitTesting(!(isStack && model.selection.isSelecting))
             }
         }
@@ -1267,47 +1365,78 @@ public extension EnvironmentValues {
     @Entry var unlockMessages: (@MainActor (UnreadableMessage.Action) -> Void)?
 }
 
-private struct PlaceholderRowContent: View {
+struct PlaceholderRowContent: View {
     let row: TimelineRow
+    @Environment(\.hasRoomBackdrop) private var hasBackdrop
     @Environment(\.unlockMessages) private var unlockMessages
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var corners: HaloBubbleCorners {
+        .grouped(isOwn: row.isOwn, continuesRun: row.continuesRun, endsRun: row.endsRun)
+    }
+
+    /// Lets a little of a chat picture through, so it reads as what is left of a message rather than as one.
+    private var fill: AnyShapeStyle {
+        guard hasBackdrop else { return AnyShapeStyle(HaloBubbleFill(isOwn: false)) }
+        let opaque = reduceTransparency || contrast == .increased
+        return AnyShapeStyle(HaloColor.bgElevated.opacity(opaque ? 1 : RoomBackdropChip.opacity))
+    }
 
     var body: some View {
-        // A deleted, unreadable or unknown message still belongs to its sender: a quiet outlined bubble on their side,
-        // aligned with the incoming avatar column when from someone else.
+        // A deleted, unreadable or unknown message still belongs to its sender: a quiet bubble on their side, in the shape of
+        // the message it stands for, aligned with the incoming avatar column when from someone else.
         HStack(alignment: .top, spacing: 6) {
             if !row.isOwn { Color.clear.frame(width: SenderAvatar.messageSize, height: 1) }
             VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 2) {
                 if !row.isOwn, !row.continuesRun, let sender = row.sender { SenderNameLabel(name: sender, ink: AnyShapeStyle(.foreground)).font(HaloTypography.senderName).haloBackdropCaption().timelineMetadata() }
                 explanation
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .overlay(RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous).strokeBorder(HaloColor.textSecondary.opacity(0.4)))
+                    .padding(.horizontal, HaloSpacing.m)
+                    .padding(.vertical, HaloSpacing.s)
+                    .background(fill, in: corners.shape)
+                    .haloContrastBorder(corners: corners)
             }
             .frame(maxWidth: .infinity, alignment: row.isOwn ? .trailing : .leading)
         }
         .padding(row.isOwn ? .leading : .trailing, 48)
     }
 
-    @ViewBuilder private var explanation: some View {
-        let label = Label(row.text, systemImage: RowView.placeholderSymbol(row.placeholder))
-            .font(.footnote).italic().haloBackdropCaption()
+    private var explanation: some View {
+        // The button stands beside the words, or under them once large text leaves no room.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: HaloSpacing.s)) : AnyLayout(HStackLayout(spacing: HaloSpacing.s))
+        return layout {
+            // Not a `Label`: in a list it reserves a wide column for its icon.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: RowView.placeholderSymbol(row.placeholder)).font(.footnote).accessibilityHidden(true)
+                Text(row.text).font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)  // beside the button it would be cut off instead of wrapping
+                if row.endsRun, row.unlockAction == nil, let time = row.time {
+                    Text(time).font(.caption2).monospacedDigit().fixedSize().timelineMetadata()
+                }
+            }
+            .foregroundStyle(HaloColor.textSecondary)
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier(row.unreadable == nil ? "placeholder-message" : "unreadable-message")
-        if let action = row.unlockAction, let unlockMessages {
-            VStack(alignment: row.isOwn ? .trailing : .leading, spacing: 0) {
-                label
+            if let action = row.unlockAction, let unlockMessages {
                 Button { unlockMessages(action) } label: {
                     Text(Self.title(of: action))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(HaloColor.accent)
-                        .frame(minWidth: 44, minHeight: 44, alignment: row.isOwn ? .trailing : .leading)
+                        .font(HaloTypography.senderName)
+                        .foregroundStyle(HaloColor.accentInk)
+                        .padding(.horizontal, HaloSpacing.m)
+                        .frame(minHeight: 32)
+                        .background(HaloColor.accent.opacity(0.14), in: .capsule)
+                        .fixedSize()
+                        .padding(.vertical, 6)  // 44 pt to tap
                         .contentShape(.rect)
                 }
                 .buttonStyle(.haloPress)
                 .accessibilityLabel(Self.spokenTitle(of: action))
                 .accessibilityIdentifier("unlock-messages")
-                .padding(.bottom, -6)
+                .padding(.vertical, -6)
+                .padding(.trailing, -6)
             }
-        } else {
-            label
         }
     }
 

@@ -29,10 +29,6 @@ struct NotificationTarget: Sendable {
     let event: EventID?
     /// The thread the message is in; `nil` opens the chat.
     var thread: EventID?
-
-    func open(in router: inout ChatsRouter) {
-        if let thread { router.openThread(room: room, rootEvent: thread, focus: event) } else { router.openRoom(room, focus: event) }
-    }
 }
 
 /// An action tapped on a notification.

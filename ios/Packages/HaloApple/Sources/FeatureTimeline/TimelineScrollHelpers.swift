@@ -152,6 +152,18 @@ enum ViewportEdgeFollow {
     }
 }
 
+/// Keeps the newest message in place when the content's height changes: a message arriving, an older one growing (an edit, a
+/// reaction, a picture), estimated row heights becoming real. Answered by SwiftUI's geometry callback, the correction came a
+/// frame after the change, and for that frame the newest messages were behind the composer.
+enum ContentEndFollow {
+    /// The content offset that shows the content's end again, or `nil` when it wasn't shown before or still is.
+    static func offset(from old: TimelineViewport, to new: TimelineViewport) -> Double? {
+        guard old.isAtBottom, abs(new.containerWidth - old.containerWidth) < 0.5,
+              abs(new.contentHeight - old.contentHeight) > 0.01 else { return nil }
+        return abs(new.bottomOffset - new.offsetY) > 0.01 ? new.bottomOffset : nil
+    }
+}
+
 /// The row a reader was at when another page covered the chat, so the same row is shown on return.
 ///
 /// Older history also arrives while the chat is covered: Room info loads it to find the chat's photos, and both share the
@@ -349,10 +361,13 @@ final class TimelineScrollViewHandle {
     private weak var found: UIScrollView?
     weak var locator: TimelineScrollViewLocator.LocatorView?
     private var observer: EdgeObserver?
+    private var contentObservation: NSKeyValueObservation?
     /// The viewport as last seen, the baseline of `ViewportEdgeFollow`; kept current while scrolling too.
     private var last: TimelineViewport?
     /// Whether the edge rule applies now: the room has landed and nothing is scrolling the list.
     var followsEdge = false
+    /// Whether the list follows the newest message now (`ContentEndFollow`).
+    var followsEnd = false
     /// Whether the room hugs the composer while it is short: no earlier history to load (`ViewportEdgeFollow`).
     var bottomAligned = false
 
@@ -363,11 +378,29 @@ final class TimelineScrollViewHandle {
             last = nil
             observer?.removeFromSuperview()
             observer = nil
+            contentObservation = nil
         }
         return found
     }
 
     var offsetY: Double? { scrollView.map { Double($0.contentOffset.y) } }
+
+    /// Leaves what the list shows now on top of it for `duration`, while other rows are placed underneath. Touches pass through.
+    func keepPicture(for duration: Duration) {
+        guard let scrollView, let container = scrollView.superview,
+              let picture = scrollView.snapshotView(afterScreenUpdates: false) else { return }
+        picture.frame = scrollView.frame
+        picture.isUserInteractionEnabled = false
+        picture.accessibilityElementsHidden = true
+        container.insertSubview(picture, aboveSubview: scrollView)
+        // The rows underneath show through a picture without a background (the chat's wallpaper is behind the list).
+        scrollView.alpha = 0
+        Task {
+            try? await Task.sleep(for: duration)
+            scrollView.alpha = 1
+            picture.removeFromSuperview()
+        }
+    }
 
     /// Ends a fling or a running scroll animation where it is.
     func stopScrolling() {
@@ -435,6 +468,10 @@ final class TimelineScrollViewHandle {
             scroll.addSubview(watch)
             watch.frame = CGRect(x: 0, y: 0, width: 1, height: scroll.bounds.height)
             observer = watch
+            // Told within the layout pass that changes the height, before it is drawn.
+            contentObservation = scroll.observe(\.contentSize) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.contentChanged() }
+            }
         }
         let now = TimelineViewport(scroll)
         guard followsEdge, let old = last,
@@ -448,6 +485,12 @@ final class TimelineScrollViewHandle {
         // cleanly across frames instead of being discarded on every layout pass.
         if abs(updated.offsetY - target) <= 1 { updated.offsetY = target }
         last = updated
+    }
+
+    private func contentChanged() {
+        guard followsEnd, let scroll = scrollView, let old = last,
+              let target = ContentEndFollow.offset(from: old, to: TimelineViewport(scroll)) else { return }
+        setOffsetY(target)
     }
 
     /// A 1-pt wide, invisible view resized with the scroll view (autoresizing), so UIKit tells it about every change of the

@@ -613,6 +613,40 @@ struct TimelineViewModelTests {
         #expect(vm.navigation.landingRow == nil)
     }
 
+    @Test("the \"New messages\" line shows in a chat opened normally, not in one a notification opened at its message")
+    func newMessagesLine() async throws {
+        let marker = TimelineItem(id: TimelineItemID("marker"), content: .virtual(.readMarker))
+        for fromNotification in [false, true] {
+            let vm = TimelineViewModel(
+                coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")),
+                locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
+            if fromNotification { await vm.navigation.goTo(try EventID("$c"), isNew: true) }
+            vm.apply(.live(TimelineCoordinator.Snapshot(
+                items: [timed("a", 10), marker, timed("c", 30)], isPaginating: false, reachedStart: true, paginationError: nil)))
+            guard case .live(let rows, _, _, _) = vm.content else { Issue.record("not live"); return }
+            #expect(rows.contains { $0.style == .marker } == !fromNotification)
+        }
+    }
+
+    @Test("a message arriving while the newest one is in view brings no \"New messages\" line; scrolled up, it does")
+    func newMessagesLineInOpenChat() throws {
+        let marker = TimelineItem(id: TimelineItemID("marker"), content: .virtual(.readMarker))
+        for atBottom in [true, false] {
+            let vm = TimelineViewModel(
+                coordinator: TimelineCoordinator(port: FakeTimelinePort(), room: try RoomID("!r:x.org")),
+                locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
+            func showsLine(_ items: [TimelineItem]) -> Bool {
+                vm.apply(.live(TimelineCoordinator.Snapshot(items: items, isPaginating: false, reachedStart: true, paginationError: nil)))
+                guard case .live(let rows, _, _, _) = vm.content else { return false }
+                return rows.contains { $0.style == .marker }
+            }
+            #expect(!showsLine([timed("a", 10)]))
+            vm.navigation.landingShown()
+            vm.navigation.setAtBottom(atBottom)
+            #expect(showsLine([timed("a", 10), marker, timed("c", 30)]) == !atBottom)
+        }
+    }
+
     @Test("the first unread message stays marked for the whole visit, and nothing is marked when all is read or the position is unknown (FR-4)")
     func unreadMarker() throws {
         func make(_ readThrough: Date?) throws -> TimelineViewModel {
@@ -1042,6 +1076,7 @@ struct TimelineViewModelTests {
         vm.navigation.clearHighlight()
         vm.navigation.setAtBottom(true)
         while shown(vm).count < 3 { await Task.yield() }
+        #expect(vm.navigation.offersNewest(bottomVisible: true), "the end of an excerpt is not the newest message")
         for _ in 0..<1_000 { await Task.yield() }
         #expect(receipts.receipts.isEmpty)
         vm.navigation.setAtBottom(true)
@@ -1063,6 +1098,43 @@ struct TimelineViewModelTests {
         #expect(await vm.navigation.jump(toEvent: try EventID("$mid")))
         #expect(vm.navigation.jumpRequest == "mid" && vm.navigation.jumpError == nil)
         #expect(await !vm.navigation.jump(toEvent: try EventID("$gone")) && vm.navigation.jumpError != nil)
+    }
+
+    @Test("a notification's message that hadn't synced yet is the newest: the live timeline comes back once the highlight fades, and it counts as read", .timeLimit(.minutes(1)))
+    func focusedJumpToNewestReturnsToLive() async throws {
+        let room = try RoomID("!r:x.org")
+        let ann = try UserID("@ann:x.org")
+        func msg(_ id: String, ts: TimeInterval) throws -> TimelineItem {
+            TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
+                eventID: try EventID("$\(id)"), sender: ann, senderName: "Ann", timestamp: Date(timeIntervalSince1970: ts), isOwn: false, kind: .text(id, isEdited: false))))
+        }
+        let port = FakeTimelinePort(), receipts = FakeReadMarkerPort()
+        port.addRoom(room, items: [try msg("cached", ts: 50)])
+        port.addFocus(try EventID("$pushed"), in: room, items: [try msg("cached", ts: 50), try msg("pushed", ts: 100)])
+        let vm = TimelineViewModel(
+            coordinator: TimelineCoordinator(port: port, room: room), receipts: ReadReceiptCoordinator(port: receipts), room: room, dwell: .zero, sleep: { _ in })
+        vm.navigation.initialEvent = try EventID("$pushed")
+        await vm.start()
+        while vm.lastRowID != "cached" { await Task.yield() }
+        vm.navigation.landingShown()
+        while vm.navigation.jumpRequest == nil { await Task.yield() }
+        #expect(vm.navigation.isFocused && vm.lastRowID == "pushed")
+        #expect(!vm.navigation.offersNewest(bottomVisible: false), "not while the list is being placed")
+        try port.emit(.append([try msg("pushed", ts: 100)]), in: room)  // sync catches up
+        // The list reports its end only once, while the message is still highlighted.
+        vm.navigation.jumpHandled()
+        vm.navigation.setAtBottom(true)
+        #expect(!vm.navigation.offersNewest(bottomVisible: true), "already at the newest message")
+        vm.navigation.clearHighlight()
+        #expect(vm.navigation.isFocused && !vm.navigation.offersNewest(bottomVisible: true), "nor before the live timeline is back")
+        #expect(vm.navigation.offersNewest(bottomVisible: false), "scrolled up")
+        while vm.navigation.isFocused { await Task.yield() }
+        while vm.lastRowID != "pushed" { await Task.yield() }
+        #expect(vm.navigation.isAtBottom && vm.navigation.newSinceDetached == 0)
+        guard case .live(let rows, _, _, _) = vm.content, let last = rows.last else { Issue.record("not live"); return }
+        vm.rowVisibility(last, isVisible: true)
+        while receipts.receipts.isEmpty { await Task.yield() }
+        #expect(port.openSessions(in: room) == 1)
     }
 
     @Test("opening a file downloads it into a temporary folder, shows it, and deleting it again on close; big files are refused")

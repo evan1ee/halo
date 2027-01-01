@@ -182,7 +182,9 @@ struct RootView: View {
                     .navigationTitle("")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-                    .searchable(text: $searchModel.query, isPresented: $searchPresented, prompt: Self.isPad ? "Search" : "Search chats & messages")  // the iPad sidebar is too narrow for the long prompt at large text sizes
+                    // On iPhone the field waits above the list until it is pulled down (founder 2027-01-01: not at the bottom).
+                    .searchable(text: $searchModel.query, isPresented: $searchPresented, placement: Self.isPad ? .automatic : .navigationBarDrawer(displayMode: .automatic), prompt: Self.isPad ? "Search" : "Search chats & messages")  // the iPad sidebar is too narrow for the long prompt at large text sizes
+                    .haloSearchHiddenUntilPulled(!Self.isPad)
                     .onSubmit(of: .search) { searchModel.submit() }
                     .task {
                         await searchModel.start()
@@ -557,8 +559,8 @@ struct RootView: View {
         }
         .modifier(AppLockModifier(root: root))
         .task {
-            PushDelegate.onNotificationTap = { $0.open(in: &router) }
-            shell.takePendingOpen()?.open(in: &router)
+            PushDelegate.onNotificationTap = { open($0) }
+            if let target = shell.takePendingOpen() { open(target) }
             root.shareHandoff.onSent = { room in router.openRoom(room) }
             await root.begin()
         }
@@ -633,10 +635,10 @@ struct RootView: View {
         }
         .modifier(MatrixLinksModifier(
             root: root,
-            openRoom: { room, event in router.openRoom(room, focus: event) },
+            openRoom: { openRoom($0, at: $1) },
             previewRoom: { address, event in sheets.present(.roomPreview(root.makeRoomPreview(address: address, focusEvent: event))) }))
         .onChange(of: router) { _, new in root.savedNavigation = new }  // kept while another account is on screen
-        .modifier(RootSheetsModifier(root: root, shell: shell, sheets: $sheets, openRoom: { router.openRoom($0, focus: $1) }, openOrPreviewRoom: { openOrPreviewRoom($0) }))
+        .modifier(RootSheetsModifier(root: root, shell: shell, sheets: $sheets, openRoom: { openRoom($0, at: $1) }, openOrPreviewRoom: { openOrPreviewRoom($0) }))
         .sheet(isPresented: $showingQuickSwitcher) {
             QuickSwitcherView(items: quickSwitcherItems)
         }
@@ -764,10 +766,23 @@ struct RootView: View {
     /// Goes to a message of `room` from its details: in the chat under them, or in a chat opened for it.
     private func showInChat(_ room: RoomID, _ event: EventID) {
         router.closeRoomInfo(room)
-        if case .room(room, _) = router.path.last {
-            pendingJump = PendingRoomJump(room: room, event: event)
+        openRoom(room, at: event)
+    }
+
+    /// Opens `room`, at `event` if given. The chat that is already on screen keeps its timeline when its route changes, so it
+    /// is asked to go there instead.
+    private func openRoom(_ room: RoomID, at event: EventID?, isNew: Bool = false) {
+        let isOpen = if case .room(room, _) = router.path.last { true } else { false }
+        // A new screen gets its message from the route, but not that it may still be on its way.
+        if let event, isOpen || isNew { pendingJump = PendingRoomJump(room: room, event: event, isNew: isNew) }
+        if !isOpen { router.openRoom(room, focus: event) }
+    }
+
+    private func open(_ target: NotificationTarget) {
+        if let thread = target.thread {
+            router.openThread(room: target.room, rootEvent: thread, focus: target.event)
         } else {
-            router.openRoom(room, focus: event)
+            openRoom(target.room, at: target.event, isNew: true)
         }
     }
 

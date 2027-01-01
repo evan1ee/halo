@@ -205,7 +205,7 @@ struct TimelineScreen: View {
         .onChange(of: pendingJump, initial: true) { _, target in
             guard let target, target.room == room else { return }
             pendingJump = nil
-            Task { await model.navigation.jump(toEvent: target.event) }
+            Task { await model.navigation.goTo(target.event, isNew: target.isNew) }
         }
         .background {
             ScreenAppearance { onScreen in
@@ -222,8 +222,10 @@ struct TimelineScreen: View {
     }
 }
 
-/// A message to go to in a chat that is already open, set by a page over it.
+/// A message to go to in a chat that is already open: from a page over it, a notification or a link.
 struct PendingRoomJump: Equatable {
     let room: RoomID
     let event: EventID
+    /// A notification's message may not have synced yet.
+    var isNew = false
 }

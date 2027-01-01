@@ -19,11 +19,13 @@ class HaloUITestCase: XCTestCase {
     @MainActor
     func audit(_ app: XCUIApplication, screen: String = "", includeTextSize: Bool = false) throws {
         var failures: [String] = []
-        // iOS 26 floats the search field over the bottom of the chat list and blurs the strip around it, so the text of a
+        // iOS 26 floats a search field it places itself over the bottom of a list and blurs the strip around it, so the text of a
         // row resting under it is measured through system glass. That row passes once scrolled up; only contrast findings
         // for text reaching the field's top edge are skipped (founder decision, 2026-11-22).
         let searchField = app.searchFields.firstMatch
-        let glassTop = searchField.exists ? searchField.frame.minY : .infinity
+        // The chat list's own field is at the top on iPhone: nothing below that one is under glass.
+        let isAtBottom = searchField.exists && searchField.frame.minY > app.frame.midY
+        let glassTop = isAtBottom ? searchField.frame.minY : .infinity
         // D96 (amended 2026-11-30): the same glass rule at the top. Text scrolled under the navigation bar's / toolbar's glass is
         // measured through it, so a contrast finding whose element reaches above the bottom of the top bar is skipped. These
         // screens draw no bar background, so the bottom is the lowest of the navigation bar and its buttons.
@@ -328,7 +330,7 @@ class HaloUITestCase: XCTestCase {
     /// dev homeserver and reused afterwards, so the keyboard checks don't depend on whatever the account's rooms hold.
     /// Skips when the homeserver settings (`HALO_UI_TEST_*`) aren't given.
     static func fixtureRoom(named name: String, messages count: Int, invitingPeer: Bool = false, encrypted: Bool = false,
-                                    location: Bool = false, threadReplies: Int = 0) async throws {
+                                    location: Bool = false, threadReplies: Int = 0, linkToFirst: Bool = false) async throws {
         let env = ProcessInfo.processInfo.environment
         // On a phone the test runner may have no Local Network access: `scripts/ui-fixtures.py prepare` makes these rooms from the Mac.
         if env["HALO_UI_TEST_FIXTURES"] == "prepared" { return }
@@ -385,6 +387,11 @@ class HaloUITestCase: XCTestCase {
             _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
                                body: ["msgtype": "m.text", "body": "\(name) reply \(index)", "m.relates_to": relation])
         }
+        if linkToFirst, let first {
+            _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
+                               body: ["msgtype": "m.text", "body": "Back to the start", "format": "org.matrix.custom.html",
+                                      "formatted_body": "<a href=\"https://matrix.to/#/\(encoded(room))/\(encoded(first))\">Back to the start</a>"])
+        }
         if location {
             _ = try await call("PUT", "/_matrix/client/v3/rooms/\(encoded(room))/send/m.room.message/\(UUID().uuidString)", token: token,
                                body: ["msgtype": "m.location", "body": "Ferry Building", "geo_uri": "geo:37.7955,-122.3937"])
@@ -405,7 +412,7 @@ class HaloUITestCase: XCTestCase {
         }
         guard row.waitForExistence(timeout: 30) else { throw XCTSkip("The signed-in account doesn't have the room \(name).") }
         closeLateWhatsNew(app)
-        // A row behind the search field at the bottom still counts as hittable, and a tap there lands in the field.
+        // A row under the fade at the bottom still counts as hittable.
         for _ in 0..<4 where !row.isHittable || row.frame.maxY > app.frame.height * 0.85 { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
         row.tap()
         let composer = app.buttons["sticker-button"]
@@ -414,6 +421,18 @@ class HaloUITestCase: XCTestCase {
         XCTAssertTrue(composer.waitForExistence(timeout: 8), "\(name): the room opens with its composer")
         _ = app.staticTexts["settle"].waitForExistence(timeout: 1.5)
         closeLateWhatsNew(app)
+    }
+
+    /// The chat list's search field, pulled into view: on iPhone it is hidden until the list is pulled down.
+    @MainActor
+    func chatSearchField(_ app: XCUIApplication) -> XCUIElement {
+        let field = app.searchFields.firstMatch
+        for _ in 0..<15 where !(field.exists && field.isHittable) {
+            app.collectionViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: app.collectionViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            _ = field.waitForExistence(timeout: 1)
+        }
+        return field
     }
 
     /// The drawn message whose text contains `text`.

@@ -4,6 +4,20 @@ import Testing
 
 @Suite("PrependedAnchor")
 struct PrependedAnchorTests {
+    @Test("the newest message stays in place when something above it grows, and nothing moves for a reader of older ones")
+    func contentEndFollow() {
+        func viewport(offset: Double, content: Double, width: Double = 390) -> TimelineViewport {
+            TimelineViewport(offsetY: offset, contentHeight: content, containerWidth: width, containerHeight: 800, topInset: 100, bottomInset: 90)
+        }
+        let atEnd = viewport(offset: 1_290, content: 2_000)
+        #expect(ContentEndFollow.offset(from: atEnd, to: viewport(offset: 1_290, content: 2_070)) == 1_360)
+        #expect(ContentEndFollow.offset(from: atEnd, to: viewport(offset: 1_290, content: 1_950)) == 1_240)
+        #expect(ContentEndFollow.offset(from: atEnd, to: viewport(offset: 1_360, content: 2_070)) == nil, "already there")
+        #expect(ContentEndFollow.offset(from: atEnd, to: atEnd) == nil)
+        #expect(ContentEndFollow.offset(from: viewport(offset: 900, content: 2_000), to: viewport(offset: 900, content: 2_070)) == nil, "scrolled up")
+        #expect(ContentEndFollow.offset(from: atEnd, to: viewport(offset: 1_290, content: 1_500, width: 844)) == nil, "rotated")
+    }
+
     @Test("re-anchors to the previous first row when older pages prepend while scrolled up")
     func prependsWhileScrolledUp() {
         let rows = ["older-1", "older-2", "prev-first", "newer-1"]

@@ -15,10 +15,10 @@ struct ThreadMarkerRowTests {
             locale: Locale(identifier: "en_US"), timeZone: TimeZone(identifier: "UTC") ?? .gmt)
     }
 
-    private func message(_ id: String, in root: String? = nil, summary: Int = 0) throws -> TimelineItem {
+    private func message(_ id: String, in root: String? = nil, summary: Int = 0, kind: TimelineEventKind? = nil) throws -> TimelineItem {
         TimelineItem(id: TimelineItemID(id), content: .event(TimelineEvent(
             eventID: try EventID("$\(id)"), sender: try UserID("@a:x.org"), senderName: "Ann", timestamp: Date(timeIntervalSince1970: 60),
-            isOwn: false, kind: .text(id, isEdited: false), threadRoot: try root.map { try EventID("$\($0)") }, threadReplies: summary)))
+            isOwn: false, kind: kind ?? .text(id, isEdited: false), threadRoot: try root.map { try EventID("$\($0)") }, threadReplies: summary)))
     }
 
     private func rows(_ model: TimelineViewModel, _ items: [TimelineItem], focus: EventID? = nil) -> [TimelineRow] {
@@ -60,5 +60,29 @@ struct ThreadMarkerRowTests {
     func insideThread() throws {
         let rows = rows(try model(threadRoot: try EventID("$a")), [try message("a", summary: 1), try message("a1", in: "a")])
         #expect(rows.allSatisfy { $0.threadReplies == 0 && !$0.startsThreadStretch })
+    }
+
+    @Test("the root shows who replied when replies are loaded, and only its count when they aren't")
+    func faces() throws {
+        let loaded = rows(try model(), [try message("a"), try message("a1", in: "a"), try message("a2", in: "a")])
+        #expect(loaded[0].threadFaces.map(\.name) == ["Ann"] && loaded[1].threadFaces.isEmpty)
+        let excerpt = rows(try model(), [try message("a", summary: 7)], focus: try EventID("$a"))
+        #expect(excerpt[0].threadReplies == 7 && excerpt[0].threadFaces.isEmpty)
+    }
+
+    @Test("a text bubble holds the way into its thread; a message without one has it below")
+    func placement() throws {
+        let root = rows(try model(), [try message("a"), try message("a1", in: "a")])
+        #expect(root[0].holdsThreadRow(style: .filled, showsKlipyMedia: true) && root[0].holdsThreadRow(style: .solid, showsKlipyMedia: true))
+        #expect(!root[0].holdsThreadRow(style: .bare, showsKlipyMedia: true), "text straight on the page")
+        #expect(!root[1].holdsThreadRow(style: .filled, showsKlipyMedia: true), "no replies")
+        let emoji = rows(try model(), [try message("🎉"), try message("e1", in: "🎉")])
+        #expect(emoji[0].threadReplies == 1 && !emoji[0].holdsThreadRow(style: .filled, showsKlipyMedia: true))
+    }
+
+    @Test("a deleted message still says when it was sent")
+    func deletedTime() throws {
+        let row = try #require(rows(try model(), [try message("gone", kind: .redacted)]).first)
+        #expect(row.style == .placeholder && row.time != nil)
     }
 }

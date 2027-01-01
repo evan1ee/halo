@@ -351,11 +351,12 @@ public extension View {
     ///
     /// On verified scenes it draws nothing (avoiding boxy white rectangles); on photos it draws a translucent
     /// `BgPrimary` pill so `HaloColor.textSecondary` stays readable over any picture. It never changes the layout.
-    func haloBackdropChip(cornerRadius: CGFloat = HaloRadius.small) -> some View {
+    /// It reaches a little past the content, so content with a fill or outline of its own takes `haloBackdropBase` instead.
+    func haloBackdropChip(cornerRadius: CGFloat = HaloRadius.bubble) -> some View {
         modifier(BackdropChipModifier(cornerRadius: cornerRadius))
     }
 
-    /// A subtle frosted capsule for floating date dividers (`Today`, `Yesterday`) over any backdrop.
+    /// A soft pill for date dividers (`Today`, `Yesterday`) and room notices over any backdrop.
     /// Never changes layout size.
     func haloBackdropPill() -> some View {
         modifier(BackdropPillModifier())
@@ -452,15 +453,17 @@ private struct BackdropChipModifier: ViewModifier {
         let fillOpacity = opaque
             ? 1.0
             : (effective == .graphic ? RoomBackdropChip.graphicOpacity(dark: colorScheme == .dark) : RoomBackdropChip.opacity)
+        // A single line comes out as a capsule; a capsule around several lines would cut into their corners.
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content.background {
             if effective == .photo || effective == .graphic {
-                Capsule()
+                shape
                     .fill(opaque ? AnyShapeStyle(HaloColor.bgPrimary) : AnyShapeStyle(.ultraThinMaterial))
                     .overlay {
-                        Capsule().fill(HaloColor.bgPrimary.opacity(fillOpacity))
+                        shape.fill(HaloColor.bgPrimary.opacity(fillOpacity))
                     }
                     .overlay {
-                        Capsule().strokeBorder(HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.14), lineWidth: 0.5)
+                        shape.strokeBorder(HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.14), lineWidth: 0.5)
                     }
                     .padding(.horizontal, -HaloSpacing.s)
                     .padding(.vertical, -1.5)
@@ -478,31 +481,16 @@ private struct BackdropPillModifier: ViewModifier {
     func body(content: Content) -> some View {
         let effective = resolvedBackdropKind(kind: kind, hasBackdrop: hasBackdrop)
         let opaque = reduceTransparency || contrast == .increased
-        let usesSmokedGlass = !opaque && (effective == .photo || effective == .graphic)
         let opacity: Double = opaque ? 1 : ((effective == .photo || effective == .graphic) ? RoomBackdropChip.opacity : RoomBackdropChip.scenePillOpacity)
+        let shape = RoundedRectangle(cornerRadius: HaloRadius.bubble, style: .continuous)
         content
-            .foregroundStyle(
-                usesSmokedGlass
-                    ? AnyShapeStyle(HaloColor.mediaOverlayForeground)
-                    : (effective == .none ? AnyShapeStyle(.secondary) : AnyShapeStyle(HaloColor.textSecondary))
-            )
+            .foregroundStyle(effective == .none ? AnyShapeStyle(.secondary) : AnyShapeStyle(HaloColor.textSecondary))
             .background {
-                if usesSmokedGlass {
-                    Capsule()
-                        .fill(.ultraThinMaterial)
+                if effective != .none {
+                    shape
+                        .fill(HaloColor.bgElevated.opacity(opacity))
                         .overlay {
-                            Capsule().fill(HaloColor.mediaBackdrop.opacity(RoomBackdropChip.smokedPillOpacity))
-                        }
-                        .overlay {
-                            Capsule().strokeBorder(HaloColor.mediaOverlayForeground.opacity(0.16), lineWidth: 0.5)
-                        }
-                        .padding(.horizontal, -HaloSpacing.s)
-                        .padding(.vertical, -HaloSpacing.xxs)
-                } else if effective != .none {
-                    Capsule()
-                        .fill(HaloColor.bgPrimary.opacity(opacity))
-                        .overlay {
-                            Capsule().strokeBorder(HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.14), lineWidth: 0.5)
+                            shape.strokeBorder(HaloColor.textSecondary.opacity(contrast == .increased ? 0.35 : 0.14), lineWidth: 0.5)
                         }
                         .padding(.horizontal, -HaloSpacing.s)
                         .padding(.vertical, -HaloSpacing.xxs)

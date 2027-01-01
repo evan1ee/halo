@@ -2,6 +2,32 @@ import XCTest
 
 /// The chat list: search, filters, sections, new chat and unread counts.
 final class ChatListUITests: HaloUITestCase {
+    /// Search isn't at the bottom of the chat list (founder 2027-01-01): it is hidden above it until the list is pulled down,
+    /// and goes away again when the list scrolls.
+    @MainActor
+    func testSearchIsHiddenUntilTheListIsPulledDown() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissFirstRunSheets(app)
+        guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
+        try XCTSkipIf(app.frame.width > 600, "The sidebar on iPad always shows its field.")
+        let list = app.collectionViews.firstMatch, field = app.searchFields.firstMatch
+        XCTAssertTrue(list.buttons.element(boundBy: 2).waitForExistence(timeout: 15))
+        waitUntilStill(app)
+        XCTAssertFalse(field.exists && field.isHittable, "Nothing but the chats at first")
+        XCTAssertTrue(chatSearchField(app).isHittable, "Pulling the list down shows the field")
+        XCTAssertLessThan(field.frame.maxY, app.frame.height / 3, "…at the top")
+        // A spinner for refreshing moved the field down and was drawn over it.
+        let place = field.frame.minY
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+            .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        XCTAssertFalse(app.activityIndicators.firstMatch.exists, "Pulling on doesn't refresh")
+        XCTAssertEqual(field.frame.minY, place, accuracy: 1, "…and leaves the field where it is")
+        list.swipeUp()
+        list.swipeUp()
+        XCTAssertFalse(field.exists && field.isHittable, "Scrolling on hides it again")
+    }
+
     /// Message search (MESSAGE_SEARCH §5): filters and the coverage notice, a hit opens its chat at the message, back to the newest.
     @MainActor
     func testMessageSearchOpensAHit() throws {
@@ -9,14 +35,16 @@ final class ChatListUITests: HaloUITestCase {
         app.launch()
         dismissFirstRunSheets(app)
         guard chatsRoot(app).waitForExistence(timeout: 15) else { throw XCTSkip("App is signed out.") }
-        let field = app.searchFields.firstMatch
+        let field = chatSearchField(app)
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("e")
         // Matching chats come first: with many of them the "Messages" part starts below the screen, where rows don't exist yet.
-        // Rows behind the search field and the keyboard still count as hittable, so "clear" means above the field.
+        // Rows behind the search field and the keyboard still count as hittable, so "clear" means between the two.
         func isClear(_ element: XCUIElement) -> Bool {
-            element.exists && element.frame.minY > 60 && element.frame.maxY < field.frame.minY
+            let keyboard = app.keyboards.firstMatch
+            return element.exists && element.frame.minY > field.frame.maxY
+                && element.frame.maxY < (keyboard.exists ? keyboard.frame.minY : app.frame.maxY * 0.9)
         }
         func drag(from: Double, to: Double) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
@@ -39,7 +67,7 @@ final class ChatListUITests: HaloUITestCase {
         for _ in 0..<24 where !isClear(files) { drag(from: 0.48, to: 0.16) }
         XCTAssertTrue(isClear(files), "The filters are still there")
         for _ in 0..<24 where clearHit() == nil { drag(from: 0.48, to: 0.16) }
-        try XCTUnwrap(clearHit(), "A hit shows above the search field").tap()
+        try XCTUnwrap(clearHit(), "A hit shows under the search field").tap()
         XCTAssertTrue(app.descendants(matching: .any)["timeline"].waitForExistence(timeout: 10), "The hit opens its chat")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "The message is found")
     }
@@ -82,13 +110,13 @@ final class ChatListUITests: HaloUITestCase {
         setShown(false)
         // Restored even when an assertion below fails: the other tests open their features from this row.
         defer {
-            let close = app.buttons["close"]
+            let close = app.buttons.matching(NSPredicate(format: "identifier == 'close' OR label == 'Close'")).firstMatch  // by where the field is
             if close.exists { close.tap() }
             setShown(true)
             XCTAssertTrue(findServicesRow(), "the row is back")
         }
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the row is hidden")
-        let search = app.searchFields.firstMatch
+        let search = chatSearchField(app)
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("Daylog")
@@ -251,9 +279,7 @@ final class ChatListUITests: HaloUITestCase {
         XCTAssertFalse(row.exists, "the section starts collapsed: its chats aren't listed")
         header.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "tapping the header lists the chat")
-        // A row behind the search bar still counts as hittable, so compare the frames.
-        let search = app.searchFields.firstMatch
-        let onScreen = NSPredicate { _, _ in row.exists && row.frame.maxY <= search.frame.minY }
+        let onScreen = NSPredicate { _, _ in row.exists && row.frame.maxY <= app.frame.maxY }
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: onScreen, object: nil)], timeout: 5)
         XCTAssertTrue(header.isHittable, "the header is still on screen")
         XCTAssertLessThan(header.frame.maxY, row.frame.maxY, "the chat is below its header")
