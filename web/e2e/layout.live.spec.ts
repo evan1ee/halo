@@ -35,8 +35,12 @@ test.describe('Paper layout', () => {
     }
     // Reloaded so the messages come as history: every row's height is unknown when the chat opens.
     await expect(page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM })).toBeVisible({ timeout: 25_000 });
+    // The second sync is asked for once the first is applied; until then the SDK may reset the chat under the test.
+    let syncs = 0;
+    const caughtUp = page.waitForRequest((r) => r.url().includes('/_matrix/client/v3/sync?') && (syncs += 1) === 2, { timeout: 25_000 });
     await page.reload();
     await page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM }).click({ timeout: 25_000 });
+    await caughtUp;
   }
 
   test('opens at the newest message, and info and thread share one card', async ({ page }) => {
@@ -125,5 +129,29 @@ test.describe('Paper layout', () => {
     await expect(settings).toBeHidden();
     if (phone) await page.getByRole('navigation', { name: 'Chats' }).getByRole('button', { name: ROOM }).click();
     await expect(page.locator('[data-over-picture="true"]')).toBeVisible();
+  });
+
+  test('a message’s menu stays open when its send finishes', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openRoomWithMessages(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/send/m.room.message/**', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const room = page.getByRole('main');
+    await room.getByRole('textbox', { name: /message/i }).fill('On my way');
+    await page.keyboard.press('Enter');
+    await expect(room.getByText('Sending…')).toBeVisible();
+    await room.getByText('On my way', { exact: true }).click();
+    await room.getByTitle('More actions').last().click();
+    const edit = page.getByRole('menuitem', { name: 'Edit' });
+    await expect(edit).toBeDisabled();
+
+    release();
+    await expect(edit).toBeEnabled();
+    await expect(room.getByText('Sending…')).toHaveCount(0);
+    await expect(edit).toBeVisible();
   });
 });

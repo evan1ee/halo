@@ -327,12 +327,13 @@ test.describe('Halo Web Live Synapse E2EE Integration', () => {
     };
 
     await send('Lunch at noon');
-    await room.getByText('Lunch at noon', { exact: true }).hover();
+    // A tap where there is no pointer to hover with.
+    await room.getByText('Lunch at noon', { exact: true }).click();
     await room.getByTitle('More actions').click();
     await page.getByRole('menuitem', { name: 'Edit' }).click();
     await send('Lunch at one');
     await expect(room.getByText('Lunch at one', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await room.getByText('Lunch at one', { exact: true }).hover();
+    await room.getByText('Lunch at one', { exact: true }).click();
     await room.getByTitle('Reply', { exact: true }).click();
     await send('See you there');
 

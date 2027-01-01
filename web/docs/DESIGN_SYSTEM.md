@@ -38,7 +38,7 @@ The page is the chat; everything else floats on it as a panel (`.halo-panel`, ra
 - **Chat:** no title bar. The chat's picture opens the info card; a thread opens in the same place, one at a time. Messages step aside for the card when there is room, and it covers them when there isn't.
 - **Phone (under 768 px):** the sidebar and the chat are each a full screen.
 - **Settings:** a list of pages beside the open one, built from `SettingsGroup` cards and rows (`features/settings/SettingsControls.tsx`). On a phone the list opens each page. A switch changes only once the server has agreed, and a setting that couldn't be read says so.
-- An open lock marks an unencrypted chat. Encrypted chats, the normal case, have no mark.
+- The chat list has no lock. The info card says whether a chat is encrypted.
 
 ## Accessibility & Honest UI
 

@@ -141,7 +141,7 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, solidO
             </p>
           ) : (
             replies.map((reply) => (
-              <div key={reply.eventId} className="group flex items-start gap-2">
+              <div key={reply.rowKey} tabIndex={-1} className="group flex items-start gap-2 outline-none">
                 <HaloAvatar name={reply.senderName} seed={reply.sender} mxcUrl={reply.senderAvatarMxc} size="xs" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
@@ -172,7 +172,7 @@ export function ThreadPanel({ roomId, rootEventId, timeline, sendOnEnter, solidO
                       <HaloPill tone="danger" className="text-[10px] py-0 px-1.5">Not sent</HaloPill>
                     )}
                     {!reply.isRedacted && (
-                      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5">
+                      <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center gap-0.5">
                         <Button
                           variant="ghost"
                           size="iconSm"

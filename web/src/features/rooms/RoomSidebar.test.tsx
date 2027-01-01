@@ -68,6 +68,14 @@ describe('RoomSidebar', () => {
     expect(await screen.findByRole('button', { name: 'Reading club' })).toBeInTheDocument();
   });
 
+  it('shows no lock beside a chat, encrypted or not', async () => {
+    renderSidebar([room('Open club', { isEncrypted: false }), room('Reading club')]);
+    for (const name of ['Open club', 'Reading club']) {
+      const row = (await screen.findByRole('button', { name })).parentElement!;
+      expect(row.querySelector('svg')).toBeNull();
+    }
+  });
+
   it('searches chats and messages in place of the list, and opens the message that was found', async () => {
     vi.spyOn(HaloStorage, 'searchMessages').mockResolvedValue([
       { key: 'k1', userId: ME, roomId: '!Weekend:halo.test', eventId: '$train', sender: '@bob:halo.test', body: 'The train leaves at ten', bodyLower: '', timestamp: 1 },

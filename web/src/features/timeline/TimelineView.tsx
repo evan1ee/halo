@@ -794,7 +794,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
                 const first = group.items[0]!;
                 return (
                   <div
-                    key={`stack-${first.eventId}`}
+                    key={`stack-${first.rowKey}`}
                     data-index={vItem.index}
                     ref={virtualizer.measureElement}
                     style={{
@@ -847,7 +847,7 @@ export function TimelineView({ overPicture, sidebarHidden, onShowSidebar, onBack
 
               return (
                 <div
-                  key={item.eventId}
+                  key={item.rowKey}
                   data-index={vItem.index}
                   ref={virtualizer.measureElement}
                   style={{

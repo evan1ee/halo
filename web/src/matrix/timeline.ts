@@ -38,6 +38,8 @@ export type InteractiveState =
 
 export interface TimelineItem {
   eventId: string;
+  /** Stays the same when a sent message trades its temporary id for the server's, so its row keeps an open menu. */
+  rowKey: string;
   sender: string;
   senderName: string;
   senderAvatarMxc: string | null;
@@ -78,6 +80,7 @@ export interface TimelineItem {
 /** One loaded event, read from the SDK once. */
 export interface TimelineEvent {
   eventId: string;
+  rowKey: string;
   type: string;
   sender: string;
   /** As the sender was called when they sent it. */
@@ -119,6 +122,7 @@ export function normaliseEvent(event: MatrixEvent): TimelineEvent | null {
   const sender = event.getSender() ?? '';
   return {
     eventId,
+    rowKey: event.getTxnId() ?? eventId,
     type: event.getType(),
     sender,
     senderName: event.sender?.name ?? sender,
@@ -312,6 +316,7 @@ export function toTimelineItem(event: TimelineEvent, { collected, interactive, m
   const body = bodyOf(event, content);
   return {
     eventId: event.eventId,
+    rowKey: event.rowKey,
     sender: event.sender,
     senderName: sender?.name ?? event.sender,
     senderAvatarMxc: sender?.avatarMxc ?? null,

@@ -1,4 +1,4 @@
-import { Check, LockOpen, Star, X } from 'lucide-react';
+import { Check, Star, X } from 'lucide-react';
 import { HaloAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { UnreadIndicator } from '@/components/ui/unread-indicator';
@@ -41,9 +41,6 @@ export function RoomRow({ room, selected, onSelect, onAcceptInvite, onDeclineInv
               <Star className="h-3 w-3 shrink-0 text-[var(--halo-warning)] fill-[var(--halo-warning)]" aria-label="Favourite" />
             )}
             <span className="truncate">{room.name}</span>
-            {!room.isEncrypted && !isInvite && (
-              <LockOpen className="h-3 w-3 shrink-0 text-[var(--halo-text-secondary)]" aria-label="Not encrypted" />
-            )}
           </span>
           <span className="shrink-0 text-xs text-[var(--halo-text-secondary)]">{formatRelativeTime(room.lastEventTs)}</span>
         </div>

@@ -12,6 +12,7 @@ const ROOM = '!r:halo.test';
 function item(eventId: string, patch: Partial<TimelineItem> = {}): TimelineItem {
   return {
     eventId,
+    rowKey: eventId,
     sender: '@bob:halo.test',
     senderName: 'Bob',
     senderAvatarMxc: null,
@@ -143,6 +144,19 @@ describe('TimelineView', () => {
     expect(screen.getByText('Sending…')).toBeInTheDocument();
     await user.click(within(pending!).getByRole('button', { name: 'More actions' }));
     expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps a message’s menu open when its send finishes, now with what a sent message can do', async () => {
+    const user = userEvent.setup();
+    const mine = { rowKey: 'txn1', isOwn: true, body: 'on my way' };
+    open([item('~pending', { ...mine, sendStatus: 'sending' })]);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const edit = await screen.findByRole('menuitem', { name: 'Edit' });
+    expect(edit).toHaveAttribute('aria-disabled', 'true');
+
+    act(() => useMatrixStore.setState({ timeline: [item('$sent', mine)] }));
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBe(edit);
+    expect(edit).not.toHaveAttribute('aria-disabled');
   });
 
   it('can bring back a hidden sidebar, also with no chat open', async () => {
